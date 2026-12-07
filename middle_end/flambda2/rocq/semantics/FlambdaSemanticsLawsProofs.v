@@ -28,8 +28,10 @@
    [simplify_direct_tuple_application] builds in
    middle_end/flambda2/simplify/simplify_apply_expr.ml. These lemmas restate
    [tuple_fields_from], which has that load, and [detuple], which has that
-   arity. These definitions are now in FlambdaCallSpec.v, moved unchanged from
-   FlambdaSemanticsSpec.v; FlambdaCallSpec.v retains their attribution account.
+   arity. These definitions are now in FlambdaSemanticsCallSpec.v, moved
+   unchanged from
+   FlambdaSemanticsSpec.v; FlambdaSemanticsCallSpec.v retains their attribution
+   account.
 
    The header above is that of
    middle_end/flambda2/simplify/simplify_common.ml,

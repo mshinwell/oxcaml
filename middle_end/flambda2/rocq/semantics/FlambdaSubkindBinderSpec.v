@@ -31,8 +31,8 @@
 
    Where a handler is applied or the body of code is entered, the machine
    has no step unless the values are of what the parameters state beyond
-   their kinds: [apply_cont_value] (FlambdaControlFlowSpec.v) and
-   [call_code] (FlambdaCallSpec.v) test [values_of_subkinds]
+   their kinds: [apply_cont_value] (FlambdaSemanticsApplyContSpec.v) and
+   [call_code] (FlambdaSemanticsCallSpec.v) test [values_of_subkinds]
    (FlambdaSubkindSpec.v). A [Let] states no subkind in the compiler
    ([Bound_var]), and the machine tests none there. This is decision D25,
    at parameters.

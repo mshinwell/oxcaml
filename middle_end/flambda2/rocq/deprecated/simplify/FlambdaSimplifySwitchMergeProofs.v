@@ -35,7 +35,7 @@ From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaPrimitiveModel FlambdaPrimitiveSpec
   FlambdaPrimitiveLawsProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaControlFlowLawsSpec FlambdaControlFlowLawsProofs FlambdaClosuresSpec
-  FlambdaApplyProofs FlambdaNormaliseSpec FlambdaNormaliseProofs
+  FlambdaInlineProofs FlambdaNormaliseSpec FlambdaNormaliseProofs
   FlambdaNominalSpec FlambdaNominalProofs FlambdaAlphaProofs FlambdaCseSpec
   FlambdaCseProofs.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar

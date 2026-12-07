@@ -38,7 +38,8 @@
    Simplify as the pattern for the term before. The order does not change
    what a group does: binding a name twice is undefined whichever binding
    comes first, and a constant is evaluated under the variables, not under
-   what the group has bound so far (FlambdaEvalSpec.eval_static_bindings).
+   what the group has bound so far
+   (FlambdaSemanticsLetSpec.eval_static_bindings).
 
    The normalisation [order_statics_as pattern e] goes through both terms
    together. At corresponding groups it takes the names bound by the
@@ -47,7 +48,7 @@
    differ in shape, [e] is left as it is. It skips code bodies and
    recursive continuation handlers. A call is undefined if its code body
    binds a symbol or code id, as is a recursive continuation binding if
-   any handler binds one (FlambdaEvalSpec.binds_statics).
+   any handler binds one (FlambdaSemanticsStateSpec.binds_statics).
 
    The statements say that the result is equivalent to [e], whatever
    [pattern] is, and that the normalisation commutes with renaming. The

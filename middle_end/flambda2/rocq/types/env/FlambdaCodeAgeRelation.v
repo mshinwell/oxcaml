@@ -49,7 +49,7 @@
    it is a newer version (FlambdaModel.cm_newer_version_of), and
    FlambdaCodeVersionsSpec.code_age_of is the relation that the code
    of a static environment states. The machine of the tree
-   (FlambdaSemanticsSpec.step) reads no relation.
+   (FlambdaSemanticsStepSpec.step) reads no relation.
    FlambdaCodeAgeRelationSpec.v has the order that a relation
    stands for and what these functions answer in terms of it, and
    FlambdaCodeAgeCallsSpec.v a machine that is given a relation.

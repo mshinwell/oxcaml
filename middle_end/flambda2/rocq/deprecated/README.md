@@ -53,7 +53,7 @@ model is bound to its library by name (`-Q`, in `rocq/Makefile` and
 - WHAT IT WAS: the prototype of the heap
   (`FlambdaHeapMachineSpec.v`, `FlambdaHeapMachineProofs.v`). It is a
   machine of its own, `heap_step`, that ran the primitives of the heap
-  before `FlambdaSemanticsSpec.step` did. Its own head says that step
+  before `FlambdaSemanticsStepSpec.step` did. Its own head says that step
   now does, and that the two machines agree at every step that is not a
   `Let` of a primitive (`heap_step_agrees_statement`). With it are the
   renamings that act on its states (`FlambdaHeapEquivarianceSpec.v`,
@@ -65,13 +65,13 @@ model is bound to its library by name (`-Q`, in `rocq/Makefile` and
   is in `../heap/README.md`) and the one of
   `semantics/FlambdaKnownAritySpec.v`
   (`FlambdaKnownArityHeapMachineSpec.v`, `...Proofs.v`).
-- WHAT TAKES ITS PLACE: `FlambdaSemanticsSpec.step`, with the heap of
+- WHAT TAKES ITS PLACE: `FlambdaSemanticsStepSpec.step`, with the heap of
   `FlambdaHeapSpec.v`. The three items of the prototype that live files
   used left it, with their text unchanged, before it moved here:
   `heap_exec_named` (`../semantics/FlambdaHeapExecNamedSpec.v`),
   `exec_named_heap_exec_named`
   (`../semantics/FlambdaHeapExecNamedProofs.v`) and
-  `cont_value_induction` (`../semantics/FlambdaStateProofs.v`). The
+  `cont_value_induction` (`../semantics/FlambdaSemanticsStateProofs.v`). The
   relations of the prototype on its environments, continuations, states
   and exits (`env_related`, `cont_related`, `conts_related`,
   `states_related`, `outcome_related`) and its statements stayed with

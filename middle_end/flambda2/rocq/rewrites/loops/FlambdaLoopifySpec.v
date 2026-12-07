@@ -197,7 +197,8 @@ Definition looped_code (self : continuation) (c : code) : code :=
 
 (* Loopable code uses [my_closure], so that a call binds it to the callee,
    and its parameters are distinct. The model takes a tuple apart in a call
-   of tupled code (FlambdaCallSpec.arguments_for_code), and a jump passes
+   of tupled code (FlambdaSemanticsCallSpec.arguments_for_code), and a jump
+   passes
    its arguments unchanged, so [loopable] rejects tupled code. *)
 
 Definition loopable (self : continuation) (c : code) : bool :=
@@ -239,9 +240,10 @@ Definition loopify_binding (G : loopified) (binding : static_binding)
 
 (* [loopify_unit] rewrites the listed code bindings that pass [loopable]. It
    skips bindings inside code and inside recursive handlers: a call of code
-   whose body binds statics is undefined (FlambdaCallSpec.call_code), as is a
+   whose body binds statics is undefined (FlambdaSemanticsCallSpec.call_code),
+   as is a
    recursive [Let_cont] one of whose handlers binds statics
-   (FlambdaControlFlowSpec.rule_let_cont_recursive). *)
+   (FlambdaSemanticsLetContSpec.rule_let_cont_recursive). *)
 Fixpoint loopify_unit (G : loopified) (e : expr) : expr :=
   match e with
   | Let x kind d body => Let x kind d (loopify_unit G body)

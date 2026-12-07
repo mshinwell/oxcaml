@@ -2,12 +2,12 @@ open BinInt
 open BinNums
 open BinPos
 open Datatypes
-open FlambdaControlFlowSpec
 open FlambdaGiveScrutineeSpec
 open FlambdaKindModel
 open FlambdaMapSpec
 open FlambdaModel
 open FlambdaNormaliseSpec
+open FlambdaSemanticsSwitchSpec
 open FlambdaUnusedContsSpec
 open List
 open ListDef

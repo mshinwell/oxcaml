@@ -168,7 +168,8 @@ Definition computed_under_let (known : computed) (x : variable) (d : named)
 (* An entry holds at a heap and a read record when its primitive is stable
    (FlambdaHeapLawsSpec.stable_prim: its value stays the same as the heap
    evolves) and, run on its arguments as at a
-   [Let] (FlambdaEvalSpec.exec_named), gives the value of the variable and
+   [Let] (FlambdaSemanticsLetSpec.exec_named), gives the value of the variable
+   and
    leaves the heap and the record as they are. It is to hold at the heap
    and the record that the [Let] of the entry left, and at any that they
    evolve to (FlambdaSemanticsLawsSpec.memory_evolves). *)

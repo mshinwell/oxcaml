@@ -265,9 +265,9 @@ Create Rewrite HintDb equivariance.
    each other without end. *)
 Lemma eqv_let_params (r : renaming) (params : list variable)
     (kinds : list flambda_kind) (args : list simple) (body : expr) :
-  FlambdaApplySpec.let_params (map (rename_variable r) params) kinds
+  FlambdaInlineSpec.let_params (map (rename_variable r) params) kinds
     (map (rename_simple r) args) (rename_expr r body)
-  = rename_expr r (FlambdaApplySpec.let_params params kinds args body).
+  = rename_expr r (FlambdaInlineSpec.let_params params kinds args body).
 Proof. symmetry. apply let_params_equivariant. Qed.
 
 Lemma eqv_let_tuple_fields (r : renaming) (params : list variable)

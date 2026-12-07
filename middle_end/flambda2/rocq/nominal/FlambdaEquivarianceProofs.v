@@ -40,7 +40,7 @@ From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaPrimitiveSpec FlambdaPrimitiveLawsProofs
   FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaNominalSpec
-  FlambdaNominalProofs FlambdaAlphaSpec FlambdaAlphaProofs FlambdaApplySpec
+  FlambdaNominalProofs FlambdaAlphaSpec FlambdaAlphaProofs FlambdaInlineSpec
   FlambdaTupledSpec FlambdaNormaliseSpec FlambdaEquivarianceSpec.
 Import ListNotations.
 

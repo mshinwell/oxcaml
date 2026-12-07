@@ -1233,7 +1233,7 @@ with raises_of_code_one_value (c : code) : bool :=
    ([unit_exn_handlers_well_formed], [code_exn_handlers_well_formed]).
    Without this check a unit could exit with any number of values: a way
    out of the term ends the run whatever the values that it is applied to
-   (FlambdaControlFlowSpec.apply_cont_value), as it has no arity to test
+   (FlambdaSemanticsApplyContSpec.apply_cont_value), as it has no arity to test
    them against.
 
    The model is stricter than the compiler here. Simplify declares the
@@ -1278,7 +1278,8 @@ Definition unit_exits_one_value (unit_return unit_exn : continuation)
    callee is direct.
 
    In the machine, a call with no callee is undefined unless it is direct
-   (FlambdaCallSpec.shape_of_no_callee_call). So the condition changes the
+   (FlambdaSemanticsCallSpec.shape_of_no_callee_call). So the condition changes
+   the
    meaning of no unit; it says of a unit what the compiler says of every
    call that it builds. *)
 

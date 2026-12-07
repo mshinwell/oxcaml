@@ -280,7 +280,7 @@ Definition rename_handlers (r : renaming)
    written with these relations. They are still here for:
    - the three statements at the end of this file about a binding that
      is not used, which ask nothing of the code;
-   - FlambdaApplySpec.inlinable, of code whose body binds nothing
+   - FlambdaInlineSpec.inlinable, of code whose body binds nothing
      static, so that there is no code in it for the two accounts to
      differ on;
    - one statement of FlambdaRenameApartSpec.v;

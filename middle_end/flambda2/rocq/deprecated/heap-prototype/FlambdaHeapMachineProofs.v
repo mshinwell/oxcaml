@@ -38,7 +38,7 @@ From OxCamlFlambda2 Require FlambdaNameAbstractionSpec.
 From OxCamlFlambda2 Require FlambdaPrimitiveLawsProofs.
 From OxCamlFlambda2 Require FlambdaSemanticsLawsProofs.
 From OxCamlFlambda2 Require Import FlambdaSubkindProofs.
-From OxCamlFlambda2 Require Import FlambdaStateProofs
+From OxCamlFlambda2 Require Import FlambdaSemanticsStateProofs
   FlambdaHeapExecNamedProofs.
 From OxCamlFlambda2 Require Import FlambdaClosureTermsSpec
   FlambdaPrimitiveLawsSpec FlambdaHeapLawsSpec.
@@ -313,7 +313,7 @@ Definition results_agree (statics : static_env) (h : heap)
   | _, _ => False
   end.
 
-(* A call is what FlambdaCallSpec.call_code and run_call are. *)
+(* A call is what FlambdaSemanticsCallSpec.call_code and run_call are. *)
 Lemma heap_call_code_agrees (closure : value) (c : code) (vs : list value)
     (args_arity return_arity : arity) (return_to exn_to : cont_value)
     (statics : static_env) (h : heap) :
@@ -351,7 +351,8 @@ Proof.
   - exact I.
 Qed.
 
-(* Applying a continuation is what FlambdaControlFlowSpec.apply_cont_value
+(* Applying a continuation is what
+   FlambdaSemanticsApplyContSpec.apply_cont_value
    is. *)
 Lemma heap_apply_cont_value_agrees (c : cont_value) (vs : list value)
     (statics : static_env) (h : heap) :

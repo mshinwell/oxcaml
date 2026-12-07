@@ -28,7 +28,7 @@
 (* Calls of known arity: what a call marked [Indirect_known_arity] comes to.
 
    This file is to be reviewed: the statements, against
-   FlambdaCallSpec.code_ids_allow, [known_arity_full] and
+   FlambdaSemanticsCallSpec.code_ids_allow, [known_arity_full] and
    [shape_of_closure_call], which they restate, and against what the
    compiler does with such a call (simplify/simplify_apply_expr.ml,
    [simplify_function_call] and
@@ -47,7 +47,8 @@
    the metadata of code show and that are in scope at the call, and
    decision D59 and rocq/TRUST-LEDGER.md say what it may miss.
 
-   A call is undefined where [shape_of_call] (FlambdaCallSpec.v) gives it
+   A call is undefined where [shape_of_call] (FlambdaSemanticsCallSpec.v) gives
+   it
    no shape. Where a call of known arity has a shape, it is a full call
    of code that is not tupled, and the call of unknown arity of the same
    callee and arguments has the same shape; so where it has a step, that

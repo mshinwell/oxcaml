@@ -14,149 +14,37 @@
 (*                                                                        *)
 (**************************************************************************)
 
-(* Function calls of the abstract machine: what a call is, and how it runs.
-
-   A call is a full call, an over-application or a partial application
-   ([call_shape]), and a call of tupled code takes its tuple apart first.
-   The README.md of middle_end/flambda2/rocq/ explains the terms undefined,
-   has no step and well-formed unit. *)
-
-(* The following attribution account is retained from the pre-split
-   FlambdaSemanticsSpec.v. In that account, 'this file' and 'the rest of the
-   file' mean that pre-split file. Its three named definitions,
-   [tuple_access], [tuple_fields_from] and [detuple], are now in this file,
-   moved here with their comments unchanged. The header above is retained
-   from the pre-split file. *)
-
-(* Parts of this file are written after parts of two files of the compiler;
-   the file as a whole transcribes none. [tuple_access] is the kind of block
-   access that [project_tuple] builds in
-   middle_end/flambda2/simplify/simplify_common.ml: values, the tag 0, the
-   size of the tuple, any value as the kind of a field; and the load that
-   [tuple_fields_from] evaluates is the immutable load at it that the same
-   function builds. In [detuple], the arity that results is the one that
-   [simplify_direct_tuple_application] builds in
-   middle_end/flambda2/simplify/simplify_apply_expr.ml: as many values as
-   the tuple has components, then the arity of the call less its first
-   parameter. The rest of the file, the abstract machine and what it means
-   for two terms to behave alike, is not a transcription: where one of its
-   comments names a file of the compiler, it says what the compiler does
-   there, or quotes it.
-
-   The header above is that of
-   middle_end/flambda2/simplify/simplify_common.ml,
-   the first of the files of the compiler of which this file transcribes
-   parts. The others:
-   - middle_end/flambda2/simplify/simplify_apply_expr.ml,
-     whose header differs from the one above; its lines of authors and
-     of copyright:
-(*                       Pierre Chambart, OCamlPro                        *)
-(*           Mark Shinwell and Leo White, Jane Street Europe              *)
-(*   Copyright 2013--2020 OCamlPro SAS                                    *)
-(*   Copyright 2014--2020 Jane Street Group LLC                           *)
-   *)
-
-(* The following attribution account is retained, byte for byte, from
-   FlambdaModel.v as it was before the split that moved the computations
-   on arities here. In that account, 'this file' means that FlambdaModel.v,
-   and 'the header above' the header of middle_end/flambda2/terms/
-   flambda.mli, which is the same bytes as the header of this file. Of
-   the definitions that it names, three are now in this file:
-   [kinds_agree_on_prefix] and [partial_or_over_application], which it
-   says are after [arity_mismatch] and the conditions of
-   [simplify_direct_function_call] of simplify_apply_expr.ml, and
-   [is_one_param_of_kind_value], one of the functions on arities whose
-   comments name a function of [Flambda_arity]. Every other definition
-   that it names is still in FlambdaModel.v. *)
-
-(* This file is a partial adaptation of files of the compiler: it writes
-   again for the model, with the compiler's names, some of their types and
-   a few of their functions, renamed, cut down and restructured as the
-   comment below says. [expr], [named] and [static_binding] are after
-   [expr_descr], [named] and [static_const_or_code] of
-   middle_end/flambda2/terms/flambda.mli. [const] is after [Const_data.t]
-   of middle_end/flambda2/identifiers/int_ids.ml, and [kind_of_const] after
-   [kind] of middle_end/flambda2/identifiers/reg_width_const.ml.
-   [arity_component] is after the components of an arity of
-   middle_end/flambda2/kinds/flambda_arity.mli, and the functions on
-   arities whose comments name a function of [Flambda_arity] are after
-   those of middle_end/flambda2/kinds/flambda_arity.ml. [static_const] is
-   after a part of [t] of middle_end/flambda2/terms/static_const.mli;
-   [raise_kind] and [trap_action] are after [Raise_kind.t] and [t] of
-   middle_end/flambda2/terms/trap_action.mli; [apply_expr] and [apply_cont]
-   keep some of the fields of [t] of
-   middle_end/flambda2/terms/apply_expr.ml and of
-   middle_end/flambda2/terms/apply_cont_expr.ml; [call_kind] is after
-   [Function_call.t] of middle_end/flambda2/terms/call_kind.mli.
-   [kinds_agree_on_prefix] and [partial_or_over_application] are after
-   [arity_mismatch] and the conditions of [simplify_direct_function_call]
-   of middle_end/flambda2/simplify/simplify_apply_expr.ml. Of the rest,
-   [simple] has the three cases of the view that the compiler gives of its
-   type of simples, and [code_metadata] keeps six fields of the compiler's
-   record among its own; the other definitions are written for the model.
-
-   The header above is that of
-   middle_end/flambda2/terms/flambda.mli,
-   the first of the files of the compiler of which this file transcribes
-   parts. The others:
-   - middle_end/flambda2/identifiers/int_ids.ml,
-     whose header differs from the one above; its lines of authors and
-     of copyright:
-(*                       Pierre Chambart, OCamlPro                        *)
-(*           Mark Shinwell and Leo White, Jane Street Europe              *)
-(*   Copyright 2013--2020 OCamlPro SAS                                    *)
-(*   Copyright 2014--2020 Jane Street Group LLC                           *)
-   - middle_end/flambda2/identifiers/reg_width_const.ml,
-     whose header differs from the one above; its lines of authors and
-     of copyright:
-(*                       Pierre Chambart, OCamlPro                        *)
-(*           Mark Shinwell and Leo White, Jane Street Europe              *)
-(*   Copyright 2013--2020 OCamlPro SAS                                    *)
-(*   Copyright 2014--2020 Jane Street Group LLC                           *)
-   - middle_end/flambda2/kinds/flambda_arity.mli,
-     whose header differs from the one above; its lines of authors and
-     of copyright:
-(*                       Pierre Chambart, OCamlPro                        *)
-(*           Mark Shinwell and Leo White, Jane Street Europe              *)
-(*   Copyright 2013--2023 OCamlPro SAS                                    *)
-(*   Copyright 2014--2023 Jane Street Group LLC                           *)
-   - middle_end/flambda2/terms/static_const.mli,
-     whose header differs from the one above; its lines of authors and
-     of copyright:
-(*                       Pierre Chambart, OCamlPro                        *)
-(*           Mark Shinwell and Leo White, Jane Street Europe              *)
-(*   Copyright 2013--2021 OCamlPro SAS                                    *)
-(*   Copyright 2014--2021 Jane Street Group LLC                           *)
-   - middle_end/flambda2/terms/trap_action.mli,
-     whose header is the same;
-   - middle_end/flambda2/terms/apply_expr.ml,
-     whose header is the same;
-   - middle_end/flambda2/terms/apply_cont_expr.ml,
-     whose header is the same;
-   - middle_end/flambda2/terms/call_kind.mli,
-     whose header is the same;
-   - middle_end/flambda2/kinds/flambda_arity.ml,
-     whose header differs from the one above; its lines of authors and
-     of copyright:
-(*                       Pierre Chambart, OCamlPro                        *)
-(*           Mark Shinwell and Leo White, Jane Street Europe              *)
-(*   Copyright 2013--2023 OCamlPro SAS                                    *)
-(*   Copyright 2014--2023 Jane Street Group LLC                           *)
-   - middle_end/flambda2/simplify/simplify_apply_expr.ml,
-     whose header differs from the one above; its lines of authors and
-     of copyright:
-(*                       Pierre Chambart, OCamlPro                        *)
-(*           Mark Shinwell and Leo White, Jane Street Europe              *)
-(*   Copyright 2013--2020 OCamlPro SAS                                    *)
-(*   Copyright 2014--2020 Jane Street Group LLC                           *)
-   *)
+(* Calls: what a call is before anything runs, and how a call of each
+   shape runs. The rules of [Apply] and of [Apply_cont] both use what is
+   here, since an over-application returns through a continuation and
+   then applies what it returned. In this order:
+   - the tests of arities: [kinds_agree_on_prefix],
+     [is_one_param_of_kind_value] and [partial_or_over_application];
+   - [call_code], a full call of code: its parameters, [my_closure] where
+     the code uses it, and its two continuations bound; and [call_shape];
+   - the calls of tupled code, which take one tuple for all their
+     parameters: [tuple_access], [tuple_fields_from], [tuple_fields],
+     [detuple] and [arguments_for_code];
+   - the shape of a call of a closure: [shape_of_code_call],
+     [code_ids_allow], [known_arity_full], [shape_of_closure_call] and
+     [shape_of_call]; and of a call with no callee: [no_closure] and
+     [shape_of_no_callee_call];
+   - [run_call], a call of a given shape run.
+   A call is full, partial or an over-application, by the number of its
+   arguments against the parameters of the code; the review comments of
+   this file say where the model's choice differs from what Simplify
+   assumes. Some parts of this file are written after files of the
+   compiler; PROVENANCE.md of this folder says which, and why the file
+   carries the header above. The README.md of middle_end/flambda2/rocq/
+   explains the terms machine, step and undefined. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec.
 From OxCamlFlambda2 Require Import FlambdaValueSpec FlambdaPrimitiveSpec
   FlambdaHeapSpec FlambdaSubkindSpec.
-From OxCamlFlambda2 Require Export FlambdaStateSpec FlambdaEvalSpec.
+From OxCamlFlambda2 Require Import FlambdaSemanticsStateSpec
+  FlambdaSemanticsLetSpec FlambdaSemanticsLetContSpec.
 Import ListNotations.
 
 #[local] Set Warnings "-register-all".
@@ -208,24 +96,6 @@ Definition partial_or_over_application
       else
         Nat.ltb 0 provided && Nat.ltb provided params
         && is_one_param_of_kind_value return_arity).
-
-(* The exception continuation that a call gives its callee: the caller's,
-   applied to the exception followed by the extra arguments of the call,
-   or the caller's itself where there are none. *)
-(* CR mshinwell: Extra arguments given to a way out of the term are not
-   undefined: the exit has the exception followed by them, as a way out
-   takes any number of values, whatever applies it. The exception
-   continuation of a unit, or of code, takes the exception alone, and
-   Simplify stops on a call that gives it more. Well-formedness refuses
-   such a call ([FlambdaWellFormedSpec.ways_out_well_formed]); the
-   machine has no test, as a way out has no arity to test against.
-   Discrepancy C5-5. *)
-Definition with_extra_args (c : cont_value) (extra : list value)
-    : cont_value :=
-  match extra with
-  | [] => c
-  | _ :: _ => Extra_args c extra
-  end.
 
 (* A full call of a closure of the code [c] with the values [vs]. The body
    of the code runs with its parameters bound to [vs], [my_closure] bound

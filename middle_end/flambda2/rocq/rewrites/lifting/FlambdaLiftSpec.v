@@ -349,12 +349,13 @@ Definition exits_plain_sound_statement : Prop :=
    arguments written; by a call that returns to [k], whose result is not
    known; and by a call whose exception continuation is [k], with what
    the code called gives that continuation followed by the extra
-   arguments of each call on the way (FlambdaCallSpec.with_extra_args).
+   arguments of each call on the way
+   (FlambdaSemanticsApplySpec.with_extra_args).
    What code gives its exception continuation is checked where the code
    is bound ([code_exits_plain_knowing]). Where code has one name for
    its return and exception continuations, that name is in scope in its
    body and stands for the return continuation
-   (FlambdaCallSpec.call_code). A continuation is not a value, a trap
+   (FlambdaSemanticsCallSpec.call_code). A continuation is not a value, a trap
    action applies nothing, and a partial application goes to the return
    continuation of its call, so there is no other way. *)
 
@@ -390,7 +391,7 @@ Definition forget_conts (ks : list continuation) (sp : spoilt) : spoilt :=
 (* The positions, from [i] on, whose argument is not known to be a symbol
    or a constant. An application with fewer or more arguments than the
    handler has parameters has no step
-   (FlambdaControlFlowSpec.apply_cont_value), so a position without an
+   (FlambdaSemanticsApplyContSpec.apply_cont_value), so a position without an
    argument needs no entry. *)
 Fixpoint args_spoil (k : continuation) (plain : list variable) (i : nat)
     (args : list simple) : spoilt :=
@@ -409,7 +410,7 @@ Definition apply_cont_spoils (plain : list variable) (ac : apply_cont)
    parameters ([sp]): [known], what is known where the [Let_cont] stands,
    with each parameter from position [i] on added if the scope gives it
    only symbols, constants and variables known to hold one, and removed
-   if not. The order is that of FlambdaEvalSpec.bind_params, so of two
+   if not. The order is that of FlambdaSemanticsStateSpec.bind_params, so of two
    parameters of one name the later decides. *)
 Fixpoint params_known (k : continuation) (sp : spoilt) (i : nat)
     (params known : list variable) : list variable :=

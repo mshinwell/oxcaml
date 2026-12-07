@@ -69,7 +69,7 @@ Import ListNotations.
    and the extra arguments of the call. [Call_then] is the first call of
    an over-application in progress: the same, with the remaining
    arguments, their arity and the return arity of the whole call, as
-   [Over_application] (FlambdaStateSpec.v) keeps them. *)
+   [Over_application] (FlambdaSemanticsStateSpec.v) keeps them. *)
 Inductive stack_entry : Type :=
   | Trap (c : cont_value)
   | Call (ret exn : continuation) (return_to : cont_value)
@@ -82,7 +82,7 @@ Definition stack : Type := list stack_entry.
 
 (* What one step comes to: a state and a stack, an exit with a
    continuation, values and a heap, or undefined. Unlike an exit of
-   [step_result] (FlambdaStateSpec.v), an exit here carries no read
+   [step_result] (FlambdaSemanticsStateSpec.v), an exit here carries no read
    record. *)
 Inductive stack_result : Type :=
   | Stack_step (s : state) (st : stack)
@@ -98,7 +98,8 @@ Inductive leaving : Type :=
 (* A call of the shape given, made under the stack [st]; [return_to] is
    what its return continuation stands for and [extra] the values of its
    extra arguments. For a full call, and for the first call of an
-   over-application, [call_code] (FlambdaCallSpec.v) binds the return and
+   over-application, [call_code] (FlambdaSemanticsCallSpec.v) binds the return
+   and
    exception continuations of the code to ways out, and [Return_at]
    checks the kinds of the values returned on the way out. The stack gets
    the call and, above it, the handler that the body starts with. The
@@ -234,7 +235,7 @@ Definition stack_enter (c : cont_value) (vs : list value)
 (* Steps                                                                    *)
 (* ======================================================================== *)
 
-(* A call, of the shape that [shape_of_call] (FlambdaCallSpec.v) gives
+(* A call, of the shape that [shape_of_call] (FlambdaSemanticsCallSpec.v) gives
    it, made under the stack. A partial application goes to the return
    continuation of the call, and nothing is put on the stack. A call with
    no callee has the shape that [shape_of_no_callee_call] gives it. *)

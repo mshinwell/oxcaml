@@ -37,9 +37,10 @@
    refines the term, but normalising the term after Simplify needs an
    equivalence.
 
-   FlambdaControlFlowSpec.apply_cont_value checks the kinds of the arguments
+   FlambdaSemanticsApplyContSpec.apply_cont_value checks the kinds of the
+   arguments
    and what the handler states about their nullability and subkind. A [Let]
-   tests only a kind (decision D25, at parameters). FlambdaApplySpec.let_params
+   tests only a kind (decision D25, at parameters). FlambdaInlineSpec.let_params
    uses [Value] for a missing kind. The model keeps a separate list of
    kinds; the compiler gives every parameter a kind.
 

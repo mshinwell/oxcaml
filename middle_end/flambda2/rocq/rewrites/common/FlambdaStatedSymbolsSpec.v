@@ -73,7 +73,8 @@ Definition stated_of_symbol (Y : symbols_stated) (sym : symbol)
 
 (* What is known of a field of a static block that is a symbol or a tagged
    immediate, and so of kind [Value]. Of any other field nothing is said: the
-   machine does not test its kind (FlambdaEvalSpec.eval_static_const). *)
+   machine does not test its kind (FlambdaSemanticsLetSpec.eval_static_const).
+   *)
 Definition static_field_stated (Y : symbols_stated) (s : simple)
     : option param_subkind :=
   match s with

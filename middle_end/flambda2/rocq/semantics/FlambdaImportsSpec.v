@@ -98,7 +98,8 @@ Definition static_names_free_in (statics : static_env) (e : expr) : bool :=
 
 (* Two terms behind one group of static bindings. Where the group
    evaluates from [statics] to [statics'] with no variable bound
-   ([eval_static_bindings], FlambdaEvalSpec.v), the source with the group
+   ([eval_static_bindings], FlambdaSemanticsLetSpec.v), the source with the
+   group
    in front refines the target with the group in front from [statics]
    exactly when the source refines the target from [statics']. *)
 Definition prefix_refines_statement : Prop :=

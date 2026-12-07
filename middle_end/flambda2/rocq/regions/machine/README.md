@@ -316,14 +316,14 @@ bound to differently, and what is done here:
    local symbol what it has on the value: nothing against an
    allocated value, itself included, and 0 against a tagged
    immediate.
-6. `FlambdaEvalSpec.eval_simple` gives `Value_symbol` of a
+6. `FlambdaSemanticsStateSpec.eval_simple` gives `Value_symbol` of a
    symbol of the term, bound or not; `eval_static_const`,
    `eval_value_slots`, the arguments of a call and of an
    `Apply_cont`, and `call_code` for `my_closure`, pass a symbol on
    without reading it. No symbol of the term is one that the
    machine drew (`region_names_fresh`), and the test of the simples
    (`simples_fault`) is made before `step` is asked.
-7. `FlambdaEvalSpec.eval_static_bindings` refuses a symbol that
+7. `FlambdaSemanticsLetSpec.eval_static_bindings` refuses a symbol that
    the static environment binds already. Here a `Let_static` is run
    on the static environment of the term, without the local
    symbols; it binds none of them (`region_names_fresh`).

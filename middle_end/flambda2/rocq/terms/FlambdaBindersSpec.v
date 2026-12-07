@@ -109,7 +109,7 @@
    FlambdaNormaliseSpec.expr_in_scope, which are checks that run; and
    the relations [var_free_in_expr], [cont_free_in_expr] and those
    beside them in FlambdaNominalSpec.v, which
-   FlambdaApplySpec.inlinable and the proofs are written with, and the
+   FlambdaInlineSpec.inlinable and the proofs are written with, and the
    three statements about a binding that is not used, which keep them.
    None of those looks into code. On a term whose code is closed they
    say the same as the functions here (FlambdaFreeNamesSpec.v).
@@ -379,7 +379,7 @@ with code_binders_distinct (c : code) : bool :=
    says. With the distinct binders of row 5, [my_closure] is free in the
    body of closed code only where that field is true. A binder in the
    body may bind the same name. Where the field is false, a call binds the
-   parameters but not [my_closure] (FlambdaCallSpec.call_code). The
+   parameters but not [my_closure] (FlambdaSemanticsCallSpec.call_code). The
    comment at [code_metadata] (FlambdaModel.v) says how the compiler sets
    the field. Decision D83. *)
 Fixpoint code_closed (e : expr) : bool :=

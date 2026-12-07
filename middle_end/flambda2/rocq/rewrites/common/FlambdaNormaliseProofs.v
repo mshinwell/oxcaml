@@ -34,7 +34,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaSemanticsSpec FlambdaWellFormedSpec
   FlambdaWellFormedProofs FlambdaSemanticsLawsProofs FlambdaNominalSpec
   FlambdaNominalProofs FlambdaControlFlowLawsSpec FlambdaControlFlowLawsProofs
-  FlambdaContextSpec FlambdaContextProofs FlambdaApplySpec FlambdaApplyProofs
+  FlambdaContextSpec FlambdaContextProofs FlambdaInlineSpec FlambdaInlineProofs
   FlambdaStaticSpec FlambdaStaticProofs FlambdaCompareSpec
   FlambdaTupledSpec FlambdaTupledProofs FlambdaPartialApplicationSpec
   FlambdaPartialApplicationProofs FlambdaStatedScopeSpec

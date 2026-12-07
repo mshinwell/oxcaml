@@ -28,7 +28,7 @@
 (* What a call comes to when it gives too few or too many arguments.
 
    This file is to be reviewed: the statements, against
-   FlambdaCallSpec.shape_of_closure_call, [shape_of_call] and
+   FlambdaSemanticsCallSpec.shape_of_closure_call, [shape_of_call] and
    [apply_cont_value], which they restate as steps, and against what the
    compiler does with such calls (simplify/simplify_apply_expr.ml,
    [simplify_direct_partial_application] and

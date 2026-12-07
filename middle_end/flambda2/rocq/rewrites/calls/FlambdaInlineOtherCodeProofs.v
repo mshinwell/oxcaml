@@ -48,7 +48,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaBindersSpec FlambdaBindersProofs FlambdaFreeNamesSpec
   FlambdaFreeNamesProofs FlambdaContextSpec FlambdaContextProofs
   FlambdaNominalSpec FlambdaNominalProofs FlambdaAlphaSpec FlambdaAlphaProofs
-  FlambdaApplySpec FlambdaFreshQuantifierSpec FlambdaFreshQuantifierProofs
+  FlambdaInlineSpec FlambdaFreshQuantifierSpec FlambdaFreshQuantifierProofs
   FlambdaFreshBindersSpec FlambdaAlphaFreshSpec FlambdaAlphaFreshProofs
   FlambdaCompareSpec FlambdaCompareProofs FlambdaCompareAlphaSpec
   FlambdaCompareAlphaProofs FlambdaInlineFreshSpec FlambdaInlineFreshProofs

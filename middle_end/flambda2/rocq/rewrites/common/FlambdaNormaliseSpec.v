@@ -55,7 +55,7 @@
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaSemanticsSpec FlambdaNominalSpec FlambdaApplySpec FlambdaCompareSpec
+  FlambdaSemanticsSpec FlambdaNominalSpec FlambdaInlineSpec FlambdaCompareSpec
   FlambdaTupledSpec FlambdaStatedScopeSpec FlambdaStatedSymbolsSpec
   FlambdaWellKindedSpec.
 Import ListNotations.
@@ -151,7 +151,7 @@ with handler_in_scope (vs : list variable) (ks : list continuation)
 (* Inlining direct calls of known code                                      *)
 (* ======================================================================== *)
 
-(* The renaming of FlambdaApplySpec.inline_renaming_exists_statement. *)
+(* The renaming of FlambdaInlineSpec.inline_renaming_exists_statement. *)
 Definition inline_renaming (ret exn k k_exn : continuation) : renaming :=
   Renaming [] [(swap ret k exn, k_exn); (ret, k)].
 
@@ -164,11 +164,11 @@ Definition var_in_simples (x : variable) (args : list simple) : bool :=
        end)
     args.
 
-(* A check that implies FlambdaApplySpec.inlinable at [inline_renaming]
+(* A check that implies FlambdaInlineSpec.inlinable at [inline_renaming]
    (FlambdaNormaliseProofs.inlinable_b_sound). It also asks that the two
    continuations of the code differ, as do those of the call, and, where the
    call has no callee, that the free variables of the body are among the
-   parameters (FlambdaApplySpec.inlinable_variables): inlining then adds no
+   parameters (FlambdaInlineSpec.inlinable_variables): inlining then adds no
    binding of [my_closure] to a callee. *)
 Definition inlinable_b (ap : apply_expr) (c : code) : bool :=
   negb (code_is_tupled c)
@@ -233,7 +233,8 @@ Definition over_applied_b (ap : apply_expr) (c : code) : bool :=
    calls the result with the arguments that remain. The continuation takes the
    name of the return continuation of the code, and its parameter that of the
    closure variable of the code, so the split makes no name. The arguments are
-   split where the machine splits them (FlambdaCallSpec.shape_of_code_call). *)
+   split where the machine splits them
+   (FlambdaSemanticsCallSpec.shape_of_code_call). *)
 Definition split_over_application (called : code_id) (c : code)
     (ap : apply_expr) : expr :=
   let size := cardinal_unarized (code_params_arity c) in
@@ -253,7 +254,7 @@ Definition split_over_application (called : code_id) (c : code)
           (code_params_arity c) (code_result_arity c))).
 
 (* The code that a group of bindings adds to what is known, the last
-   bound first, as FlambdaEvalSpec.eval_static_bindings adds it to
+   bound first, as FlambdaSemanticsLetSpec.eval_static_bindings adds it to
    the static environment. *)
 Fixpoint codes_of (bindings : list static_binding)
     (known : list (code_id * code)) : list (code_id * code) :=
@@ -707,7 +708,8 @@ Definition named_is_total (kind : flambda_kind) (d : named) : bool :=
 
 (* For either term: removes an unused [Let] whose defining expression passes
    [named_is_total]. A [Let] has no step where the value is of another kind
-   than its own (FlambdaSemanticsSpec.step), so removing a [Let] of a value of
+   than its own (FlambdaSemanticsStepSpec.step), so removing a [Let] of a value
+   of
    the wrong kind could turn an undefined run into a defined one. *)
 Fixpoint remove_unused_total_lets (e : expr) : expr :=
   match e with
@@ -782,7 +784,8 @@ Definition named_defined (kinds : kinds_in_scope) (kind : flambda_kind)
 
 (* The parameters of a handler added to the variables in scope, each with the
    kind that the handler gives it, in the order in which
-   FlambdaEvalSpec.bind_params binds them. A handler that does not give as many
+   FlambdaSemanticsStateSpec.bind_params binds them. A handler that does not
+   give as many
    kinds as it has parameters never runs. *)
 Fixpoint params_in_scope (params : list variable)
     (params_kinds : list flambda_kind) (kinds : kinds_in_scope)
@@ -853,7 +856,7 @@ Fixpoint symbols_of (bindings : list static_binding)
   end.
 
 (* Whether a call agrees with the code [c] in what
-   FlambdaSemanticsSpec.call_function asks of the terms alone. The return
+   FlambdaSemanticsApplySpec.call_function asks of the terms alone. The return
    arities match, the arities of the arguments give the same kinds for each
    parameter, and the code gives one kind for each parameter, so that the
    [Let]s of the inlined body test the kinds of the arguments as the call does.
@@ -1116,7 +1119,7 @@ Definition collapse_switches_refines_statement : Prop :=
    binds, outside the bodies of code; the rewrites above that need to know
    nothing of where they are applied do not go there. A body is left as it is
    where the rewrite would change whether it binds something static
-   (FlambdaEvalSpec.binds_statics). *)
+   (FlambdaSemanticsStateSpec.binds_statics). *)
 Definition rewrite_code_body (f : expr -> expr) (body : expr) : expr :=
   let body' := f body in
   if Bool.eqb (binds_statics body) (binds_statics body') then body'
@@ -1211,7 +1214,8 @@ Definition arms_apply (k : continuation) (arms : list (Z * apply_cont))
 
 (* The handler of [k] must take no parameters and give no kinds of parameters,
    since one with no parameters that gives a kind never runs
-   (FlambdaControlFlowSpec.apply_cont_value). The [Let_cont] goes if no arm
+   (FlambdaSemanticsApplyContSpec.apply_cont_value). The [Let_cont] goes if no
+   arm
    names [k] any more. *)
 Definition thread_switch (k : continuation) (h : continuation_handler)
     (body : expr) : expr :=

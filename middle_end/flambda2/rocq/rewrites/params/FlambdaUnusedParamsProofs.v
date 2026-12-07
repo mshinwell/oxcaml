@@ -62,7 +62,8 @@
    arguments and the second to those kept, gives states so related
    ([bind_params_masked]): the parameters removed are not free in the
    second handler. The machine tests the kinds of the values against
-   those that the handler gives (FlambdaControlFlowSpec.apply_cont_value);
+   those that the handler gives
+   (FlambdaSemanticsApplyContSpec.apply_cont_value);
    the second handler gives the kinds kept, so where the values are of
    the kinds of the first, those kept are of the kinds of the second
    ([kinds_masked]). *)

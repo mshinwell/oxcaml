@@ -199,7 +199,7 @@ with copy_code (ids : list (code_id * code_id)) (symbols : list symbol)
 
 (* Whether [e] binds no code id of [new], including in its handlers and
    code. A binding of deleted code binds nothing
-   (FlambdaEvalSpec.eval_static_bindings). *)
+   (FlambdaSemanticsLetSpec.eval_static_bindings). *)
 Fixpoint binds_no_code (new : list code_id) (e : expr) : bool :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body => binds_no_code new body

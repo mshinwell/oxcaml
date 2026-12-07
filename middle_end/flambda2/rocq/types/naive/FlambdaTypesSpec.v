@@ -55,7 +55,7 @@
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaSemanticsSpec FlambdaNominalSpec FlambdaApplySpec.
+  FlambdaSemanticsSpec FlambdaNominalSpec FlambdaInlineSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -318,7 +318,7 @@ Definition identity_code (x my_closure : variable) (ret exn : continuation)
 (* Passing the argument to the call's return continuation refines a direct
    call of the identity, under the same binding of its code. Neither the
    parameter nor [my_closure] may occur in the argument
-   (FlambdaApplySpec.v). *)
+   (FlambdaInlineSpec.v). *)
 Definition inline_identity_statement : Prop :=
   ∀ (called : code_id) (x my_closure : variable) (ret exn : continuation)
     (metadata : code_metadata) (callee arg : simple) (k k_exn : continuation)

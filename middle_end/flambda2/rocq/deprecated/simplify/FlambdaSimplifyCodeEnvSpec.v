@@ -56,7 +56,7 @@
    depth variables; it gives [my_closure] the alias type of the closure,
    or an unknown type in a stub simplified on its own. The model's code
    has no stub flag and no region or depth variables. As in
-   FlambdaCallSpec.call_code, [my_closure] comes first, only where the
+   FlambdaSemanticsCallSpec.call_code, [my_closure] comes first, only where the
    code says that it is used, at the kind [Value] and with no type. The
    checks of [define_variables_checked] are a further difference.
 

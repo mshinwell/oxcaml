@@ -39,7 +39,7 @@
    and does not compare the older versions that the two state.
    Asked with no names paired, it is sound for a refinement, the second
    term refining the first ([expr_says_any_sound]): the machine
-   (FlambdaSemanticsSpec.step) does not read the older version that
+   (FlambdaSemanticsStepSpec.step) does not read the older version that
    code states. FlambdaCompareOrderProofs.v has the same proof, with
    the one test more. FlambdaForgetVersionsProofs.v uses this file.
 

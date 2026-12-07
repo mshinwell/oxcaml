@@ -28,7 +28,7 @@
 (* A call with no callee.
 
    This file is to be reviewed: [erase_callee] and the statements. The
-   arm of the machine is FlambdaSemanticsSpec.call_no_callee and is
+   arm of the machine is FlambdaSemanticsApplySpec.call_no_callee and is
    reviewed there; that a call with no callee is direct is a condition
    of a well-formed unit (FlambdaWellFormedSpec.no_callee_calls_direct).
 

@@ -27,8 +27,10 @@
    parameter: the one that [simplify_direct_tuple_application] builds in
    middle_end/flambda2/simplify/simplify_apply_expr.ml. [tuple_fields_from]
    evaluates that load and [detuple] gives that arity. These definitions are
-   now in FlambdaCallSpec.v, moved unchanged from FlambdaSemanticsSpec.v;
-   FlambdaCallSpec.v retains their attribution account. These lemmas are about
+   now in FlambdaSemanticsCallSpec.v, moved unchanged from
+   FlambdaSemanticsSpec.v;
+   FlambdaSemanticsCallSpec.v retains their attribution account. These lemmas
+   are about
    them and about [let_tuple_fields] of FlambdaTupledSpec.v, with the same load.
 
    The header above is that of
@@ -54,7 +56,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaPrimitiveModel FlambdaValueSpec
   FlambdaPrimitiveSpec FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaNominalSpec FlambdaNominalProofs FlambdaCompareProofs
-  FlambdaApplyProofs FlambdaPartialApplicationProofs FlambdaWellFormedSpec
+  FlambdaInlineProofs FlambdaPartialApplicationProofs FlambdaWellFormedSpec
   FlambdaWellKindedSpec FlambdaWellKindedProofs FlambdaTupledSpec.
 Import ListNotations.
 
@@ -503,7 +505,7 @@ Qed.
    under the callee's variables, the parameters bound to the fields: the
    inlined body runs its [Let]s to the renamed body under those
    variables followed by the caller's. The two are a state and its
-   renaming, as for FlambdaApplyProofs.inline. *)
+   renaming, as for FlambdaInlineProofs.inline. *)
 Lemma inline_tupled_meet (ap : apply_expr) (called : code_id) (c : code)
     (r : renaming) (tuple : simple) (callee tv : value)
     (slots : list (value_slot * value)) (fields : list value)

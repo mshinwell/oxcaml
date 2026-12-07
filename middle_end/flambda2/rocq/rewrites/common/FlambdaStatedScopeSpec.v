@@ -191,7 +191,7 @@ Fixpoint are_stated (S : stated_in_scope) (args : list simple)
 
 (* What is known where the body of code is entered: [my_closure], if the
    code says that it is used, at [not_null], then the parameters at what
-   the code states of them, as FlambdaCallSpec.call_code tests. *)
+   the code states of them, as FlambdaSemanticsCallSpec.call_code tests. *)
 Definition code_stated (params : list variable) (my_closure : variable)
     (metadata : code_metadata) : stated_in_scope :=
   params_stated params (cm_params_subkinds metadata)

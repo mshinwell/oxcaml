@@ -17,7 +17,7 @@
 (* Calls of tupled functions and their inlining in the model.
 
    This file is to be reviewed: the statements, against
-   FlambdaCallSpec.tuple_fields, [detuple], [arguments_for_code]
+   FlambdaSemanticsCallSpec.tuple_fields, [detuple], [arguments_for_code]
    and [shape_of_closure_call], which they restate, and against what
    the compiler does with a tupled function
    (simplify/simplify_apply_expr.ml,
@@ -53,8 +53,9 @@
    at [tuple_access]: the load that [project_tuple] builds in
    middle_end/flambda2/simplify/simplify_common.ml, which the comment at
    [let_tuple_fields] names. It is the load that [tuple_fields_from] evaluates.
-   That definition is now in FlambdaCallSpec.v, moved unchanged from
-   FlambdaSemanticsSpec.v; FlambdaCallSpec.v retains its attribution account.
+   That definition is now in FlambdaSemanticsCallSpec.v, moved unchanged from
+   FlambdaSemanticsSpec.v; FlambdaSemanticsCallSpec.v retains its attribution
+   account.
 
    The header above is that of
    middle_end/flambda2/simplify/simplify_common.ml,
@@ -352,7 +353,7 @@ Definition inlined_tupled_call (c : code) (r : renaming) (ap : apply_expr)
   end.
 
 (* The conditions for inlining such a call: those of
-   FlambdaApplySpec.inlinable, except that the call gives one argument, the
+   FlambdaInlineSpec.inlinable, except that the call gives one argument, the
    tuple, at the arity of one [Value], and that the code is tupled, with at
    least one parameter, each a single value. *)
 Definition tupled_inlinable (ap : apply_expr) (c : code) (r : renaming)
@@ -403,7 +404,8 @@ Definition inline_tupled_statement : Prop :=
 (* Under further premises the two are equivalent, as a rewrite of the term
    after needs. The call tests the fields of the tuple against what the code
    states of its parameters, and what the code returns against its return
-   arity (FlambdaCallSpec.call_code; decision D81); the inlined body tests
+   arity (FlambdaSemanticsCallSpec.call_code; decision D81); the inlined body
+   tests
    only the kinds of the fields. *)
 Definition inline_tupled_equivalent_statement : Prop :=
   ∀ (ap : apply_expr) (called : code_id) (c : code) (r : renaming)

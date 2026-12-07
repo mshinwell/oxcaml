@@ -204,7 +204,7 @@ Definition add_head_tables_program_refines_statement : Prop :=
 
 (* The static environment binds no symbol and no code id that the groups at
    the head of the term bind. Binding a name that is bound already is
-   undefined (FlambdaEvalSpec.eval_static_bindings). *)
+   undefined (FlambdaSemanticsLetSpec.eval_static_bindings). *)
 (* CR-someday mshinwell: [head_free_in] also excludes a head name that is
    bound already where both terms keep its binding, so that both are
    undefined. *)

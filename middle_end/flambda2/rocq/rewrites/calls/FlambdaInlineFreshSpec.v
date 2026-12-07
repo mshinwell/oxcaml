@@ -34,7 +34,7 @@
    [Function_params_and_body.pattern_match], and so at fresh names,
    before it binds the closure and the arguments.
 
-   [inline_let_code_statement] (FlambdaApplySpec.v) assumes, in
+   [inline_let_code_statement] (FlambdaInlineSpec.v) assumes, in
    [inlinable], that binding [my_closure] and the parameters captures
    nothing in the arguments. The simplifier takes fresh names instead,
    and so do the statements here; they assume that the code is closed
@@ -60,7 +60,7 @@ From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaSemanticsSpec FlambdaBindersSpec FlambdaNominalSpec
-  FlambdaAlphaSpec FlambdaApplySpec FlambdaFreshQuantifierSpec
+  FlambdaAlphaSpec FlambdaInlineSpec FlambdaFreshQuantifierSpec
   FlambdaFreshBindersSpec.
 Import ListNotations.
 
@@ -96,7 +96,7 @@ Definition inlined_fresh (avoid : list variable) (c : code) (r : renaming)
 (* ======================================================================== *)
 
 (* What the statements assume of a call [ap] of code [c], [r] renaming
-   the continuations of the code: [FlambdaApplySpec.inlinable] without its
+   the continuations of the code: [FlambdaInlineSpec.inlinable] without its
    two conjuncts about capture, with [code_is_closed] for closed code, and
    with [my_closure] and the parameters distinct. *)
 Definition inlinable_at_fresh (ap : apply_expr) (c : code) (r : renaming)

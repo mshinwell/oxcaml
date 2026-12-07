@@ -27,7 +27,8 @@
 
 (* What a named expression does on a heap, without the read record.
 
-   [heap_exec_named] is [exec_named] (FlambdaEvalSpec.v) without the read
+   [heap_exec_named] is [exec_named] (FlambdaSemanticsLetSpec.v) without the
+   read
    record, which [exec_named] gives back as it came
    (FlambdaHeapExecNamedProofs.v). Two statements of
    nominal/FlambdaLocationsMachineSpec.v are about [heap_exec_named]. *)

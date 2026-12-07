@@ -518,7 +518,8 @@ Definition unknown_call (cert : certificate) (codes : list (code_id * code))
    parameters. A direct call with fewer arguments than a full call makes a
    partial application; with more, what the full call returns is called with
    the rest. A call with no callee has no closure, and [Forever] stands for
-   the lifetime of its callee (FlambdaCallSpec.shape_of_no_callee_call). *)
+   the lifetime of its callee
+   (FlambdaSemanticsCallSpec.shape_of_no_callee_call). *)
 Definition call_result (cert : certificate) (codes : list (code_id * code))
     (cs : check_state) (ap : apply_expr) : option lifetime :=
   let callee :=
@@ -900,7 +901,7 @@ with code_of_code (c : code) : list (code_id * code) :=
 (* All the code that a run of a term in a static environment can run: that of
    the static environment and that which the term binds. Code bound in the
    body of code is never bound by a run: a call of code whose body binds
-   something static has no step (FlambdaCallSpec.call_code, the test of
+   something static has no step (FlambdaSemanticsCallSpec.call_code, the test of
    [binds_statics]), and neither has a recursive [Let_cont] one of whose
    handlers does. *)
 Definition all_code (statics : static_env) (e : expr)

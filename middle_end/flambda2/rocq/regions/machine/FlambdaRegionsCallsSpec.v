@@ -31,7 +31,7 @@
    proves its statements.
 
    The machine of regions (FlambdaRegionsSpec.v) has no stack of calls: a
-   call steps into the code (FlambdaCallSpec.call_code), and the caller
+   call steps into the code (FlambdaSemanticsCallSpec.call_code), and the caller
    lives on in the continuations given to it. [held] is what the
    continuations of a state have held since a call: the extra arguments
    ([Extra_args]) that a call evaluated for an exception continuation.

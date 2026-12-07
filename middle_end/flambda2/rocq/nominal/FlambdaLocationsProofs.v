@@ -43,7 +43,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaNominalProofs FlambdaAlphaSpec FlambdaAlphaProofs
   FlambdaNameAbstractionSpec FlambdaNameAbstractionProofs
   FlambdaEquivarianceSpec FlambdaHeapSpec FlambdaHeapLawsProofs
-  FlambdaStateProofs FlambdaLocationsSpec.
+  FlambdaSemanticsStateProofs FlambdaLocationsSpec.
 From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 Import ListNotations.
 Import Nominal.

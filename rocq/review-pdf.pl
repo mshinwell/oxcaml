@@ -159,9 +159,9 @@ TEX
     order => [qw(FlambdaKindModel FlambdaPrimitiveModel FlambdaModel
       FlambdaMapSpec FlambdaValueSpec FlambdaPrimitiveSpec
       FlambdaSemanticsSpec
-      FlambdaWellFormedSpec FlambdaClosuresSpec FlambdaControlFlowSpec
+      FlambdaWellFormedSpec FlambdaClosuresSpec
       FlambdaContextSpec
-      FlambdaNominalSpec FlambdaAlphaSpec FlambdaApplySpec FlambdaStaticSpec
+      FlambdaNominalSpec FlambdaAlphaSpec FlambdaInlineSpec FlambdaStaticSpec
       FlambdaCompareSpec FlambdaNormaliseSpec FlambdaUnusedStaticsSpec
       FlambdaValidateSpec FlambdaTypesSpec FlambdaAliasesSpec)],
     intro => <<'TEX' },

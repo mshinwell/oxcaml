@@ -45,7 +45,7 @@
    function (loopify): it binds each parameter of the loop that every
    self tail call passes on unchanged to the parameter of the code.
 
-   The body of code runs only at a call (FlambdaCallSpec.call_code),
+   The body of code runs only at a call (FlambdaSemanticsCallSpec.call_code),
    which binds [my_closure] to the closure called if the code says that
    it uses [my_closure]. The call is undefined if the body binds
    something static or if the arguments do not have the kinds of the

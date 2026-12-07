@@ -47,7 +47,8 @@
    records closures without their value slots, and blocks with a
    placeholder for each field that is a variable. Throughout the unit,
    [fold_known] folds the primitives and projections that may be folded
-   and whose evaluation (FlambdaEvalSpec.eval_named) gives a constant or a
+   and whose evaluation (FlambdaSemanticsLetSpec.eval_named) gives a constant or
+   a
    symbol, and makes direct the indirect calls of known closures. It skips
    [Opaque_identity] and the heap and region primitives
    (FlambdaNormaliseSpec.prim_may_fold), and the load of bytes from a

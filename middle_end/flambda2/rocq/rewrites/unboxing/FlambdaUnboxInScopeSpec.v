@@ -50,7 +50,7 @@
 
    For code, the static bindings in scope are the [Let_static]s that its
    binding is under and its own group, all bound before a call can find
-   the code (FlambdaEvalSpec.eval_static_bindings); for a handler, those
+   the code (FlambdaSemanticsLetSpec.eval_static_bindings); for a handler, those
    that its [Let_cont] is under. Nothing is known of an import, nor of a
    symbol bound further down the unit, which Simplify may know.
 

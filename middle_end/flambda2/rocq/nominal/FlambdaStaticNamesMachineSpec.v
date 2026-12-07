@@ -51,7 +51,7 @@
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaValueSpec FlambdaHeapSpec FlambdaStateSpec FlambdaControlFlowSpec
+  FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsStateSpec FlambdaSemanticsLetContSpec FlambdaSemanticsApplyContSpec FlambdaSemanticsSwitchSpec
   FlambdaSemanticsSpec FlambdaRunUnderSpec FlambdaExitWorldSpec
   FlambdaNominalSpec FlambdaStaticNamesSpec.
 Import ListNotations.

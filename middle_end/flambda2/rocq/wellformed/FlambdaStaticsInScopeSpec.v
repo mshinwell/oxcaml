@@ -656,7 +656,7 @@ Definition closure_called (callee : value) : value :=
 (* A call of the value looks up a symbol that is not bound, or the code of
    a closure that is neither bound nor declared deleted by the unit. A
    call of a closure of deleted code is undefined
-   (FlambdaCallSpec.shape_of_closure_call), and is not this fault. *)
+   (FlambdaSemanticsCallSpec.shape_of_closure_call), and is not this fault. *)
 Definition calls_unbound (deleted : list code_id) (statics : static_env)
     (callee : value) : bool :=
   unbound_symbol statics (closure_called callee)
@@ -678,7 +678,7 @@ Definition arguments_called (callee : value) (vs : list value)
 
 (* The tuple that such a call reads, where the code of the closure called
    is bound and tupled: the first of those arguments
-   (FlambdaCallSpec.arguments_for_code). For a partial application the
+   (FlambdaSemanticsCallSpec.arguments_for_code). For a partial application the
    saved arguments precede the new ones. *)
 Definition tuple_read (statics : static_env) (callee : value)
     (vs : list value) : option value :=
@@ -707,7 +707,7 @@ Definition reads_unbound_tuple (statics : static_env) (callee : value)
    value given and the remaining arguments. At [Return_at], the answer is
    that of the continuation returned to, if the values have the kinds
    that [Return_at] keeps; otherwise there is none, as the machine has no
-   step (FlambdaControlFlowSpec.apply_cont_value). *)
+   step (FlambdaSemanticsApplyContSpec.apply_cont_value). *)
 Fixpoint called_by_cont (c : cont_value) (vs : list value)
     : option (value * list value) :=
   match c with
@@ -726,7 +726,7 @@ Fixpoint called_by_cont (c : cont_value) (vs : list value)
 
 (* A direct call with no callee names code that is neither bound nor
    declared deleted by the unit. Such a call looks its code up by the
-   code id that it names (FlambdaCallSpec.shape_of_no_callee_call). A
+   code id that it names (FlambdaSemanticsCallSpec.shape_of_no_callee_call). A
    call of deleted code is undefined, and is not this fault. *)
 Definition names_unbound_code (deleted : list code_id) (statics : static_env)
     (ap : apply_expr) : bool :=

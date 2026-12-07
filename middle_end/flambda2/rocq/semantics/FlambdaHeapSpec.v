@@ -29,7 +29,7 @@
 
    The compiler has no heap of its own: this one is the model's. The machine
    of FlambdaSemanticsSpec.v runs the primitives defined here
-   (FlambdaEvalSpec.exec_named, by [exec_prim]). The file defines:
+   (FlambdaSemanticsLetSpec.exec_named, by [exec_prim]). The file defines:
    - the heap, a finite map from locations to cells ([heap], [cell],
      [cell_of]), and the read record of a state ([read_record]);
    - allocation ([fresh_location]);

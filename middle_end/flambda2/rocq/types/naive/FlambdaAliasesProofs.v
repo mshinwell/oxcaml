@@ -33,7 +33,7 @@ From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaHeapSpec FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaContextProofs
-  FlambdaNominalSpec FlambdaNominalProofs FlambdaApplyProofs
+  FlambdaNominalSpec FlambdaNominalProofs FlambdaInlineProofs
   FlambdaNormaliseSpec FlambdaNormaliseProofs.
 From OxCamlFlambda2Types Require Import FlambdaTypesSpec FlambdaTypesProofs
   FlambdaAliasesSpec.

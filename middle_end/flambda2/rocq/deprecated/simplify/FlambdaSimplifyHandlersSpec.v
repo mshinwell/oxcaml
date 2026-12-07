@@ -36,7 +36,7 @@
    [handler_env tenv params metadata] is [tenv], the environment where
    the [Let_cont] is, with the parameters defined in order at the kinds
    of [metadata] and with no types. The machine applies a handler only
-   to arguments of those kinds (FlambdaControlFlowSpec.apply_cont_value),
+   to arguments of those kinds (FlambdaSemanticsApplyContSpec.apply_cont_value),
    so a handler can be rewritten under this one environment, where the
    two statements about a handler in FlambdaTypingEnvRefinementSpec.v
    ask for the rewrite under every choice of kinds.

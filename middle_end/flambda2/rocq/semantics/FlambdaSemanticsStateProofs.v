@@ -25,12 +25,12 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Proofs about the types of FlambdaStateSpec.v. No review needed. *)
+(* Proofs about the types of FlambdaSemanticsStateSpec.v. No review needed. *)
 
 From Stdlib Require Import List.
 From OxCamlStdlib Require Import OxCamlLogic.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaValueSpec
-  FlambdaStateSpec.
+  FlambdaSemanticsStateSpec.
 Import ListNotations.
 
 (* Induction on a continuation, through the continuations it holds. *)

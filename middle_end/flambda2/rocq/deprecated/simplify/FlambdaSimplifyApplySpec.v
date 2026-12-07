@@ -51,7 +51,7 @@
    The prover asked. Simplify asks [Provers.meet_single_closures_entry].
    Here [Provers.prove_single_closures_entry] can give the function slot
    and the code of the closure, and then the direct call of that code is
-   equivalent by [apply_indirect_known_statement] (FlambdaApplySpec.v).
+   equivalent by [apply_indirect_known_statement] (FlambdaInlineSpec.v).
    The prover takes the code id to be that of the closure itself,
    whatever the age of the code ([single_closures_entry_holds],
    FlambdaProversSpec.v), and the model uses it without a lookup of code
@@ -394,7 +394,7 @@ Definition example_closure_from_pair_statement : Prop :=
 
 (* [let apply h x = h x] inlined at a call [apply g x], where [g] is the
    local function above: a [Let] binds the parameter to [call_g], as
-   in the inlined body of FlambdaApplySpec.v. The call becomes a direct
+   in the inlined body of FlambdaInlineSpec.v. The call becomes a direct
    call through [call_g]. *)
 Definition example_function_argument_statement : Prop :=
   ∀ k exn : continuation,

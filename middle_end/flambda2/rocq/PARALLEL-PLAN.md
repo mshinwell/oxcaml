@@ -98,7 +98,7 @@ untrusted input; only its effect is verified).
 
 Almost every proof depends on three things: the type `expr`
 (`FlambdaModel.v`), the function `step` (`FlambdaSemanticsSpec.v`) and
-the type `state` (`FlambdaStateSpec.v`). A change to any of them breaks
+the type `state` (`FlambdaSemanticsStateSpec.v`). A change to any of them breaks
 proofs in every file. Recent experience: adding one `if` to `step` for
 recursive continuations needed fixes in eleven files.
 
@@ -375,8 +375,8 @@ by C0 or V1. A workstream that adds files says so in its merge request;
 the integrator adds the lines.
 
 **Core change requests.** To change `expr`, `state`, `step`, a value
-type or a relation of `FlambdaSemanticsSpec.v`, `FlambdaStateSpec.v`,
-`FlambdaEvalSpec.v`, `FlambdaCallSpec.v` or `FlambdaControlFlowSpec.v`,
+type or a relation of `FlambdaSemanticsSpec.v` or of a file that it
+exports (`FlambdaSemanticsStateSpec.v` and the files of the rules),
 write a short request: the diff to the `Spec`, why, and which statements
 change meaning. C0 batches requests into *epochs*. In an epoch C0
 applies one change, repairs the core's own lemmas, and posts the list of

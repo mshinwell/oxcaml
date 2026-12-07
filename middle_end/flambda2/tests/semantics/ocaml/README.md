@@ -238,7 +238,7 @@ unit made from OCaml.
   every call of the model gives such code its first argument as the
   pair; the arguments after it, if there are any, are given as they
   are and make the call an over-application
-  (`FlambdaCallSpec.arguments_for_code`). So a call of unknown
+  (`FlambdaSemanticsCallSpec.arguments_for_code`). So a call of unknown
   arity is converted as it is (`tupled_function.ml`). A direct call,
   and a call of known arity, give the code the components, which the
   model has not got yet: a direct call of tupled code that the unit
@@ -1061,7 +1061,7 @@ unit made from OCaml.
   the model has not got, or something that the conversion does not
   make though the model has it. The line of the tool says "the model
   has not got" of both. The machine runs the primitives of the heap
-  (`FlambdaEvalSpec.exec_named`, at a `Let`), and the conversion
+  (`FlambdaSemanticsLetSpec.exec_named`, at a `Let`), and the conversion
   makes the four of `FlambdaPrimitiveModel.heap_primitive` in these
   cases: a block of values marked `Mutable` or `Immutable_unique`
   that has a field, with as many kinds of fields as arguments, where

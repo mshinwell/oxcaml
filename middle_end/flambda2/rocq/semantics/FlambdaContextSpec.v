@@ -39,7 +39,7 @@
    Where the hole is in the body of code or in a handler of a recursive
    continuation, the machine makes the call or the [Let_cont_recursive]
    undefined if the expression binds something static ([binds_statics],
-   FlambdaEvalSpec.v). There the statements assume that the two
+   FlambdaSemanticsStateSpec.v). There the statements assume that the two
    expressions agree on [binds_statics]. The README.md of
    middle_end/flambda2/rocq/ explains refinement and equivalence; the
    proofs are in FlambdaContextProofs.v. *)

@@ -113,7 +113,7 @@ Fixpoint kinds_of_simples (kinds : kind_env) (args : list simple)
     Some (k :: ks)
   end.
 
-(* The kinds of parameters, bound as FlambdaEvalSpec.bind_params
+(* The kinds of parameters, bound as FlambdaSemanticsStateSpec.bind_params
    binds their values; there must be as many kinds as parameters. *)
 Fixpoint bind_param_kinds (params : list variable)
     (params_kinds : list flambda_kind) (kinds : kind_env)
@@ -409,7 +409,7 @@ Fixpoint arity_of_cont (outer : arity_env) (c : cont_value)
 
 (* The kinds of the parameters of the continuations of an environment;
    one that is not bound is a way out of the term
-   (FlambdaControlFlowSpec.resolve). *)
+   (FlambdaSemanticsApplyContSpec.resolve). *)
 Definition arities_of_conts (outer : arity_env) (conts : cont_env)
     : arity_env :=
   map_values (arity_of_cont outer) conts ++ outer.
@@ -566,7 +566,8 @@ Definition wrong_number_of_arguments (ac : apply_cont) (conts : cont_env)
     (length (ac_args ac)).
 
 (* The value that the defining expression of a [Let] gives, run as the
-   step runs it (FlambdaEvalSpec.exec_named), is not of the kind that the
+   step runs it (FlambdaSemanticsLetSpec.exec_named), is not of the kind that
+   the
    [Let] gives its variable. *)
 Definition wrong_kind_bound (statics : static_env) (hp : heap)
     (rd : read_record) (vars : env) (kind : flambda_kind) (d : named)
@@ -716,7 +717,8 @@ Definition handler_binds_at_kinds_statement : Prop :=
               statics hp rd.
 
 (* Code is entered only by a full call that has a step
-   (FlambdaCallSpec.call_code, which every call that runs code comes to).
+   (FlambdaSemanticsCallSpec.call_code, which every call that runs code comes
+   to).
    It binds the parameters of the code to values of their kinds. *)
 Definition call_binds_at_kinds_statement : Prop :=
   ∀ (closure : value) (c : code) (vs : list value)
@@ -809,7 +811,8 @@ Definition well_kinded_unit_exits_statement : Prop :=
 
 (* The machine tests what code returns where it returns: the return
    continuation of code that a call runs stands for a [Return_at]
-   (FlambdaCallSpec.call_code; decision D81). A return of another number
+   (FlambdaSemanticsCallSpec.call_code; decision D81). A return of another
+   number
    of values than the kinds kept, or of a value of another kind, has no
    step. *)
 Definition return_at_wrong_kinds_undefined_statement : Prop :=
@@ -940,7 +943,8 @@ Definition returns_at_kinds_equivalent_statement : Prop :=
       (State e vars ((ret, return_to) :: conts) statics hp rd).
 
 (* The same holds of the body of code as a call enters it
-   (FlambdaCallSpec.call_code). This is what the inlining of a call needs
+   (FlambdaSemanticsCallSpec.call_code). This is what the inlining of a call
+   needs
    to be an equivalence (FlambdaNormaliseSpec.inline_known_apply): the copy
    of the body that replaces the call is given the continuation that the
    call returns to. *)
@@ -970,7 +974,7 @@ Definition code_returns_at_kinds_equivalent_statement : Prop :=
    [Return_at] is refined by the same state with [ret] standing for the
    continuation inside, as the test of the machine can only make a run
    undefined. So the inlining of a call refines the call whatever the code
-   returns (FlambdaApplySpec.inline_statement). *)
+   returns (FlambdaInlineSpec.inline_statement). *)
 Definition return_at_refines_statement : Prop :=
   ∀ (ret : continuation) (result : list flambda_kind) (e : expr) (vars : env)
     (return_to : cont_value) (conts : cont_env) (statics : static_env)

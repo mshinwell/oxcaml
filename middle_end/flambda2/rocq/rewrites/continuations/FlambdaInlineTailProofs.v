@@ -34,9 +34,9 @@
    and where the body ends by applying the continuation, the application
    and the [Let]s of the parameters run to the handler under variables
    that agree on its free variables, or both go wrong: where an argument
-   has no value (FlambdaApplyProofs.let_params_wrong), and where the
+   has no value (FlambdaInlineProofs.let_params_wrong), and where the
    values are not of the kinds of the handler
-   (FlambdaApplyProofs.let_params_wrong_kinds), which is where the
+   (FlambdaInlineProofs.let_params_wrong_kinds), which is where the
    handler must give one kind for each parameter. The application
    tests what the handler states, and the [Let]s do not: the values
    of the arguments are of it, by what is known of the variables that
@@ -48,7 +48,7 @@ From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaNominalSpec FlambdaNominalProofs FlambdaContextSpec
-  FlambdaContextProofs FlambdaApplySpec FlambdaApplyProofs
+  FlambdaContextProofs FlambdaInlineSpec FlambdaInlineProofs
   FlambdaNormaliseSpec FlambdaNormaliseProofs FlambdaStatedScopeSpec
   FlambdaInlineTailSpec.
 From OxCamlFlambda2 Require FlambdaWellFormedProofs FlambdaStatedScopeProofs.

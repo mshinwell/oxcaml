@@ -40,7 +40,7 @@
      continuations renamed to those of the call. It is not an equivalence:
      the call is undefined when a supplied callee is not a closure of the
      code named, or when the call's return arity differs from the code's
-     result arity (FlambdaSemanticsSpec.call_function), and the inlined
+     result arity (FlambdaSemanticsApplySpec.call_function), and the inlined
      body tests neither. The statement assumes that the static environment
      binds the code id of the call to the code.
    - [inline_let_code_statement]: the same, as a rewrite of terms, where a
@@ -53,7 +53,7 @@
 
    The README.md of middle_end/flambda2/rocq/ explains the terms
    refinement, equivalent and closed code. The proofs are in
-   FlambdaApplyProofs.v, which needs no review. *)
+   FlambdaInlineProofs.v, which needs no review. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -159,7 +159,7 @@ Definition inlinable (ap : apply_expr) (c : code) (r : renaming) : Prop :=
   ∧ length (code_params c) = length (ap_args ap)
   (* the arities are compared by entries, not by values: an unboxed product
      of nothing is an entry with no value
-     (FlambdaCallSpec.shape_of_closure_call) *)
+     (FlambdaSemanticsCallSpec.shape_of_closure_call) *)
   ∧ length (ap_args_arity ap) = length (code_params_arity c)
   (* CR-someday mshinwell: This conjunct leaves out code whose body binds
      something static. A call of such code is undefined, while the body

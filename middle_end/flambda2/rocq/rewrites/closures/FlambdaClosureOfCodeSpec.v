@@ -223,7 +223,7 @@ with know_in_body_handler (sets : list set_made) (syms : list symbol)
 
 (* In code that is not a stub, says that [my_closure] is used and has no
    parameter of that name, the pass starts with [my_closure] known to be a
-   closure of [id] (FlambdaCallSpec.call_code); other code is left. *)
+   closure of [id] (FlambdaSemanticsCallSpec.call_code); other code is left. *)
 Definition know_in_code (sets : list set_made) (syms : list symbol)
     (id : code_id) (c : code) : code :=
   match c with

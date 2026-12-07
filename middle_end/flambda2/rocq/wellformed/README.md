@@ -220,16 +220,16 @@ continuation the exception, and the exception continuation of code
 takes the exception. `unit_exits_one_value` asks that each use of
 one of them gives it one value. The machine cannot ask it of a
 unit: a way out of the term that it runs has no arity to test a use
-against (FlambdaControlFlowSpec.apply_cont_value). It is a count and
+against (FlambdaSemanticsApplyContSpec.apply_cont_value). It is a count and
 no agreement of kinds: nothing is asked of the kind of the value.
 The comment at the definition says what the compiler checks.
 
 The machine enforces the part of this that keeps a static binding from
 being executed more than once. Calling code whose body binds something
 static is undefined, as is a `Let_cont_recursive` one of whose handlers
-does (FlambdaEvalSpec.binds_statics); and binding a name that is
+does (FlambdaSemanticsStateSpec.binds_statics); and binding a name that is
 bound already is undefined
-(FlambdaEvalSpec.eval_static_bindings). It follows, for any term,
+(FlambdaSemanticsLetSpec.eval_static_bindings). It follows, for any term,
 that what a code id or a symbol is bound to never changes during a run
 (`step_extends_statics_statement`, `run_extends_statics_statement`):
 this is what a rewrite needs, to rely in a handler on a binding made
@@ -292,7 +292,7 @@ this machine does is not stated here, and nothing here proves it:
 - a raise (FlambdaModel.is_raise) removes the entry on top and goes
   to it, whatever continuation the raise names;
 - a call of code with as many arguments as it has parameters
-  (FlambdaCallSpec.shape_of_call, and shape_of_no_callee_call
+  (FlambdaSemanticsCallSpec.shape_of_call, and shape_of_no_callee_call
   for a call with no callee, say what a call is) puts on
   the stack the return continuation of the caller,
   with the extra arguments of the call, and above it a handler that
@@ -302,7 +302,7 @@ this machine does is not stated here, and nothing here proves it:
   either leaves the body (`Exit`); the return continuation leaves it
   with values of the kinds of the return arity of the call and with
   no others, as on the machine that goes by names
-  (FlambdaStateSpec.Return_at). By the return continuation, the
+  (FlambdaSemanticsStateSpec.Return_at). By the return continuation, the
   call returns to what the stack holds; by the exception
   continuation, the exception is raised again in the caller, with
   the extra arguments of the call after it, to the handler that is

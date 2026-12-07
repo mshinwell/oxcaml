@@ -30,7 +30,7 @@
 
    For every binary integer operation [op], the statements concern
    [Int_arith Standard_tagged_immediate op] on two simples, each a variable,
-   a symbol or a constant. If [exec_named] (FlambdaEvalSpec.v) returns a
+   a symbol or a constant. If [exec_named] (FlambdaSemanticsLetSpec.v) returns a
    value, it is the tagged immediate of the integer that [eval_int_arith]
    (FlambdaPrimitiveSpec.v) returns for the two operands.
    The second statement gives that value the type [any_tagged_immediate].
@@ -45,7 +45,7 @@
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaValueSpec
-  FlambdaPrimitiveSpec FlambdaHeapSpec FlambdaEvalSpec FlambdaSemanticsSpec.
+  FlambdaPrimitiveSpec FlambdaHeapSpec FlambdaSemanticsStateSpec FlambdaSemanticsLetSpec FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec.
 Import ListNotations.

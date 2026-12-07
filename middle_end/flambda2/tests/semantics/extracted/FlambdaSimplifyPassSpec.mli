@@ -3,7 +3,6 @@ open BinNums
 open BinPos
 open Datatypes
 open FlambdaBindingTime
-open FlambdaControlFlowSpec
 open FlambdaHeapLawsSpec
 open FlambdaKindModel
 open FlambdaMapSpec
@@ -13,6 +12,7 @@ open FlambdaPrimitiveLawsSpec
 open FlambdaPrimitiveModel
 open FlambdaPrimitiveSpec
 open FlambdaProvers
+open FlambdaSemanticsSwitchSpec
 open FlambdaSimplifyApplySpec
 open FlambdaSimplifyArithSpec
 open FlambdaSimplifyPrimitivesSpec

@@ -2,7 +2,6 @@ open BinInt
 open BinNums
 open BinPos
 open Datatypes
-open FlambdaEvalSpec
 open FlambdaKindModel
 open FlambdaMapSpec
 open FlambdaMergeSwitchesSpec
@@ -10,6 +9,7 @@ open FlambdaModel
 open FlambdaNormaliseSpec
 open FlambdaPrimitiveModel
 open FlambdaPrimitiveSpec
+open FlambdaSemanticsStateSpec
 open List
 open ListDef
 open OxCamlOption

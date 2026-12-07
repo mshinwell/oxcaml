@@ -47,7 +47,7 @@
    something static ([rewrite_code_body]).
 
    What is given holds where the body runs: before it enters the body,
-   [call_code] (FlambdaCallSpec.v) checks the arguments against the
+   [call_code] (FlambdaSemanticsCallSpec.v) checks the arguments against the
    stated subkinds, and when the code uses its closure variable,
    [shape_of_call] supplies a callee that is not null. See
    [code_stated_hold_statement] in FlambdaStatedScopeSpec.v.

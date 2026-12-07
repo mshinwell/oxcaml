@@ -35,7 +35,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaKindModel FlambdaValueSpec FlambdaPrimitiveModel
   FlambdaPrimitiveSpec FlambdaPrimitiveLawsProofs FlambdaSemanticsSpec
   FlambdaSemanticsLawsProofs FlambdaContextProofs FlambdaNominalSpec
-  FlambdaApplyProofs FlambdaWellFormedSpec FlambdaWellFormedProofs
+  FlambdaInlineProofs FlambdaWellFormedSpec FlambdaWellFormedProofs
   FlambdaNormaliseSpec FlambdaNormaliseProofs FlambdaBlockLoadSpec.
 Import ListNotations.
 

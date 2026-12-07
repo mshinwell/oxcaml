@@ -246,7 +246,7 @@ Definition simple_of_kind_value_statement : Prop :=
 (* The body of a [Let] is rewritten under the environment with the
    variable defined at [kind]. The theorem assumes that, on any heap and
    read record in a state that satisfies the environment strictly, any
-   value that [exec_named] (FlambdaEvalSpec.v) returns for the defining
+   value that [exec_named] (FlambdaSemanticsLetSpec.v) returns for the defining
    expression has that kind. The kind [declared] is not read. *)
 Definition let_refines_under_statement : Prop :=
   ∀ (tenv : Typing_env.t) (x : variable) (declared : flambda_kind)

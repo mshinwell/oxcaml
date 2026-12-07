@@ -42,7 +42,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaSemanticsSpec FlambdaBindersSpec
   FlambdaBindersProofs FlambdaNominalSpec FlambdaNominalProofs
   FlambdaAlphaSpec FlambdaAlphaProofs FlambdaEquivarianceProofs
-  FlambdaFreeNamesSpec FlambdaFreeNamesProofs FlambdaApplySpec
+  FlambdaFreeNamesSpec FlambdaFreeNamesProofs FlambdaInlineSpec
   FlambdaTupledSpec FlambdaInlineSiblingsSpec FlambdaGuardScopeSpec
   FlambdaNormaliseSpec FlambdaNormaliseProofs FlambdaBlockLoadSpec
   FlambdaCseSpec FlambdaIdentitiesSpec FlambdaRenameApartSpec

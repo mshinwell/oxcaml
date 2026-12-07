@@ -46,13 +46,14 @@ Owner: C0. Phase 0 was done as C0, and what it created is C0's.
   and their observations, moved out of `FlambdaSemanticsSpec.v` by the
   same change)
 - `middle_end/flambda2/rocq/semantics/FlambdaSemantics*`
-- `middle_end/flambda2/rocq/semantics/FlambdaStateSpec.v`,
-  `middle_end/flambda2/rocq/semantics/FlambdaEvalSpec.v`,
-  `middle_end/flambda2/rocq/semantics/FlambdaCallSpec.v` and
-  `middle_end/flambda2/rocq/semantics/FlambdaControlFlowSpec.v` (the state, the
-  evaluation, the calls and the rules of control flow of the machine, moved
-  out of `FlambdaSemanticsSpec.v`)
-- `middle_end/flambda2/rocq/semantics/FlambdaStateProofs.v` (the induction
+- `middle_end/flambda2/rocq/semantics/FlambdaSemanticsStateSpec.v`,
+  `FlambdaSemanticsLetSpec.v`, `FlambdaSemanticsLetContSpec.v`,
+  `FlambdaSemanticsCallSpec.v`, `FlambdaSemanticsApplyContSpec.v`,
+  `FlambdaSemanticsApplySpec.v`, `FlambdaSemanticsSwitchSpec.v`,
+  `FlambdaSemanticsInvalidSpec.v` and `FlambdaSemanticsStepSpec.v` of the
+  same folder (the state, the calls, and the rule of each form of term)
+- `middle_end/flambda2/rocq/semantics/FlambdaSemanticsStateProofs.v` (the
+  induction
   on a continuation, moved out of the prototype of the heap)
 - the signature of `eval_prim` (`FlambdaPrimitiveSpec.v`) and the statements of
   the laws of the primitives (`FlambdaPrimitiveLawsSpec.v`), both in
@@ -263,7 +264,7 @@ design out; that is the request, not the change.
     `my_closure` is not used, and the arities of the arguments and of
     the parameters have as many components
     (`erase_callee_refines_statement`); the arm of the machine is
-    `FlambdaSemanticsSpec.call_no_callee`, in C0's file)
+    `FlambdaSemanticsApplySpec.call_no_callee`, in C0's file)
   - `middle_end/flambda2/rocq/regions/erasure/FlambdaRegionsErasedProofs.v` and
     `middle_end/flambda2/rocq/regions/erasure/FlambdaRegionsPlainStepProofs.v` (for
     C2's erasure of regions: the relation between a state of the

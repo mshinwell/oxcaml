@@ -93,7 +93,8 @@ Definition same_place (p p' : static_place) : bool :=
   end.
 
 (* What a static constant holds at a place, read as the machine reads it
-   ([eval_value_slots], FlambdaEvalSpec.v): for a closure, the first entry
+   ([eval_value_slots], FlambdaSemanticsLetSpec.v): for a closure, the first
+   entry
    that it lists for the slot; for a block, the field of that number. *)
 Definition place_held (const : static_const) (p : static_place)
     : option simple :=

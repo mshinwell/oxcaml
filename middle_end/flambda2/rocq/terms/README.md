@@ -255,7 +255,7 @@ it is a newer version, if of any (`cm_newer_version_of`, the compiler's
 either; and whether its body may use the closure that it is called with
 (`cm_is_my_closure_used`, the compiler's
 `Code_metadata.is_my_closure_used`), which execution reads where it
-binds the variables of a call (`FlambdaCallSpec.call_code`). An
+binds the variables of a call (`FlambdaSemanticsCallSpec.call_code`). An
 arity (`arity`) is the compiler's `Flambda_arity.t`: it keeps how the
 parameters are grouped into unboxed products, which the compiler
 compares at a call, while the parameters and the arguments themselves
@@ -264,7 +264,7 @@ are unarized, here as there. Of these, execution
 called, whether code is tupled and whether its body may use its
 closure, and the kinds and the subkinds of the parameters of a handler,
 which it tests where it applies the handler
-(`FlambdaControlFlowSpec.apply_cont_value`).
+(`FlambdaSemanticsApplyContSpec.apply_cont_value`).
 
 ### The two records of metadata
 

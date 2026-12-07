@@ -57,7 +57,8 @@
    of the kind of the [Let], which is the kind that the handler gives
    the parameter ([kinds_fit]): the handler has just been applied to it,
    and has a step only on values of its kinds
-   (FlambdaControlFlowSpec.apply_cont_value). The second handler gives the
+   (FlambdaSemanticsApplyContSpec.apply_cont_value). The second handler gives
+   the
    kinds of the first. *)
 
 From Stdlib Require Import ZArith List Bool Lia.

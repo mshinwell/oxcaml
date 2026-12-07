@@ -2,13 +2,13 @@ open BinNums
 open BinPos
 open Datatypes
 open FlambdaCodeLetsSpec
-open FlambdaControlFlowSpec
 open FlambdaForwardKindedSpec
 open FlambdaForwardSpec
 open FlambdaKindModel
 open FlambdaMapSpec
 open FlambdaModel
 open FlambdaNormaliseSpec
+open FlambdaSemanticsSwitchSpec
 open FlambdaStatedScopeSpec
 open List
 open ListDef

@@ -14,52 +14,38 @@
 (*                                                                        *)
 (**************************************************************************)
 
-(* The evaluation of what a [Let] binds, and the arms of [step] for [Let],
-   [Let_set_of_closures] and [Let_static]. The file evaluates simples,
-   named expressions with and without the heap, static constants and
-   static bindings, and binds parameters. The compiler has no machine:
-   these rules are the model's own.
-
-   Every definition of this file but the three rules at its end was moved
-   here, with its comments and unchanged, from FlambdaSemanticsSpec.v as it
-   was before the split (the three CRs above the rules stood before
-   [step]), and
-   the header above is retained from that file. The account of the whole
-   machine is README.md of this folder, section "The machine". The three
-   definitions that are written after files of the compiler,
-   [tuple_access], [tuple_fields_from] and [detuple], and the attribution
-   account that names them are in FlambdaCallSpec.v. *)
+(* The rules of the three forms that bind a name to a value: [Let],
+   [Let_set_of_closures] and [Let_static]. In this order:
+   - [eval_value_slots], the values of the value slots of a closure;
+   - [eval_named], the value of a named expression, and [exec_named],
+     the same with the heap: a primitive of the heap reads it or gives a
+     new one;
+   - [eval_static_const], the value of a static constant, and
+     [eval_static_bindings], a group of static bindings added to the
+     static environment;
+   - [set_closure_values], the closures of a new set of closures, one for
+     each function slot, in the order of the set;
+   - [rule_let], [rule_let_set_of_closures] and [rule_let_static], each
+     the arm of [step] for its form.
+   A [Let] runs its named expression, binds the result to its variable
+   and goes on with its body. Where the expression has no value (a
+   primitive outside its domain, a projection from what is not a
+   closure) the step is undefined; the review comments of this file say
+   which of those cases are open. The state, the environments and the
+   values are FlambdaSemanticsStateSpec.v and FlambdaValueSpec.v. Why
+   this file carries the header above: PROVENANCE.md of this folder. The
+   README.md of middle_end/flambda2/rocq/ explains the terms step, state,
+   undefined and static environment. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec.
 From OxCamlFlambda2 Require Import FlambdaValueSpec FlambdaPrimitiveSpec
   FlambdaHeapSpec FlambdaSubkindSpec.
-From OxCamlFlambda2 Require Export FlambdaStateSpec.
+From OxCamlFlambda2 Require Import FlambdaSemanticsStateSpec.
 Import ListNotations.
 
 #[local] Set Warnings "-register-all".
-
-(* ======================================================================== *)
-(* Evaluation                                                               *)
-(* ======================================================================== *)
-
-Definition eval_simple (vars : env) (s : simple) : option value :=
-  match s with
-  | Var x => lookup x vars
-  | Symbol sym => Some (Value_symbol sym)
-  | Const c => Some (Value_const c)
-  end.
-
-Fixpoint eval_simples (vars : env) (args : list simple)
-    : option (list value) :=
-  match args with
-  | [] => Some []
-  | s :: args =>
-    let* v := eval_simple vars s in
-    let* vs := eval_simples vars args in
-    Some (v :: vs)
-  end.
 
 Fixpoint eval_value_slots (vars : env)
     (value_slots : list (value_slot * simple))
@@ -198,57 +184,6 @@ Fixpoint eval_static_bindings (vars : env) (bindings : list static_binding)
     end
   end.
 
-(* CR mshinwell: a call of code whose body binds something static is
-   undefined, and so is a recursive [Let_cont] one of whose handlers does
-   ([call_code] and [step], by [binds_statics]). For a binding of a
-   symbol this follows the compiler, which stops on one that is not at
-   toplevel. For a group that binds only code the compiler has no such
-   check (simplify/simplify_named.ml, the case [Static_consts]). So if a
-   pass leaves code bound inside a function or a loop, the model calls
-   undefined a term that the compiler runs. Discrepancy C0-3; no decision
-   yet. *)
-
-(* Whether a static binding binds a name: deleted code binds none. *)
-Definition binding_binds (binding : static_binding) : bool :=
-  match binding with
-  | Bind_deleted_code _ => false
-  | Bind_code _ _ | Bind_symbol _ _ => true
-  end.
-
-(* Whether an expression has a [Let_static] that binds something, in its
-   body or in a handler. The code that a [Let_static] binds is not looked
-   into: it is checked when it is called. *)
-Fixpoint binds_statics (e : expr) : bool :=
-  match e with
-  | Let _ _ _ body | Let_set_of_closures _ _ _ body => binds_statics body
-  | Let_static bindings body =>
-    existsb binding_binds bindings || binds_statics body
-  | Let_cont_non_recursive _ h body =>
-    handler_binds_statics h || binds_statics body
-  | Let_cont_recursive handlers body =>
-    existsb (fun '(_, h) => handler_binds_statics h) handlers
-    || binds_statics body
-  | Apply _ | Apply_cont _ | Switch _ _ | Invalid => false
-  end
-with handler_binds_statics (h : continuation_handler) : bool :=
-  match h with
-  | Handler _ _ handler => binds_statics handler
-  end.
-
-(* Whether one of the handlers binds something static. *)
-Definition handlers_bind_statics
-    (handlers : list (continuation * continuation_handler)) : bool :=
-  existsb (fun '(_, h) => handler_binds_statics h) handlers.
-
-(* Binds parameters to arguments; there must be as many of each. *)
-Fixpoint bind_params (params : list variable) (vs : list value) (vars : env)
-    : option env :=
-  match params, vs with
-  | [], [] => Some vars
-  | x :: params, v :: vs => bind_params params vs ((x, v) :: vars)
-  | _, _ => None
-  end.
-
 (* The closures of a set, in the order of its functions: for each
    function slot, the closure of the set at that slot. *)
 Definition set_closure_values (function_decls : list (function_slot * code_id))
@@ -256,13 +191,6 @@ Definition set_closure_values (function_decls : list (function_slot * code_id))
   map
     (fun '(slot, _) => Value_closure_of_set slot function_decls value_slots)
     function_decls.
-
-
-(* ======================================================================== *)
-(* The rules of [Let], [Let_set_of_closures] and [Let_static]              *)
-(* ======================================================================== *)
-
-(* The arms of [step] for these three forms, given names. *)
 
 (* CR mshinwell: a [Let] of a value of another kind than the one it
    gives its variable is undefined, and so is a handler applied to

@@ -29,7 +29,7 @@
    in FlambdaStaticProofs.v, which needs no review.
 
    This file is to be reviewed: the statements, against the meaning given
-   to [Let_static] in FlambdaEvalSpec.v ([eval_static_bindings]). The
+   to [Let_static] in FlambdaSemanticsLetSpec.v ([eval_static_bindings]). The
    README.md of middle_end/flambda2/rocq/ explains the terms equivalent
    and refines.
 

@@ -471,7 +471,7 @@ with ret_ok (rs : region_state) : caller -> lifetime -> cont_value -> Prop :=
          exn_to)
   (* What the return continuation of the code called stands for: the
      continuation that the call returns to, with the kinds of the
-     return arity of the call (FlambdaCallSpec.call_code). *)
+     return arity of the call (FlambdaSemanticsCallSpec.call_code). *)
   | Ret_at (a : caller) (l : lifetime) (kinds : list flambda_kind)
       (return_to : cont_value) :
     ret_ok rs a l return_to ->
@@ -784,7 +784,7 @@ Definition head_conts (rs : region_state) : list cont_value :=
    its extra arguments; the arguments that remain of an application with
    too many, and then the values that the continuation it returns to
    passes on; and, through [Return_at], those of the continuation that
-   the call returns to. FlambdaControlFlowSpec.apply_cont_value goes down
+   the call returns to. FlambdaSemanticsApplyContSpec.apply_cont_value goes down
    the same way. *)
 Fixpoint cont_spine_values (c : cont_value) : list value :=
   match c with

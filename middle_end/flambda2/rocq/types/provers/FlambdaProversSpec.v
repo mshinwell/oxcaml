@@ -638,7 +638,7 @@ Definition prove_unique_immutable_heap_block_sound_statement : Prop :=
 
 (* For a well-formed type, there are as many [Simple]s as the size, and
    their values are all the fields in order ([eval_simples],
-   FlambdaEvalSpec.v). This uses condition 6 of
+   FlambdaSemanticsStateSpec.v). This uses condition 6 of
    FlambdaTypeWellFormedSpec.v. *)
 (* CR-someday mshinwell: [well_formed_input] excludes an exact block case
    with fewer field types than its size. If those types are aliases, the

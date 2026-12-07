@@ -4,29 +4,9 @@ open FlambdaKindModel
 open FlambdaMapSpec
 open FlambdaModel
 open FlambdaPrimitiveSpec
-open FlambdaStateSpec
+open FlambdaSemanticsStateSpec
 open FlambdaValueSpec
-open List
 open ListDef
-
-(** val eval_simple : env -> simple -> value option **)
-
-let eval_simple vars = function
-  | Var x -> lookup x vars
-  | Symbol sym -> Some (Value_symbol sym)
-  | Const c -> Some (Value_const c)
-
-(** val eval_simples : env -> simple list -> value list option **)
-
-let rec eval_simples vars = function
-  | [] -> Some []
-  | s :: args0 -> (
-    match eval_simple vars s with
-    | Some v -> (
-      match eval_simples vars args0 with
-      | Some vs -> Some (v :: vs)
-      | None -> None)
-    | None -> None)
 
 (** val eval_value_slots : env -> (value_slot * simple) list -> (value_slot *
     value) list option **)
@@ -153,53 +133,6 @@ let rec eval_static_bindings vars bindings statics =
               static_values = (s, allocated) :: statics.static_values
             }
         | None -> None)))
-
-(** val binding_binds : static_binding -> bool **)
-
-let binding_binds = function Bind_deleted_code _ -> false | _ -> true
-
-(** val binds_statics : expr -> bool **)
-
-let rec binds_statics = function
-  | Let (_, _, _, body) -> binds_statics body
-  | Let_set_of_closures (_, _, _, body) -> binds_statics body
-  | Let_static (bindings, body) ->
-    existsb binding_binds bindings || binds_statics body
-  | Let_cont_non_recursive (_, h, body) ->
-    handler_binds_statics h || binds_statics body
-  | Let_cont_recursive (handlers, body) ->
-    existsb
-      (fun pat ->
-        let _, h = pat in
-        handler_binds_statics h)
-      handlers
-    || binds_statics body
-  | _ -> false
-
-(** val handler_binds_statics : continuation_handler -> bool **)
-
-and handler_binds_statics = function
-  | Handler (_, _, handler) -> binds_statics handler
-
-(** val handlers_bind_statics : (continuation * continuation_handler) list ->
-    bool **)
-
-let handlers_bind_statics handlers =
-  existsb
-    (fun pat ->
-      let _, h = pat in
-      handler_binds_statics h)
-    handlers
-
-(** val bind_params : variable list -> value list -> env -> env option **)
-
-let rec bind_params params vs vars =
-  match params with
-  | [] -> ( match vs with [] -> Some vars | _ :: _ -> None)
-  | x :: params0 -> (
-    match vs with
-    | [] -> None
-    | v :: vs0 -> bind_params params0 vs0 ((x, v) :: vars))
 
 (** val set_closure_values : (function_slot * code_id) list -> (value_slot *
     value) list -> value list **)

@@ -98,7 +98,7 @@ Inductive heap_step_result : Type :=
   | Heap_exit (k : continuation) (o : outcome)
   | Heap_undefined.
 
-(* FlambdaCallSpec.call_code, with the heap carried along. *)
+(* FlambdaSemanticsCallSpec.call_code, with the heap carried along. *)
 Definition heap_call_code (closure : value) (c : code) (vs : list value)
     (args_arity return_arity : arity) (return_to exn_to : cont_value)
     (statics : static_env) (h : heap) : heap_step_result :=
@@ -128,7 +128,8 @@ Definition heap_call_code (closure : value) (c : code) (vs : list value)
     | None => Heap_undefined
     end.
 
-(* FlambdaCallSpec.run_call, with the heap carried along. The shape of a
+(* FlambdaSemanticsCallSpec.run_call, with the heap carried along. The shape of
+   a
    call ([shape_of_call], [shape_of_no_callee_call]) does not depend on the
    heap: no closure or partial application is a location, and the closure
    of a call with no callee ([no_closure]) is a constant. *)
@@ -149,7 +150,8 @@ Definition heap_run_call (return_partial : value -> heap_step_result)
   | None => Heap_undefined
   end.
 
-(* FlambdaControlFlowSpec.apply_cont_value, with the heap carried along. *)
+(* FlambdaSemanticsApplyContSpec.apply_cont_value, with the heap carried along.
+   *)
 Fixpoint heap_apply_cont_value (c : cont_value) (vs : list value)
     (statics : static_env) (h : heap) {struct c} : heap_step_result :=
   match c with
@@ -186,7 +188,7 @@ Fixpoint heap_apply_cont_value (c : cont_value) (vs : list value)
     else Heap_undefined
   end.
 
-(* FlambdaSemanticsSpec.call_function, with the heap carried along. *)
+(* FlambdaSemanticsApplySpec.call_function, with the heap carried along. *)
 Definition heap_call_function (callee : value) (kind : call_kind)
     (vs : list value) (args_arity return_arity : arity)
     (return_to exn_to : cont_value) (statics : static_env) (h : heap)
@@ -196,7 +198,7 @@ Definition heap_call_function (callee : value) (kind : call_kind)
     (shape_of_call statics callee kind vs args_arity return_arity)
     return_arity return_to exn_to statics h.
 
-(* FlambdaSemanticsSpec.step, with the heap carried along. Only the case
+(* FlambdaSemanticsStepSpec.step, with the heap carried along. Only the case
    of [Let] may change the heap. *)
 Definition heap_step (s : heap_state) : heap_step_result :=
   match s with

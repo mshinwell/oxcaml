@@ -17,7 +17,7 @@
 (* The following attribution account describes FlambdaModel.v before this
    split. The computations [is_one_param_of_kind_value],
    [partial_or_over_application] and [kinds_agree_on_prefix] are now in
-   FlambdaCallSpec.v, moved with their comments unchanged; that file
+   FlambdaSemanticsCallSpec.v, moved with their comments unchanged; that file
    retains their attribution account. The builders of terms
    [let_projections], [let_closures] and [bind_closures], which the
    account counts among the definitions "written for the model", are now
@@ -128,7 +128,7 @@
    FlambdaPrimitiveModel.v; this file exports both. What is not syntax
    is not here: the builders of terms for a set of closures of several
    functions, and the computations on arities that a call uses, are in
-   FlambdaClosureTermsSpec.v and semantics/FlambdaCallSpec.v.
+   FlambdaClosureTermsSpec.v and semantics/FlambdaSemanticsCallSpec.v.
 
    How the model cuts down and restructures the compiler's terms is in
    README.md of this folder, section "FlambdaModel.v": what the fragment
@@ -425,7 +425,7 @@ Definition is_raise (ac : apply_cont) : bool :=
    simplified version of one; here, by a choice of the model, the code
    id of the callee is one of those listed (decision D59), and the
    semantics asks of a list only what its members are. What each kind
-   means is at FlambdaCallSpec.shape_of_closure_call. Where a
+   means is at FlambdaSemanticsCallSpec.shape_of_closure_call. Where a
    comment of these files says "an indirect call" and no more, it is a
    call of unknown arity. *)
 Inductive call_kind : Type :=
@@ -444,7 +444,7 @@ Inductive call_kind : Type :=
    which the model has not got ([Apply_expr.invariant]). The machine
    runs a call with no callee as the full call of the code that it
    names, where that code says that [my_closure] is not used
-   (FlambdaCallSpec.shape_of_no_callee_call). *)
+   (FlambdaSemanticsCallSpec.shape_of_no_callee_call). *)
 Record apply_expr : Type := Apply_expr {
   ap_callee : option simple;
   ap_call_kind : call_kind;
@@ -536,7 +536,7 @@ Definition subkinds_behind (n : nat) (sks : list param_subkind)
    parameter for each component of the tuple. A call that goes by the
    code gives it the components. A call that does not know the code
    gives the function one argument, the tuple
-   (FlambdaCallSpec.shape_of_closure_call).
+   (FlambdaSemanticsCallSpec.shape_of_closure_call).
 
    A stub is code that the compiler makes and the program does not
    write, such as the function that a partial application of a known
@@ -592,7 +592,7 @@ Definition subkinds_behind (n : nat) (sks : list param_subkind)
    [Code_metadata.is_my_closure_used]: whether the body of the code
    may use [my_closure]. The machine reads it: a call adds a binding
    of [my_closure] to the closure called only where it is true
-   (FlambdaCallSpec.call_code). The free variables of the body
+   (FlambdaSemanticsCallSpec.call_code). The free variables of the body
    of closed code are among its parameters and, where the field is
    true, [my_closure] (FlambdaBindersSpec.code_is_closed, row 6 of
    well-formedness); with the distinct binders of row 5, [my_closure]
@@ -787,7 +787,7 @@ Definition code_is_my_closure_used (c : code) : bool :=
    list of bindings: to [a] where the code says that [my_closure] is
    used ([used]), and to nothing otherwise. With the closure called
    for [a] it is the environment in which the machine binds the
-   parameters (FlambdaCallSpec.call_code); a check of the body of
+   parameters (FlambdaSemanticsCallSpec.call_code); a check of the body of
    code starts from it with what it knows of [my_closure] for [a]. *)
 Definition my_closure_bound {A : Type} (used : bool) (my_closure : variable)
     (a : A) : list (variable * A) :=

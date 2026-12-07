@@ -574,7 +574,7 @@ Definition empty_known_respected_statement : Prop :=
 
 (* What is known stays true when the static environment binds more. The
    machine leaves an existing symbol binding unchanged
-   (FlambdaEvalSpec.eval_static_bindings). *)
+   (FlambdaSemanticsLetSpec.eval_static_bindings). *)
 Definition known_respected_extend_statement : Prop :=
   ∀ (known : Known.t) (statics statics' : static_env) (vars : env),
     known_respected known statics vars ->

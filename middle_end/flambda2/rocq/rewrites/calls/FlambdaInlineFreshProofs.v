@@ -32,9 +32,9 @@
    renamed where the code is bound (FlambdaNominalProofs.
    rename_code_binders), so the call of the code is equivalent to the
    call of the code opened at the fresh variables. The opened code
-   meets FlambdaApplySpec.inlinable, its variables being the fresh
+   meets FlambdaInlineSpec.inlinable, its variables being the fresh
    ones ([opened_inlinable]), so its call refines its body inlined
-   (FlambdaApplyProofs.inline_let_code). And the code is renamed back
+   (FlambdaInlineProofs.inline_let_code). And the code is renamed back
    where it is bound. Of a state it is the same three steps, with the
    code replaced by the opened code in the static environment
    ([replace_code]): the two static environments have, at each code
@@ -62,7 +62,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaNameAbstractionSpec FlambdaNameAbstractionProofs
   FlambdaNominalInstancesSpec FlambdaNominalInstancesProofs
   FlambdaCompareSpec FlambdaCompareProofs FlambdaCompareAlphaSpec
-  FlambdaCompareAlphaProofs FlambdaApplySpec FlambdaApplyProofs
+  FlambdaCompareAlphaProofs FlambdaInlineSpec FlambdaInlineProofs
   FlambdaFreshQuantifierSpec
   FlambdaFreshQuantifierProofs FlambdaFreshBindersSpec
   FlambdaFreshBindersProofs FlambdaInlineFreshSpec.

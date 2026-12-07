@@ -504,7 +504,7 @@ be proved correct, built a fragment at a time. The files follow the same Spec/Pr
   call against those of the code), at a `Let` (the value of the
   defining expression, against the kind of the `Let`) and where a
   handler is applied (the values, against the kinds of its
-  parameters): `FlambdaCallSpec.call_code`, `step`,
+  parameters): `FlambdaSemanticsCallSpec.call_code`, `step`,
   `apply_cont_value`. A step that fails a test is undefined. So the
   step that binds a variable binds a value of the kind of its binder,
   whatever the term (`FlambdaWellKindedSpec.let_binds_at_kind`,
@@ -588,7 +588,7 @@ be proved correct, built a fragment at a time. The files follow the same Spec/Pr
   length and the load of an array are `Array_length` and `Array_load`.
   A cell of the heap is a block or an array (`FlambdaHeapSpec.cell`).
   The state carries a heap, and `step` runs a `Let` on it:
-  `FlambdaEvalSpec.exec_named` gives the value of the defining
+  `FlambdaSemanticsLetSpec.exec_named` gives the value of the defining
   expression and the heap after, by `FlambdaHeapSpec.exec_prim` where
   it is a primitive. `exec_prim` says what each primitive does on a
   heap, where it has a value: a primitive of the heap makes a cell or
@@ -682,7 +682,7 @@ be proved correct, built a fragment at a time. The files follow the same Spec/Pr
   values, related code); values hold code ids and not code, so they stay
   equal. The renaming bisimulation still keeps the static environments
   equal, as renaming does not reach into code.
-- Inlining a direct call is a refinement (`FlambdaApplySpec.v`:
+- Inlining a direct call is a refinement (`FlambdaInlineSpec.v`:
   `inline`), given that the code is closed and that binding the
   parameters captures nothing. `inline_identity`
   (`middle_end/flambda2/rocq/types/naive/`) is a worked example of chaining
@@ -1374,7 +1374,7 @@ not a proof.
   of code or of a recursive handler must therefore keep whether it binds
   something static (the premise of `plug_refines` for such a context),
   and code is inlined only if its body binds nothing static
-  (`FlambdaApplySpec.inlinable`). A well-formed unit run on its own never
+  (`FlambdaInlineSpec.inlinable`). A well-formed unit run on its own never
   meets one of these three (`well_formed_never_faults`). The invariant of
   the proof is about the names a state may still bind: they are distinct,
   none is bound, and those of a handler are not among those of the

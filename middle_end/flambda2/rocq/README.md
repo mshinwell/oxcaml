@@ -25,20 +25,26 @@ folder.
 7. `semantics/FlambdaHeapSpec.v`: the heap, and what each primitive does
    to it (`exec_prim`).
 8. `semantics/FlambdaSubkindSpec.v`: when a value is of a subkind.
-9. `semantics/FlambdaStateSpec.v`: environments, continuations, the
-   state of the machine, the result of a step.
-10. `semantics/FlambdaEvalSpec.v`: `Let`, `Let_set_of_closures`,
-    `Let_static`, and the arms of `step` for them (`rule_let`,
-    `rule_let_set_of_closures`, `rule_let_static`).
-11. `semantics/FlambdaCallSpec.v`: `Apply`: full, partial and
+9. `semantics/FlambdaSemanticsStateSpec.v`: environments,
+   continuations, the state of the machine, the result of a step, the
+   values of simples.
+10. `semantics/FlambdaSemanticsLetSpec.v`: `Let`, `Let_set_of_closures`
+    and `Let_static` (`rule_let`, `rule_let_set_of_closures`,
+    `rule_let_static`).
+11. `semantics/FlambdaSemanticsLetContSpec.v`: `Let_cont`
+    (`rule_let_cont_non_recursive`, `rule_let_cont_recursive`).
+12. `semantics/FlambdaSemanticsCallSpec.v`: calls: full, partial and
     over-application, tupled code.
-12. `semantics/FlambdaControlFlowSpec.v`: `Let_cont`, `Apply_cont`,
-    `Switch`; exceptions as continuations; the arms of `step` for them
-    (`rule_let_cont_non_recursive`, `rule_let_cont_recursive`,
-    `rule_apply_cont`, `rule_switch`).
-13. `semantics/FlambdaSemanticsSpec.v`: `step`, one arm for each form of
-    term, each a named rule (`rule_apply` and `rule_invalid` are here);
-    `run`; behaviours; `equivalent` and `refines`.
+13. `semantics/FlambdaSemanticsApplyContSpec.v`: `Apply_cont`;
+    exceptions as continuations (`rule_apply_cont`).
+14. `semantics/FlambdaSemanticsApplySpec.v`: `Apply` (`rule_apply`).
+15. `semantics/FlambdaSemanticsSwitchSpec.v` and
+    `semantics/FlambdaSemanticsInvalidSpec.v`: `Switch` and `Invalid`
+    (`rule_switch`, `rule_invalid`).
+16. `semantics/FlambdaSemanticsStepSpec.v`: `step`, one arm for each
+    form of term, each the rule of that form.
+17. `semantics/FlambdaSemanticsSpec.v`: `run`; behaviours; `equivalent`
+    and `refines`. It exports the machine.
 
 Then, as needed: `semantics/FlambdaImportsSpec.v` (what a unit starts
 with), `semantics/FlambdaExitWorldSpec.v` (exits with the statics and
@@ -94,7 +100,8 @@ stands for.
 
 **The machine; a step.** The abstract machine of Flambda 2 is `step`
 (`semantics/FlambdaSemanticsSpec.v`), a function from a state to the result
-of one step. A state (`state`, `FlambdaStateSpec.v`) is an expression with
+of one step. A state (`state`, `FlambdaSemanticsStateSpec.v`) is an expression
+with
 the values of its variables, what its continuations stand for, the static
 environment, the heap and the read record (see below). A step comes to a
 state (`Step`), to an exit (`Exit`) or to `Undefined`, and `run n` takes at
@@ -114,7 +121,7 @@ a heap (`Exits`); it goes wrong, when some run of it reaches `Undefined`
 
 **Exit; a way out.** The continuation value `Outer k` is a way out through
 `k`, and a continuation `k` that the continuation environment does not bind
-stands for `Outer k` (`resolve`, `semantics/FlambdaControlFlowSpec.v`).
+stands for `Outer k` (`resolve`, `semantics/FlambdaSemanticsApplyContSpec.v`).
 Applying `Outer k` to values ends the run with `Exit`, which carries `k`,
 the values, the heap and the read record.
 

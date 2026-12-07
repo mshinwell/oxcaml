@@ -131,7 +131,7 @@ section 7, has the reason for each and what it would take.
 |------|-------|
 | The three statements that a binding not used may be removed, and three that say that their premise is kept by renaming and by alpha-equivalence: on purpose | N1 |
 | The relations `var_free_in_expr` and `cont_free_in_expr`, as definitions: for those six statements, the rows below and the proofs | N1 |
-| `FlambdaApplySpec.inlinable` | the integrator |
+| `FlambdaInlineSpec.inlinable` | the integrator |
 | The checks `FlambdaNormaliseSpec.expr_in_scope` and `FlambdaWellFormedSpec.free_continuations`, which run | the integrator |
 | The tests of freedom `var_free_b` and `cont_free_b` of the rewrites that remove bindings | the integrator |
 | The older forms of the statements that rename, as lemmas of `FlambdaNominalProofs.v` and `FlambdaAlphaProofs.v`, for the proofs that use them. Nine keep there a name that ends in `_statement` (seven in the first file, two in the second): they are statements of no claim, and the search for the statements that a stage changes (`rocq/check-changed-defs.py`), which is of the Spec files and of three files of the model, does not read them. One of the nine is of states, `rename_variables_equivalent_statement`: its text changes when a state gains a component | N1 |
@@ -317,7 +317,7 @@ Execution commutes with renaming, with no condition:
 names is correct with every other. The action leaves the heap of a
 state as it is, since a cell holds values, and its read record, whose
 entries are at locations. A `Let` of a primitive runs it on that heap
-(`FlambdaEvalSpec.exec_named`, by `FlambdaHeapSpec.exec_prim`),
+(`FlambdaSemanticsLetSpec.exec_named`, by `FlambdaHeapSpec.exec_prim`),
 which is given the values of the arguments, and so no variable and no
 continuation.
 

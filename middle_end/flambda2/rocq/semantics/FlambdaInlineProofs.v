@@ -25,7 +25,7 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Proofs of the statements of FlambdaApplySpec.v. Nothing here needs
+(* Proofs of the statements of FlambdaInlineSpec.v. Nothing here needs
    review. *)
 
 From Stdlib Require Import ZArith List.
@@ -33,7 +33,7 @@ From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaNominalSpec FlambdaNominalProofs FlambdaCompareProofs
-  FlambdaApplySpec FlambdaWellKindedSpec FlambdaWellKindedProofs.
+  FlambdaInlineSpec FlambdaWellKindedSpec FlambdaWellKindedProofs.
 Import ListNotations.
 
 Theorem apply_indirect_known : apply_indirect_known_statement.

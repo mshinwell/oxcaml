@@ -45,7 +45,7 @@
    environments, as a handler runs under environments that are not those
    of its definition. After rewriting nested handlers, [rewrite_code_body]
    keeps the result of [f] only if it preserves whether the body binds
-   something static (FlambdaEvalSpec.binds_statics). A recursive
+   something static (FlambdaSemanticsStateSpec.binds_statics). A recursive
    [Let_cont] is undefined if any of its handlers binds something static.
 
    The README.md of middle_end/flambda2/rocq/ explains the terms refines,

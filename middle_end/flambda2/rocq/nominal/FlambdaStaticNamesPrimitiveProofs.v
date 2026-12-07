@@ -40,7 +40,7 @@ From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaValueSpec FlambdaPrimitiveSpec FlambdaHeapSpec
-  FlambdaStateSpec FlambdaEvalSpec FlambdaSemanticsSpec
+  FlambdaSemanticsStateSpec FlambdaSemanticsLetSpec FlambdaSemanticsSpec
   FlambdaHeapExecNamedSpec FlambdaHeapLawsSpec FlambdaHeapLawsProofs
   FlambdaNominalSpec FlambdaNominalProofs FlambdaStaticNamesSpec
   FlambdaStaticNamesProofs FlambdaStaticNamesPrimitiveSpec.
@@ -968,7 +968,7 @@ Proof.
     [ apply exec_prim_relabelled | reflexivity ].
 Qed.
 
-(* The same of FlambdaEvalSpec.exec_named, which the rule of a [Let]
+(* The same of FlambdaSemanticsLetSpec.exec_named, which the rule of a [Let]
    asks: it gives back the read record that it is given. *)
 Lemma exec_named_relabel (r : static_renaming) (statics : static_env)
     (h : heap) (rd : read_record) (vars : env) (d : named) :

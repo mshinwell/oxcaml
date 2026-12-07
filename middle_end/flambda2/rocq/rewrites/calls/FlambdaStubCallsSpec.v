@@ -81,7 +81,7 @@ Definition binding_non_stub_code (binding : static_binding) : list code_id :=
 
 (* The ids of the code that an expression binds and that is not a stub,
    in handlers too. It does not look into the body of code: a call cannot
-   enter a body that binds statics (FlambdaCallSpec.call_code). *)
+   enter a body that binds statics (FlambdaSemanticsCallSpec.call_code). *)
 Fixpoint non_stub_code (e : expr) : list code_id :=
   match e with
   | Let _ _ _ body | Let_set_of_closures _ _ _ body => non_stub_code body

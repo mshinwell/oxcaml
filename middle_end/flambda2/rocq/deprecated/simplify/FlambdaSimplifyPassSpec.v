@@ -1061,7 +1061,7 @@ with simplify_static_binding (tenv : Typing_env.t) (binding : static_binding)
    scope, the parameters at their kinds, and [my_closure] a value where
    the code uses it (FlambdaSimplifyCodeEnvSpec.v). It is kept only if
    neither the body nor what it becomes binds something static
-   (FlambdaEvalSpec.binds_statics). The model rewrites code at its
+   (FlambdaSemanticsStateSpec.binds_statics). The model rewrites code at its
    binding. Simplify rewrites non-stub code where a set of closures uses
    it and gives [my_closure] the type of the closure. *)
 with simplify_code (tenv : Typing_env.t) (c : code) : code :=
@@ -1123,7 +1123,8 @@ Definition simplify_by_types_refines_statement : Prop :=
 (* If the variables satisfy the environment before a [Let] strictly,
    they satisfy the environment of its body ([let_env]) once the variable
    is bound to the value of the defining expression as written
-   (FlambdaEvalSpec.exec_named). The statement assumes that the value has
+   (FlambdaSemanticsLetSpec.exec_named). The statement assumes that the value
+   has
    the kind that the [Let] declares. *)
 Definition let_env_satisfied_statement : Prop :=
   ∀ (tenv tenv' : Typing_env.t) (x : variable) (declared : flambda_kind)

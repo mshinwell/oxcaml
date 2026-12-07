@@ -35,7 +35,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaSemanticsSpec FlambdaBindersSpec
   FlambdaNominalSpec FlambdaNominalProofs FlambdaAlphaSpec
   FlambdaAlphaProofs FlambdaFreeNamesSpec FlambdaFreeNamesProofs
-  FlambdaApplySpec FlambdaCompareSpec FlambdaNormaliseSpec
+  FlambdaInlineSpec FlambdaCompareSpec FlambdaNormaliseSpec
   FlambdaNormaliseProofs FlambdaPrimitiveModel FlambdaPrimitiveSpec
   FlambdaBlockLoadSpec FlambdaCseSpec FlambdaMadeLengthsSpec
   FlambdaIdentitiesSpec FlambdaMergeSwitchesSpec FlambdaRenameApartSpec

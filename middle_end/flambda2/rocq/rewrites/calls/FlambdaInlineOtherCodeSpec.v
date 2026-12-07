@@ -53,7 +53,7 @@ From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec FlambdaBindersSpec
-  FlambdaNominalSpec FlambdaAlphaSpec FlambdaApplySpec
+  FlambdaNominalSpec FlambdaAlphaSpec FlambdaInlineSpec
   FlambdaFreshQuantifierSpec FlambdaFreshBindersSpec FlambdaAlphaFreshSpec
   FlambdaCompareSpec FlambdaLocationsMachineSpec FlambdaRefinesModuloSpec
   FlambdaForgetVersionsSpec FlambdaInlineFreshSpec.

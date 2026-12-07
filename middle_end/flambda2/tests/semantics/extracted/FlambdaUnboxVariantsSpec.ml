@@ -4,13 +4,13 @@ open BinPos
 open Datatypes
 open FlambdaBlockLoadSpec
 open FlambdaCompareSpec
-open FlambdaControlFlowSpec
 open FlambdaKindModel
 open FlambdaMapSpec
 open FlambdaModel
 open FlambdaNormaliseSpec
 open FlambdaPrimitiveLawsSpec
 open FlambdaPrimitiveModel
+open FlambdaSemanticsSwitchSpec
 open FlambdaUnboxParamsSpec
 open FlambdaUnboxSpec
 open FlambdaUnusedContsSpec

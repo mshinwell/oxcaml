@@ -42,7 +42,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaSemanticsSpec
   FlambdaSemanticsLawsProofs FlambdaContextProofs FlambdaNominalSpec
   FlambdaNominalProofs
-  FlambdaApplyProofs FlambdaWellFormedSpec FlambdaWellFormedProofs
+  FlambdaInlineProofs FlambdaWellFormedSpec FlambdaWellFormedProofs
   FlambdaNormaliseSpec FlambdaNormaliseProofs FlambdaCseSpec
   FlambdaCseProofs FlambdaRecoverComparisonSpec FlambdaEquivarianceTactic.
 From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.

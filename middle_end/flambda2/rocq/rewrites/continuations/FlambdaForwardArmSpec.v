@@ -63,7 +63,8 @@
    result refines the term but need not be equivalent to it: the
    application that it replaces is undefined where an argument has no
    value, or does not have the kind or satisfy the subkind that the handler
-   gives its parameter (FlambdaControlFlowSpec.apply_cont_value; a subkind
+   gives its parameter (FlambdaSemanticsApplyContSpec.apply_cont_value; a
+   subkind
    says more of a value than its kind, decision D25), and the [Apply_cont]
    of the arm need not be. [forward_to_arms_kinded], for the term after,
    forwards only where the arguments are known to have those kinds and

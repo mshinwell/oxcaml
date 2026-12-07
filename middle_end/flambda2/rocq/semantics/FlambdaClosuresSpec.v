@@ -599,7 +599,7 @@ Definition well_formed_closure_slot_statement : Prop :=
    than the parameter arity of the code, runs the body of the code with
    [my_closure] bound to the closure called, where the code says that
    [my_closure] is used and is not a parameter. The call binds the
-   parameters after [my_closure] (FlambdaCallSpec.call_code), so a
+   parameters after [my_closure] (FlambdaSemanticsCallSpec.call_code), so a
    parameter of that name would hide it. *)
 Definition call_binds_my_closure_statement : Prop :=
   ∀ (callee : value) (kind : call_kind) (vs : list value)

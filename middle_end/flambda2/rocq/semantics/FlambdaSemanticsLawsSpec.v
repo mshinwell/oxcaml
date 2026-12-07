@@ -38,7 +38,7 @@
    it is the header of middle_end/flambda2/simplify/simplify_common.ml.
    The attribution account that FlambdaSemanticsSpec.v keeps counts these
    definitions in "the rest of the file", which is not a transcription;
-   the three definitions that it names are in FlambdaCallSpec.v. *)
+   the three definitions that it names are in FlambdaSemanticsCallSpec.v. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.

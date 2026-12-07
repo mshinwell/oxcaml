@@ -902,7 +902,7 @@ Qed.
 (* The step of the machine without regions                                  *)
 (* ======================================================================== *)
 
-(* What a step of FlambdaSemanticsSpec.step leaves, for the expressions
+(* What a step of FlambdaSemanticsStepSpec.step leaves, for the expressions
    that are not a call and not a jump. *)
 Lemma step_leaves (s s1 : state) (live : static_env) (s' : state) :
   step (with_statics s live) = Step s' ->

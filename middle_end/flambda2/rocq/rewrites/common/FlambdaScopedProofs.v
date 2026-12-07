@@ -50,7 +50,7 @@ From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaMapProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaBindersSpec FlambdaBindersProofs
-  FlambdaFreeNamesSpec FlambdaFreeNamesProofs FlambdaApplySpec
+  FlambdaFreeNamesSpec FlambdaFreeNamesProofs FlambdaInlineSpec
   FlambdaTupledSpec FlambdaCompareSpec FlambdaNormaliseSpec
   FlambdaNormaliseProofs
   FlambdaUnusedContsSpec FlambdaUnusedContsProofs

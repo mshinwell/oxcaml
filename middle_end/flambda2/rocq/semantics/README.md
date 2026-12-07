@@ -3,9 +3,13 @@
 The semantics of the terms of `../terms/`: an abstract machine, and what
 it means for two terms to behave alike. Read the files in this order:
 `FlambdaValueSpec.v`, `FlambdaPrimitiveSpec.v`, `FlambdaHeapSpec.v`,
-`FlambdaSubkindSpec.v`, `FlambdaStateSpec.v`, `FlambdaEvalSpec.v`,
-`FlambdaCallSpec.v`, `FlambdaControlFlowSpec.v`, and last
-`FlambdaSemanticsSpec.v`, which has `step` and exports the others. Each
+`FlambdaSubkindSpec.v`, `FlambdaSemanticsStateSpec.v`, the files of
+the rules (`FlambdaSemanticsLetSpec.v`, `FlambdaSemanticsLetContSpec.v`,
+`FlambdaSemanticsCallSpec.v`, `FlambdaSemanticsApplyContSpec.v`,
+`FlambdaSemanticsApplySpec.v`, `FlambdaSemanticsSwitchSpec.v`,
+`FlambdaSemanticsInvalidSpec.v`), `FlambdaSemanticsStepSpec.v`, which
+has `step`, and last `FlambdaSemanticsSpec.v`, which exports the others.
+Each
 opens with a short head; this file keeps the longer accounts that the
 heads leave out. The decisions (D25 and so on) are in `../DECISIONS.md`.
 Beside `step` this folder has another machine, a machine given the
@@ -234,7 +238,7 @@ A `Let_set_of_closures` makes the closures of a new set and binds its
 variables to them in one step, the first variable to the closure at
 the first function slot of the set and so on (`set_closure_values`).
 It changes no heap. The CRs before `rule_let_set_of_closures`
-(FlambdaEvalSpec.v) say where it has no step.
+(FlambdaSemanticsLetSpec.v) say where it has no step.
 
 The closures of a set of one function whose function slot is not named
 (`Value_closure`, `Static_closure`) are those of the fragment before
@@ -525,7 +529,7 @@ This is the account of the file before its laws went to
 The primitives of the heap: allocation, what each primitive does to a
 heap, and the compiler's classification of primitives by effects and
 coeffects. It comes before FlambdaSemanticsSpec.v, whose machine runs
-these primitives (FlambdaEvalSpec.exec_named, by `exec_prim`).
+these primitives (FlambdaSemanticsLetSpec.exec_named, by `exec_prim`).
 FlambdaHeapMachineSpec.v has the prototype that ran them before that
 machine did.
 
@@ -594,13 +598,13 @@ on a machine that is given a code age relation, under the premises that
 the newer version refines the call as it was.
 
 The machine, `step_aged`, with `shape_of_aged_direct_call`, is to be
-read against FlambdaSemanticsSpec.step and shape_of_closure_call and
+read against FlambdaSemanticsStepSpec.step and shape_of_closure_call and
 against what the compiler says of a direct call (below). The relation,
 its order and the compiler's functions on it are
 FlambdaCodeAgeRelation.v and FlambdaCodeAgeRelationSpec.v.
 
 THIS IS A SECOND MACHINE. The machine of the tree is
-FlambdaSemanticsSpec.step: the validation and the rewrites that it
+FlambdaSemanticsStepSpec.step: the validation and the rewrites that it
 uses are of `step`. The tree has other machines beside it, with
 statements of their own (FlambdaTrapSpec.stack_step,
 FlambdaHeapMachineSpec.heap_step); this is one more, and no statement
@@ -613,7 +617,7 @@ machine, and no more.
 
 Why a second machine. On `step` a direct call that has a callee is
 undefined unless that callee is a closure of the code that the
-call names (FlambdaCallSpec.shape_of_closure_call;
+call names (FlambdaSemanticsCallSpec.shape_of_closure_call;
 discrepancy C0-1). (A direct call with no callee reads no closure,
 and this machine leaves it as `step` has it.) So
 on `step`, where the callee is a closure of a newer version of the
@@ -644,7 +648,7 @@ is empty.
 
 What the machine does. `step_aged age_of` is `step` but at a direct
 call that has a callee. A direct call with no callee takes the arm
-of `step` for it (FlambdaSemanticsSpec.call_no_callee), which reads
+of `step` for it (FlambdaSemanticsApplySpec.call_no_callee), which reads
 no relation. At a direct call that has a callee:
 - The callee must be a closure of the code named or of a newer
   version of it, in the relation of the static environment
@@ -657,7 +661,7 @@ no relation. At a direct call that has a callee:
   callee, the arguments and the extra arguments of the exception
   continuation are evaluated and the continuations are resolved as
   `step` does, and the call is the generic application that a direct
-  call is on `step` (FlambdaCallSpec.shape_of_code_call;
+  call is on `step` (FlambdaSemanticsCallSpec.shape_of_code_call;
   discrepancy C3-9), told by the code named. A full call runs the
   body of the code named with the callee as `my_closure`, where
   that code says that `my_closure` is used
@@ -811,7 +815,7 @@ found in the files of rewrites/calls/ and rewrites/closures/.
   closures of that code". `step` gives that of the code that says
   that `my_closure` is used, which is the code that their rewrites
   change; other code also runs with no closure, at a call with no
-  callee (FlambdaCallSpec.shape_of_no_callee_call). On the
+  callee (FlambdaSemanticsCallSpec.shape_of_no_callee_call). On the
   machine the body of code also runs for a closure of a newer
   version, at a direct call that names it. They are
   FlambdaClosureOfCodeSpec.know_code_closures_program_refines_statement,
@@ -842,7 +846,7 @@ found in the files of rewrites/calls/ and rewrites/closures/.
   conclude, on the machine.
 Read and not found to fail, by the same reading and not checked by
 Rocq: the inlining of a direct call by the code that it names
-(FlambdaApplySpec.inline_statement and what is built on it), which
+(FlambdaInlineSpec.inline_statement and what is built on it), which
 is what the machine does at such a call. The other meaning that
 such a call could be given is that the callee's own code runs. A
 direct call and the same call made indirect would then go by one
@@ -868,12 +872,12 @@ FlambdaCodeAgeCallsSpec.step_aged, and its head says what that
 machine is and is not.
 
 NOTHING OF THE TREE CHANGES ITS MEANING HERE. The machine of the
-tree is FlambdaSemanticsSpec.step, which does not read the field:
+tree is FlambdaSemanticsStepSpec.step, which does not read the field:
 on it a direct call that has a callee is undefined unless that
 callee is a closure of the very code that the call names
 (discrepancy C0-1), a direct call with no callee is undefined or
 runs the very code that it names
-(FlambdaCallSpec.shape_of_no_callee_call), and a call of
+(FlambdaSemanticsCallSpec.shape_of_no_callee_call), and a call of
 known arity reads its list of code ids as it stands (decision D59).
 `step_versions` is the second machine of FlambdaCodeAgeCallsSpec.v
 with the relation that the code states, and no statement outside
@@ -958,7 +962,7 @@ not. The model knows the contents of none. So:
   the third class);
 - a static binding of the unit cannot bind it again: the machine is
   undefined on a symbol bound twice
-  (FlambdaEvalSpec.eval_static_bindings).
+  (FlambdaSemanticsLetSpec.eval_static_bindings).
 
 That is enough for a handler that catches a constant exception by
 name, whether what was raised is a constant exception or a block,

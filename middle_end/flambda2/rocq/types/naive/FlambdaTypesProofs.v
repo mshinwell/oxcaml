@@ -32,8 +32,8 @@ From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaModel FlambdaSemanticsSpec
   FlambdaSemanticsLawsProofs FlambdaContextSpec FlambdaContextProofs
-  FlambdaNominalSpec FlambdaNominalProofs FlambdaApplySpec
-  FlambdaApplyProofs.
+  FlambdaNominalSpec FlambdaNominalProofs FlambdaInlineSpec
+  FlambdaInlineProofs.
 From OxCamlFlambda2Types Require Import FlambdaTypesSpec.
 Import ListNotations.
 

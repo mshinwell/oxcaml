@@ -2,14 +2,13 @@ open BinInt
 open BinNums
 open BinPos
 open Datatypes
-open FlambdaEvalSpec
 open FlambdaHeapSpec
 open FlambdaKindModel
 open FlambdaMapSpec
 open FlambdaModel
 open FlambdaPrimitiveModel
 open FlambdaPrimitiveSpec
-open FlambdaStateSpec
+open FlambdaSemanticsStateSpec
 open FlambdaSubkindSpec
 open FlambdaValueSpec
 open ListDef
@@ -54,11 +53,6 @@ let partial_or_over_application args_arity return_arity params_arity
   else
     (Nat.ltb O provided && Nat.ltb provided params)
     && is_one_param_of_kind_value return_arity
-
-(** val with_extra_args : cont_value -> value list -> cont_value **)
-
-let with_extra_args c extra =
-  match extra with [] -> c | _ :: _ -> Extra_args (c, extra)
 
 (** val call_code : value -> code -> value list -> arity -> arity -> cont_value
     -> cont_value -> static_env -> heap -> read_record -> step_result **)

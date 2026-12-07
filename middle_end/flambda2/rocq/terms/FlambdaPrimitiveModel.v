@@ -239,7 +239,7 @@ Inductive variadic_primitive : Type :=
 (* The primitives of the heap that are not above, under one constructor
    of [prim]. They came with the prototype of the heap, which changed
    no constructor that existed, and they stayed here when the machine
-   came to run them (FlambdaSemanticsSpec.step, by
+   came to run them (FlambdaSemanticsStepSpec.step, by
    FlambdaHeapSpec.exec_prim). The compiler has them elsewhere: its
    [Make_block] has a [Mutability.t], and its [Block_set] is a binary
    primitive. The load from a block that has an identity is [Block_load]

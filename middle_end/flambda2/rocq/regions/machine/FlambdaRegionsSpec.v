@@ -428,7 +428,7 @@ Definition region_params (h : continuation_handler) : list bool :=
    other continuation has such a place: a way out of the term, a
    continuation with extra arguments, what is left of an
    over-application, or what the return continuation of code stands for
-   (FlambdaStateSpec.Return_at). So the body of code gives no region to
+   (FlambdaSemanticsStateSpec.Return_at). So the body of code gives no region to
    the continuation that its call returns to. *)
 Definition region_places (rs : region_state) : list bool :=
   match state_expr (rs_state rs) with
@@ -913,7 +913,7 @@ Fixpoint simples_fault (rs : region_state) (simples : list simple)
 
 (* An [Apply_cont] one of whose arguments is a mark on the stack. Where
    the continuation is bound to a handler, this is
-   FlambdaControlFlowSpec.apply_cont_value but for the kind of a value:
+   FlambdaSemanticsApplyContSpec.apply_cont_value but for the kind of a value:
    a mark on the stack is of the kind [Region] ([region_kind_of_value]),
    where [step] gives it the kind [Value], as any symbol. So the handler
    must have a parameter of the kind [Region] at the place of each mark,
