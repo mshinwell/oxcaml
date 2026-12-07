@@ -1128,8 +1128,15 @@ and add_equals_in_joined_envs env kind var simples =
     add_alias_of_existential env kind var canonicals
 
 and import_type_transitive env (ty : Type_in_one_joined_env.t) =
-  Name_occurrences.fold_variables ~init:env ~f:import_var_transitive
-    (TG.free_names (ty :> TG.t))
+  (* By compilation unit then name stamp, not in the order of the free names:
+     importing a variable can make new existential variables. *)
+  let vars =
+    Name_occurrences.fold_variables ~init:[]
+      ~f:(fun vars var -> var :: vars)
+      (TG.free_names (ty :> TG.t))
+  in
+  List.fold_left import_var_transitive env
+    (List.sort compare_variables_by_unit_and_stamp vars)
 
 and import_var_transitive env var =
   match
@@ -1255,15 +1262,35 @@ let fold_incremental_join_in_target_env equations_to_join ~exists_in_target_env
    environment; other names will be imported automatically during the join of
    types and only if they are reachable. *)
 let join_aliases_into_bindings env equations_to_join =
-  fold_incremental_join_in_target_env equations_to_join
-    ~exists_in_target_env:
-      (Bindings_in_target_env.exists_in_target_env env.bindings) ~init:env
-    ~f:(fun var join_entry env ->
-      let types =
-        fold_incremental_join_entry join_entry ~init:Index.Map.empty
-          ~f:(fun (index, _) ty types -> Index.Map.add index ty types)
-      in
-      import_or_delay_n_way_join_type env var types)
+  let to_join =
+    fold_incremental_join_in_target_env equations_to_join
+      ~exists_in_target_env:
+        (Bindings_in_target_env.exists_in_target_env env.bindings) ~init:[]
+      ~f:(fun var join_entry to_join ->
+        let types =
+          fold_incremental_join_entry join_entry ~init:Index.Map.empty
+            ~f:(fun (index, _) ty types -> Index.Map.add index ty types)
+        in
+        (var, types) :: to_join)
+  in
+  (* The names come above in the order of [Name.Map]. They are joined below by
+     compilation unit then name stamp, because the join of one name can make new
+     existential variables, whose stamps then follow the order of the joins.
+     Collecting first and joining after is right because the fold above does not
+     read what the joins change: [exists_in_target_env] was built from the
+     bindings of [env] before the fold, and the types of a name are read from
+     the joined environments alone. So the same names with the same types are
+     joined, only in another order. *)
+  List.fold_left
+    (fun env (var, types) -> import_or_delay_n_way_join_type env var types)
+    env
+    (List.sort
+       (fun ((var1 : Variable_in_target_env.t), _)
+            ((var2 : Variable_in_target_env.t), _) ->
+         compare_variables_by_unit_and_stamp
+           (var1 :> Variable.t)
+           (var2 :> Variable.t))
+       to_join)
 
 let rec add_inverse_relation_to_env_extension ?(seen = Name.Set.empty)
     env_extension name relation ~scrutinee =
@@ -1455,8 +1482,10 @@ let recover_inverse_relations ~exists_in_all_joined_envs inverse_relations name
 
 let n_way_join_round ~(n_way_join_type : n_way_join_type) t equations_to_join
     inverse_relations =
-  Variable_in_target_env.Map.fold
-    (fun var types (inverse_relations, t) ->
+  (* By compilation unit then name stamp, not in the order of the map: the join
+     of the types of one variable can make new existential variables. *)
+  List.fold_left
+    (fun (inverse_relations, t) ((var : Variable_in_target_env.t), types) ->
       let name = Name_in_target_env.var var in
       if
         Flambda_features.check_light_invariants ()
@@ -1495,7 +1524,14 @@ let n_way_join_round ~(n_way_join_type : n_way_join_type) t equations_to_join
         in
         let ty = Type_in_target_env.create ty in
         inverse_relations, add_equation_in_target_env t name ty)
-    equations_to_join (inverse_relations, t)
+    (inverse_relations, t)
+    (List.sort
+       (fun ((var1 : Variable_in_target_env.t), _)
+            ((var2 : Variable_in_target_env.t), _) ->
+         compare_variables_by_unit_and_stamp
+           (var1 :> Variable.t)
+           (var2 :> Variable.t))
+       (Variable_in_target_env.Map.bindings equations_to_join))
 
 (** {2:n-way-join Cut and n-way join} *)
 
