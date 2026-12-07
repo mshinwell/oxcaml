@@ -50,8 +50,9 @@ val join_algorithm : unit -> join_algorithm
 (** How a join decides that the types it is given in the joined environments are
     all the same type, in which case it keeps that type instead of joining.
     [Physical] tests physical equality, so the result of a join depends on how
-    types are shared in memory. [Structural] tests [Type_grammar.equal].
-    [No_sharing] never decides so when there is more than one type. *)
+    types are shared in memory. [Structural], the default, tests
+    [Type_grammar.equal]. [No_sharing] never decides so when there is more than
+    one type. *)
 type join_sharing = Oxcaml_flags.join_sharing =
   | Physical
   | Structural

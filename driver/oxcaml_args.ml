@@ -660,8 +660,8 @@ let mk_flambda2_join_sharing f =
       \      (Flambda 2 only)\n\
       \      Valid values are: \n\
       \       \"physical\" tests physical equality, so the result of a join\n\
-      \       depends on how types are shared in memory (default);\n\
-      \       \"structural\" tests structural equality;\n\
+      \       depends on how types are shared in memory;\n\
+      \       \"structural\" tests structural equality (default);\n\
       \       \"none\" never detects it, except when there is a single type." )
 
 let mk_flambda2_join_points f =
