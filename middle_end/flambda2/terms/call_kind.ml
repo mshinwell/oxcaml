@@ -24,13 +24,54 @@ module Function_call = struct
 
   let indirect_known_arity ~code_ids = Indirect_known_arity code_ids
 
+  (* Compare two strings, taking each run of digits as a number: "f_9" comes
+     before "f_10". *)
+  let compare_with_numbers s1 s2 =
+    let n1 = String.length s1 and n2 = String.length s2 in
+    let is_digit c =
+      Char.code c >= Char.code '0' && Char.code c <= Char.code '9'
+    in
+    let rec end_of_digits s n i =
+      if i < n && is_digit s.[i] then end_of_digits s n (i + 1) else i
+    in
+    let rec skip_zeros s stop i =
+      if i < stop - 1 && Char.equal s.[i] '0'
+      then skip_zeros s stop (i + 1)
+      else i
+    in
+    let rec loop i1 i2 =
+      if i1 >= n1 || i2 >= n2
+      then Int.compare (n1 - i1) (n2 - i2)
+      else if is_digit s1.[i1] && is_digit s2.[i2]
+      then
+        let stop1 = end_of_digits s1 n1 i1 and stop2 = end_of_digits s2 n2 i2 in
+        let start1 = skip_zeros s1 stop1 i1
+        and start2 = skip_zeros s2 stop2 i2 in
+        let c = Int.compare (stop1 - start1) (stop2 - start2) in
+        if c <> 0
+        then c
+        else
+          let c =
+            String.compare
+              (String.sub s1 start1 (stop1 - start1))
+              (String.sub s2 start2 (stop2 - start2))
+          in
+          if c <> 0
+          then c
+          else
+            let c = Int.compare (stop1 - i1) (stop2 - i2) in
+            if c <> 0 then c else loop stop1 stop2
+      else
+        let c = Char.compare s1.[i1] s2.[i2] in
+        if c <> 0 then c else loop (i1 + 1) (i2 + 1)
+    in
+    loop 0 0
+
   (* The code ids are printed in an order of their names, not in the order of
      [Code_id.Set], which follows the numbers of the code ids: by compilation
-     unit, then name, then linkage name, shorter first. When the linkage names
-     of two code ids of one name differ only in the stamp (flat mangling), this
-     keeps the order of the stamps when they have different numbers of digits;
-     with structured mangling the scope path in the linkage name can decide
-     first. The braces are those of [Code_id.Set.print]. *)
+     unit, then linkage name with its stamps taken as numbers (so that a shift
+     of the stamps does not move the order where a stamp gains a digit). The
+     braces are those of [Code_id.Set.print]. *)
   let print_code_ids ppf code_ids =
     let compare code_id1 code_id2 =
       let c =
@@ -41,16 +82,9 @@ module Function_call = struct
       if c <> 0
       then c
       else
-        let c =
-          String.compare (Code_id.name code_id1) (Code_id.name code_id2)
-        in
-        if c <> 0
-        then c
-        else
-          let name1 = Linkage_name.to_string (Code_id.linkage_name code_id1) in
-          let name2 = Linkage_name.to_string (Code_id.linkage_name code_id2) in
-          let c = Int.compare (String.length name1) (String.length name2) in
-          if c <> 0 then c else String.compare name1 name2
+        compare_with_numbers
+          (Linkage_name.to_string (Code_id.linkage_name code_id1))
+          (Linkage_name.to_string (Code_id.linkage_name code_id2))
     in
     let elts ppf code_ids =
       List.iter
