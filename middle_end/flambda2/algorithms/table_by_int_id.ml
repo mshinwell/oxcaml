@@ -100,6 +100,15 @@ struct
       Ids.add t.ids elt id;
       id
 
+  let add_with_id t elt id =
+    assert (Id.flags id = E.flags);
+    if
+      id land Id.mask_selecting_bottom_bits >= !next_id
+      || HT.mem t.elts id || Ids.mem t.ids elt
+    then Misc.fatal_errorf "Cannot give the id %d to@ %a" id E.print elt;
+    HT.add t.elts id elt;
+    Ids.add t.ids elt id
+
   let find t id =
     assert (Id.flags id = E.flags);
     HT.find t.elts id

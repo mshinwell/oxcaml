@@ -367,8 +367,6 @@ module Const = struct
 
   let grand_table_of_constants = ref (Table.create ())
 
-  let initialise () = grand_table_of_constants := Table.create ()
-
   let find_data t = Table.find !grand_table_of_constants t
 
   module Descr = Const_data
@@ -429,6 +427,14 @@ module Const = struct
   let const_unit machine_width = const_zero machine_width
 
   let const_null = create Null
+
+  (* [const_null] is made once, when this module is loaded. Every table of
+     constants holds [Null] under that id, so that [const_null] is the constant
+     [Null] after a reset too. *)
+  let initialise () =
+    let table = Table.create () in
+    Table.add_with_id table Null const_null;
+    grand_table_of_constants := table
 
   let const_poison kind name = create (Poison (kind, name))
 
