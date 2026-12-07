@@ -31,8 +31,6 @@ module Id = struct
     t land mask_selecting_bottom_bits lor (flags lsl flags_shift)
 
   let flags t = t lsr flags_shift
-
-  let next t = t + 1
 end
 
 module Make (E : sig
@@ -47,71 +45,67 @@ module Make (E : sig
   val equal : t -> t -> bool
 end) =
 struct
+  (* As of writing, every [E.hash] reaching these tables is already well
+     distributed in the low bits and the identity function would do; we mix
+     defensively against future ones that aren't. The mixer is a bijection, so
+     it never merges distinct ids. Multiplier from xxHash. *)
+  let mix t =
+    let mixed = t lxor (t lsr 31) in
+    let h = mixed * 0x27d4eb2f in
+    h lxor (h lsr 29)
+
   module HT = Hashtbl.Make (struct
     type t = int
 
-    (* As of writing, every [E.hash] reaching this table is already well
-       distributed in the low bits and the identity function would do; we mix
-       defensively against future ones that aren't. The mixer is a bijection, so
-       it never merges distinct ids. Multiplier from xxHash. *)
-    let hash (t : t) =
-      let mixed = t lxor (t lsr 31) in
-      let h = mixed * 0x27d4eb2f in
-      h lxor (h lsr 29)
+    let hash (t : t) = mix t
 
     let equal t1 t2 = t1 == t2
   end)
 
+  module Ids = Hashtbl.Make (struct
+    type t = E.t
+
+    let hash t = mix (E.hash t)
+
+    let equal = E.equal
+  end)
+
   let () = assert (E.flags lsr Id.flags_size_in_bits = 0)
 
-  type t = E.t HT.t
+  (* [ids] is the inverse of [elts]. *)
+  type t =
+    { elts : E.t HT.t;
+      ids : Id.t Ids.t
+    }
 
-  let create () = HT.create 20_000
+  let create () = { elts = HT.create 20_000; ids = Ids.create 20_000 }
 
-  exception Can_add of int
+  (* The ids are given out in the order in which the elements are first added,
+     so they do not depend on [E.hash]. There is one counter for all the tables
+     of this module: an id of one table never stands for an element of
+     another. *)
+  let next_id = ref 0
 
-  exception Already_added of int
-
-  let add t elt =
-    let id = Id.create (E.hash elt) E.flags in
-    match HT.find_opt t id with
-    | None ->
-      HT.add t id elt;
+  (* Never inlined: its callers keep the size they had when [add] was too large
+     to be inlined into them. *)
+  let[@inline never] add t elt =
+    match Ids.find t.ids elt with
+    | id -> id
+    | exception Not_found ->
+      if !next_id > Id.mask_selecting_bottom_bits
+      then Misc.fatal_errorf "No ids left for@ %a" E.print elt;
+      let id = Id.create !next_id E.flags in
+      incr next_id;
+      HT.add t.elts id elt;
+      Ids.add t.ids elt id;
       id
-    | Some existing_elt -> (
-      if E.equal elt existing_elt
-      then id
-      else
-        try
-          let starting_id = id in
-          let id = ref (Id.next starting_id) in
-          (* If there is a collision, we search for another slot, but take care
-             not to alter the flags bits. *)
-          while !id <> starting_id do
-            assert (Id.flags !id = E.flags);
-            match HT.find t !id with
-            | exception Not_found -> raise (Can_add !id)
-            | existing_elt ->
-              if E.equal elt existing_elt
-              then raise (Already_added !id)
-              else id := Id.next !id
-          done;
-          Misc.fatal_errorf "No hash values left for@ %a" E.print elt
-        with
-        | Can_add id ->
-          HT.add t id elt;
-          assert (Id.flags id = E.flags);
-          id
-        | Already_added id ->
-          assert (Id.flags id = E.flags);
-          id)
 
   let find t id =
     assert (Id.flags id = E.flags);
-    HT.find t id
+    HT.find t.elts id
 
-  (* We serialize a table using the exact same format we use in memory, except
-     that we only store the data for the exported elements. *)
+  (* We serialize a table using the exact same format we use in memory for
+     [elts], except that we only store the data for the exported elements. *)
   type serializable = E.t HT.t
 
   let export t ~iter =
