@@ -53,8 +53,8 @@
 
 From Stdlib Require Import ZArith List Bool PeanoNat Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaSemanticsSpec FlambdaPrimitiveLawsProofs.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind FlambdaContainerTypesSpec
+  FlambdaContainerTypesProofs FlambdaSemanticsSpec FlambdaPrimitiveLawsProofs.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeGrammarProofs FlambdaTypeMeaningSpec FlambdaTypeWellFormedSpec
   FlambdaTypeWellFormedProofs FlambdaTypeProject FlambdaBindingTime

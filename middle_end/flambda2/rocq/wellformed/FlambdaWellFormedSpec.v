@@ -58,7 +58,7 @@
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode FlambdaContainerTypesSpec
   FlambdaBindersSpec FlambdaSemanticsSpec FlambdaScopeSpec.
 From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec.
 Import ListNotations.
@@ -1274,7 +1274,7 @@ Definition unit_exits_one_value (unit_return unit_exn : continuation)
    that has none ("Missing callee"). [Apply_expr.create] and
    [Apply_expr.with_call_kind] run the invariant, so a call that one of
    them has made has passed it. The model has no effect operation
-   (FlambdaModel.call_kind), so the condition here is that a call with no
+   (FlambdaApplyExpr.call_kind), so the condition here is that a call with no
    callee is direct.
 
    In the machine, a call with no callee is undefined unless it is direct

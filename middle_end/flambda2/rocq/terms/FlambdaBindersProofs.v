@@ -30,19 +30,20 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaBindersSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode FlambdaContainerTypesSpec
+  FlambdaContainerTypesProofs FlambdaBindersSpec.
 Import ListNotations.
 
-(* [all_among] is the test, here. FlambdaMapProofs.v proves its statement
+(* [all_among] is the test, here. FlambdaContainerTypesProofs.v proves its
+   statement
    under the same name; that is [all_among_iff]. *)
-#[local] Abbreviation all_among := FlambdaMapSpec.all_among.
+#[local] Abbreviation all_among := FlambdaContainerTypesSpec.all_among.
 
 Lemma all_among_iff (names allowed : list positive) :
   all_among names allowed = true
   <-> (∀ name : positive,
         among name names = true -> among name allowed = true).
-Proof. exact (FlambdaMapProofs.all_among names allowed). Qed.
+Proof. exact (FlambdaContainerTypesProofs.all_among names allowed). Qed.
 
 (* ======================================================================== *)
 (* Sets of names                                                            *)

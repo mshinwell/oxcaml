@@ -93,7 +93,7 @@
      compiler in the order of its keys; no statement depends on the
      order.
    - [Join_env.machine_width] is not there: a number of the model is an
-     integer whatever the machine (FlambdaModel.v).
+     integer whatever the machine (FlambdaTermLanguage.v).
    - A set of numbers or of strings is a list (FlambdaTypeGrammar.v);
      the union of two is their concatenation without repeats.
 
@@ -107,7 +107,7 @@
    - [generic_merge_map_known] (807): in full. Its first fold, which
      gathers the cases of each key, is [gather_known]; the
      [filter_map] with a reference is [Keyed.filter_map_fold]
-     (FlambdaMapSpec.v).
+     (FlambdaContainerTypesSpec.v).
    - [join_array_element_kinds] (936) is left out: the grammar has no
      arrays.
    - [n_way_join] (1885): [n_way_join_body], and [n_way_join] with the
@@ -213,7 +213,7 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningBoolSpec FlambdaBindingTime FlambdaEnvAliases
   FlambdaTypingEnv FlambdaJoinEnv.

@@ -1,9 +1,9 @@
 open FlambdaClosureTermsSpec
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaContainerTypesSpec
 open FlambdaNormaliseSpec
 open FlambdaRecHandlersSpec
 open FlambdaSpineWalkSpec
+open FlambdaTermLanguage
 
 (** val expand_set : expr -> expr **)
 

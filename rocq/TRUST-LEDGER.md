@@ -43,7 +43,7 @@ None. No statement of these libraries depends on an axiom: none uses
 classical logic, Rocq's primitive integers or the models of OxCaml's
 types below. (There were seven, all about the primitives, which the model
 left abstract. The primitives are now data,
-`middle_end/flambda2/rocq/terms/FlambdaPrimitiveModel.v`, and what they compute
+`middle_end/flambda2/rocq/terms/FlambdaPrimitive.v`, and what they compute
 is a definition, `FlambdaPrimitiveSpec.v`.)
 
 ### Trusted OCaml
@@ -198,9 +198,9 @@ it gave back.
   this tree.
   Each was a stop and not a wrong verdict: nothing was printed of the
   two runs or of a validation. The loss was the reader's: the model
-  has the two kinds (`FlambdaKindModel.Kind_naked_int8`,
+  has the two kinds (`FlambdaKind.Kind_naked_int8`,
   `Kind_naked_int16`) and its variables are numbers
-  (`FlambdaModel.variable`), and the driver of the compiler's own
+  (`FlambdaIdentifiers.variable`), and the driver of the compiler's own
   run, which reads no text, validates the unit with the operator
   and the unit with the parameter. All of this was seen with the
   scripts and the tool of 2abcee6155, and was not run again on what
@@ -527,7 +527,7 @@ it gave back.
 - **The conversion of terms**, in
   `middle_end/flambda2/tests/tools/flsemantics.ml` (`convert_expr` and
   the functions around it, about 230 lines): from the compiler's Flambda
-  terms to the terms of `FlambdaModel.v`. It is trusted to give a term
+  terms to the terms of `FlambdaTermLanguage.v`. It is trusted to give a term
   with the meaning of the one it is given, and to refuse (`Unsupported`)
   what the model has not got, never to approximate it. To be read case by
   case against `terms/`; that reading is not done. A second reading in
@@ -580,7 +580,7 @@ it gave back.
   as the model has no local allocation for the closures of a
   `Let_set_of_closures`.
   *The primitives of the heap.* The conversion makes the four
-  primitives of `FlambdaPrimitiveModel.heap_primitive` (the cases at
+  primitives of `FlambdaPrimitive.heap_primitive` (the cases at
   the head of `convert_prim`, with `convert_array_kind` and
   `convert_array_set_kind`), so a run of the tool can have cells.
   These cases were read by a reviewer one by one, in the source and
@@ -927,10 +927,10 @@ it gave back.
   constructor whose fields are not all values, or of whose fields the
   compiler states nothing, keeps its tag, and nothing is said of its
   fields. Where no parameter states anything the list is empty, which
-  is what `FlambdaModel.make_handler_metadata` gives a handler. What
+  is what `FlambdaTermLanguage.make_handler_metadata` gives a handler. What
   code states of its results is converted too
   (`convert_result_subkinds`, into
-  `FlambdaModel.cm_result_subkinds`): each result by the function
+  `FlambdaCodeMetadata.cm_result_subkinds`): each result by the function
   that converts what a parameter states (`convert_subkind`), with
   the same two things given as less. No machine tests a returned
   value against it, and no statement that is proved rests on it. A
@@ -953,7 +953,7 @@ it gave back.
   the first by `FlambdaCompareSpec.expr_eqb`, which asks the two to
   state the same.
 - **Tupled functions** are in the model as code that is marked
-  (`FlambdaModel.cm_is_tupled`), and the converter gives code the mark
+  (`FlambdaCodeMetadata.cm_is_tupled`), and the converter gives code the mark
   of `Code0.is_tupled`. A direct call and a call of unknown arity of
   the model give tupled code their first argument as a tuple, which
   the machine takes apart; any arguments after it are given as they
@@ -1876,7 +1876,7 @@ it gave back.
   comparisons; later `convert_boxable_number` and `convert_or_unknown`).
   It is about 95 lines with the primitives of the first stage and 145
   with those of the third. It says which primitive of
-  `FlambdaPrimitiveModel.v` stands for one of the compiler's. It is a
+  `FlambdaPrimitive.v` stands for one of the compiler's. It is a
   renaming of constructors, with the fields the model keeps. Trusted:
   that it sends a primitive to the one of the same name, and refuses a
   primitive, or a value of a field, that the model has not got. Of the
@@ -1926,7 +1926,7 @@ it gave back.
   `terms/flambda_primitive.mli` and `simplify/simplify_*_primitive.ml`.
   The machine runs a primitive through `FlambdaHeapSpec.exec_prim`,
   which is `eval_prim`, with the heap left as it was, for a primitive
-  that is not one of `FlambdaPrimitiveModel.heap_primitive` and is
+  that is not one of `FlambdaPrimitive.heap_primitive` and is
   given no location
   (`FlambdaHeapLawsSpec.exec_prim_no_location_statement`). The conversion
   makes those four, so a run of the tool can give a primitive a
@@ -3529,7 +3529,7 @@ used in a guess with the number assigned by the conversion above. That
 identification of names is trusted, as said there; a guess adds nothing
 to it.
 
-**The mark of a stub** (`FlambdaModel.cm_is_stub`) is not trusted for
+**The mark of a stub** (`FlambdaCodeMetadata.cm_is_stub`) is not trusted for
 soundness either. The converter gives code the compiler's flag
 (`Code.stub`), but no theorem assumes that this flag is right. The
 machine and the checks of well-formedness do not read it. The

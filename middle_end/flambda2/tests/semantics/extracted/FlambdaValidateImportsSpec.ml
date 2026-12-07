@@ -4,6 +4,7 @@ open FlambdaCompareSpec
 open FlambdaFloatCodeSpec
 open FlambdaGuardScopeSpec
 open FlambdaHoistStaticsSpec
+open FlambdaIdentifiers
 open FlambdaImportsSpec
 open FlambdaKnownClosuresSpec
 open FlambdaKnownSlotsSpec
@@ -13,12 +14,12 @@ open FlambdaLiftFromArmsSpec
 open FlambdaLiftFromCodeSpec
 open FlambdaLiftSpec
 open FlambdaLoopifySpec
-open FlambdaModel
 open FlambdaNeverReturnsSpec
 open FlambdaSharedReadsSpec
 open FlambdaSimplifyCarriedSpec
 open FlambdaStaticsOrderSpec
 open FlambdaStubCallsSpec
+open FlambdaTermLanguage
 open FlambdaUnusedHeadStaticsSpec
 open FlambdaUnusedStaticsSpec
 open FlambdaValidateKnowingSpec

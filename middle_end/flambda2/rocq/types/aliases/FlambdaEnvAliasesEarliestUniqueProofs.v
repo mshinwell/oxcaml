@@ -41,7 +41,7 @@
    is earlier. *)
 
 From Stdlib Require Import ZArith List Bool Lia.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
   FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeGrammarProofs FlambdaBindingTime FlambdaEnvAliases

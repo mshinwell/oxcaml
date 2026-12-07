@@ -36,12 +36,12 @@ Paths are from the root of the repository.
 
 Owner: C0. Phase 0 was done as C0, and what it created is C0's.
 
-- `middle_end/flambda2/rocq/terms/FlambdaModel.v`
+- `middle_end/flambda2/rocq/terms/FlambdaTermLanguage.v`
 - `middle_end/flambda2/rocq/terms/FlambdaClosureTermsSpec.v`
   (`let_projections`, `let_closures` and `bind_closures`, moved out of
-  `FlambdaModel.v`)
-- `middle_end/flambda2/rocq/terms/FlambdaKindModel.v` (the kinds, moved out of
-  `FlambdaModel.v` by the change that made the primitives data)
+  `FlambdaTermLanguage.v`)
+- `middle_end/flambda2/rocq/terms/FlambdaKind.v` (the kinds, moved out of
+  `FlambdaTermLanguage.v` by the change that made the primitives data)
 - `middle_end/flambda2/rocq/semantics/FlambdaValue*` (the values of the machine
   and their observations, moved out of `FlambdaSemanticsSpec.v` by the
   same change)
@@ -67,7 +67,8 @@ Owner: C0. Phase 0 was done as C0, and what it created is C0's.
   `cm_newer_version_of`: the relation of a static environment and of
   a unit, the machine of `FlambdaCodeAgeCalls*` with that relation,
   and a test that versions agree; S4's once it is staffed)
-- `middle_end/flambda2/rocq/terms/FlambdaMap*` (Phase 0: finite maps and sets
+- `middle_end/flambda2/rocq/terms/FlambdaContainerTypes*` (Phase 0: finite maps
+  and sets
   of names)
 - `middle_end/flambda2/rocq/validation/checks/FlambdaExtract.v` (a stream asks for names
   in its list with a commit of its own: `rocq/HACKING.md`, "Adding a

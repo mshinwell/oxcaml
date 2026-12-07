@@ -22,6 +22,7 @@ open FlambdaGroupsUpSpec
 open FlambdaGuardScopeSpec
 open FlambdaHoistCodeSpec
 open FlambdaHoistStaticsSpec
+open FlambdaIdentifiers
 open FlambdaIdentitiesSpec
 open FlambdaInlineSiblingsSpec
 open FlambdaInlineTailSpec
@@ -40,7 +41,6 @@ open FlambdaLoopifySpec
 open FlambdaMadeLengthsSpec
 open FlambdaMergeSwitchesSpec
 open FlambdaMergeTablesSpec
-open FlambdaModel
 open FlambdaNeverReturnsSpec
 open FlambdaNormaliseSpec
 open FlambdaParamAliasesSpec
@@ -62,6 +62,7 @@ open FlambdaSlotsThroughSpec
 open FlambdaStatedScopeSpec
 open FlambdaStaticsOrderSpec
 open FlambdaStubCallsSpec
+open FlambdaTermLanguage
 open FlambdaTwinParamsSpec
 open FlambdaUnaliasParamsSpec
 open FlambdaUnaliasRecParamsSpec

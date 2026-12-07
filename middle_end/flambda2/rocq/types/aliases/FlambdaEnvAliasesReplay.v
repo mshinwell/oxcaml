@@ -60,7 +60,7 @@
    from them. *)
 
 From Stdlib Require Import ZArith List Bool.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaBindingTime
   FlambdaEnvAliases.
 Import ListNotations.

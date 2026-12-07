@@ -1,6 +1,7 @@
 open Datatypes
-open FlambdaModel
+open FlambdaIdentifiers
 open FlambdaNormaliseSpec
+open FlambdaTermLanguage
 
 val inline_known_in_group :
   code_id list ->

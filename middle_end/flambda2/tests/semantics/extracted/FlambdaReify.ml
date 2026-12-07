@@ -2,9 +2,9 @@ open BinInt
 open BinNums
 open Datatypes
 open FlambdaBindingTime
-open FlambdaKindModel
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
+open FlambdaKind
 open FlambdaProvers
 open FlambdaTypeAccessSpec
 open FlambdaTypeGrammar

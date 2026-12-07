@@ -1,8 +1,10 @@
 open BinPos
 open Datatypes
-open FlambdaKindModel
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaCodeMetadata
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
+open FlambdaKind
+open FlambdaTermLanguage
 open List
 open ListDef
 

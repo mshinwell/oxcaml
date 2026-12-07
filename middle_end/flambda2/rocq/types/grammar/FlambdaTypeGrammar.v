@@ -90,7 +90,7 @@
 
    This file is to be reviewed, line by line against
    middle_end/flambda2/types/grammar/type_grammar.ml (the types at its
-   head, and the creation functions) and type_descr.ml, as FlambdaModel.v
+   head, and the creation functions) and type_descr.ml, as FlambdaTermLanguage.v
    is against flambda.mli. It holds definitions only, it is an ordinary
    inductive type, and it extracts: the converter from the compiler's
    types (workstream T7) is to be a case analysis onto it, and the
@@ -107,14 +107,14 @@
      [Naked_float ty] is [Type_naked_number Kind_naked_float ty].
      [Rec_info] and [Region] are [Type_rec_info] and [Type_region]. The
      prefix is there because [Value], [Naked_number], [Naked_immediate]
-     and the others are the kinds and the constants of FlambdaModel.v.
+     and the others are the kinds and the constants of FlambdaTermLanguage.v.
      [Type_naked_number Kind_naked_immediate] corresponds to no type of
      the compiler, and the converter never gives it.
    - ['head Type_descr.t] is [type_descr head], as [Type_descr.descr]
      shows it: [Unknown], [Bottom], or [Ok] of [No_alias head] or of
      [Equals simple]. The cache of free names
      ([With_cached_free_names]) is not modelled. A [Simple] has no
-     coercion (FlambdaModel.v).
+     coercion (FlambdaTermLanguage.v).
    - [head_of_kind_value], with [non_null] and [is_null], and [is_null]
      itself: in full.
    - [head_of_kind_value_non_null]:
@@ -124,7 +124,7 @@
        [Boxed_nativeint], [Boxed_vec128], [Boxed_vec256], [Boxed_vec512]
        and [Boxed_mask] are the one [Boxed_number], which says which
        number is boxed, a [Flambda_kind.Boxable_number.t]
-       ([boxable_number], in FlambdaKindModel.v, which has these nine):
+       ([boxable_number], in FlambdaKind.v, which has these nine):
        [Boxed_float (ty, alloc_mode)] is
        [Boxed_number Boxable_naked_float ty alloc_mode].
      - [Closures]: in full.
@@ -141,10 +141,10 @@
      of the pairs of a relation and a name in it.
    - The heads of the other naked numbers are sets of numbers: lists of
      integers, the numbers of the floats and vectors being bit patterns
-     as in FlambdaModel.v. Nothing here restricts a number to its range.
+     as in FlambdaTermLanguage.v. Nothing here restricts a number to its range.
    - [head_of_kind_rec_info], a [Rec_info_expr.t], is not modelled: the
      head of a [Type_rec_info] is [unit], as that of a [Type_region] is.
-     The terms of the model have no [Rec_info] (FlambdaModel.v).
+     The terms of the model have no [Rec_info] (FlambdaTermLanguage.v).
    - [row_like_index_domain], [row_like_index] and [row_like_case]: in
      full, with the three fields of a case. The index of a case of blocks
      is its size, a [Block_size.t], here a [nat], with its shape; that of
@@ -177,14 +177,14 @@
      [Row_like_index_domain.Known] are told from the [Unknown], [Ok] and
      [Bottom] of [Or_unknown_or_bottom.t], which are not in a module, and
      from [Or_unknown.Known]. [Relation.descr] is [Relation.t].
-   - Maps and sets are those of FlambdaMapSpec.v. Those keyed by
+   - Maps and sets are those of FlambdaContainerTypesSpec.v. Those keyed by
      function slots and by value slots are its maps on names. A map
      keyed by tags ([Tag.Map.t]) is a [Keyed.finite_map Z], read with
      [Keyed.lookup Z.eqb]; a map keyed by the names of the types, each
      a variable or a symbol ([Name.Map.t]), is a
      [Keyed.finite_map name], read with [Keyed.lookup name_eqb]. A set
      of numbers is a list of them.
-   - Function slots are the [function_slot] of FlambdaModel.v, which
+   - Function slots are the [function_slot] of FlambdaIdentifiers.v, which
      are names.
 
    The grammar does not enforce what the creation functions of the
@@ -203,7 +203,7 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -223,7 +223,7 @@ Definition simple_of_name (n : name) : simple :=
   end.
 
 (* [Name.equal]: the equality test of names, and the one to use wherever
-   names are keys ([Keyed], in FlambdaMapSpec.v): a variable and a
+   names are keys ([Keyed], in FlambdaContainerTypesSpec.v): a variable and a
    symbol are different names, though they may be the same number. It
    decides equality ([name_eqb_eq], in FlambdaTypeGrammarProofs.v). *)
 Definition name_eqb (n n' : name) : bool :=

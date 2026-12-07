@@ -1,11 +1,15 @@
 open Datatypes
+open FlambdaApplyContExpr
+open FlambdaApplyExpr
+open FlambdaContainerTypesSpec
 open FlambdaHeapSpec
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaIdentifiers
+open FlambdaKind
 open FlambdaSemanticsCallSpec
 open FlambdaSemanticsLetContSpec
 open FlambdaSemanticsStateSpec
 open FlambdaSubkindSpec
+open FlambdaTermLanguage
 open FlambdaValueSpec
 open ListDef
 

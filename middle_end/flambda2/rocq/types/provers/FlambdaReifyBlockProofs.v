@@ -40,8 +40,8 @@
    the same name mode for a variable and for a constant. *)
 
 From Stdlib Require Import ZArith List Bool.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeAccessSpec FlambdaBindingTime FlambdaEnvAliases FlambdaTypingEnv
   FlambdaTypingEnvRefinementSpec FlambdaExpandHead FlambdaProvers

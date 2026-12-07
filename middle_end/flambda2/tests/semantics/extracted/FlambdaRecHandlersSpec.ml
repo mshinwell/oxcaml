@@ -1,5 +1,5 @@
-open FlambdaModel
 open FlambdaNormaliseSpec
+open FlambdaTermLanguage
 open ListDef
 
 (** val rewrite_rec_handlers : (expr -> expr) -> expr -> expr **)

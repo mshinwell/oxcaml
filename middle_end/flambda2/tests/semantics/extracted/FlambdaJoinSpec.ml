@@ -1,5 +1,5 @@
+open FlambdaIdentifiers
 open FlambdaJoinEnv
-open FlambdaModel
 open FlambdaTypingEnv
 
 type 'a join_inputs =

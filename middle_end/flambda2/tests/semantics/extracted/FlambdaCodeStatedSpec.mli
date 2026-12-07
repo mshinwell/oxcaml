@@ -1,6 +1,6 @@
-open FlambdaModel
 open FlambdaNormaliseSpec
 open FlambdaStatedScopeSpec
+open FlambdaTermLanguage
 open ListDef
 
 val rewrite_code_stated_in_binding :

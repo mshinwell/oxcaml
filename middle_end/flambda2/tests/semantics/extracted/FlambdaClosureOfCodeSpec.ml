@@ -1,10 +1,13 @@
 open Datatypes
+open FlambdaApplyExpr
+open FlambdaCodeMetadata
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
 open FlambdaKnownSymbolsSpec
-open FlambdaMapSpec
-open FlambdaModel
 open FlambdaSetsOfCodeSpec
 open FlambdaSlotsOfCodeSpec
 open FlambdaStaticsInScopeSpec
+open FlambdaTermLanguage
 open FlambdaWellFormedSpec
 open List
 open ListDef

@@ -30,7 +30,7 @@
 
 From Stdlib Require Import PArith ZArith List Bool Arith.
 From OxCamlStdlib Require Import OxCamlLogic.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode FlambdaContainerTypesSpec
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaNoCalleeSpec.
 Import ListNotations.

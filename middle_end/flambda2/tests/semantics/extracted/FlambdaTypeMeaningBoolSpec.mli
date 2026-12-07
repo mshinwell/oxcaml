@@ -2,10 +2,11 @@ open BinInt
 open BinNums
 open BinPos
 open Datatypes
+open FlambdaArity
 open FlambdaCompareSpec
-open FlambdaKindModel
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
+open FlambdaKind
 open FlambdaSemanticsStateSpec
 open FlambdaTypeGrammar
 open FlambdaTypeMeaningSpec

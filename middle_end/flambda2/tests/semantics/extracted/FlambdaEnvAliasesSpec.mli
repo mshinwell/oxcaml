@@ -1,4 +1,4 @@
 open FlambdaEnvAliases
-open FlambdaModel
+open FlambdaIdentifiers
 
 val canonical_element_of : Aliases.t -> simple -> simple

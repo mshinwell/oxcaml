@@ -30,8 +30,8 @@
 
 From Stdlib Require Import ZArith List Bool Setoid.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaBindersSpec FlambdaBindersProofs
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode FlambdaContainerTypesSpec
+  FlambdaContainerTypesProofs FlambdaBindersSpec FlambdaBindersProofs
   FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaContextSpec
   FlambdaContextProofs FlambdaNominalSpec FlambdaNominalProofs
   FlambdaFreeNamesSpec FlambdaFreeNamesProofs FlambdaNameAbstractionSpec
@@ -678,10 +678,10 @@ Proof.
 Qed.
 
 Lemma all_among_map_injective (names allowed : list positive) :
-  FlambdaMapSpec.all_among (map f names) (map f allowed)
-  = FlambdaMapSpec.all_among names allowed.
+  FlambdaContainerTypesSpec.all_among (map f names) (map f allowed)
+  = FlambdaContainerTypesSpec.all_among names allowed.
 Proof.
-  unfold FlambdaMapSpec.all_among.
+  unfold FlambdaContainerTypesSpec.all_among.
   induction names as [ | name names IH]; [ reflexivity | ].
   cbn [map forallb]. rewrite among_map_injective, IH. reflexivity.
 Qed.
@@ -2092,8 +2092,8 @@ Proof. intros Hsame name. rewrite !among_without, Hsame. reflexivity. Qed.
 
 Lemma all_among_same (names names' allowed : list positive) :
   same_names names names' ->
-  FlambdaMapSpec.all_among names allowed
-  = FlambdaMapSpec.all_among names' allowed.
+  FlambdaContainerTypesSpec.all_among names allowed
+  = FlambdaContainerTypesSpec.all_among names' allowed.
 Proof.
   intros Hsame. apply eq_true_iff_eq. rewrite !all_among_iff.
   split; intros Hall name Hname; apply Hall;

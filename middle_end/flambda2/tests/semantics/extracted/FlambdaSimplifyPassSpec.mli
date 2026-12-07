@@ -2,14 +2,15 @@ open BinInt
 open BinNums
 open BinPos
 open Datatypes
+open FlambdaApplyContExpr
 open FlambdaBindingTime
+open FlambdaContainerTypesSpec
 open FlambdaHeapLawsSpec
-open FlambdaKindModel
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaIdentifiers
+open FlambdaKind
 open FlambdaNormaliseSpec
+open FlambdaPrimitive
 open FlambdaPrimitiveLawsSpec
-open FlambdaPrimitiveModel
 open FlambdaPrimitiveSpec
 open FlambdaProvers
 open FlambdaSemanticsSwitchSpec
@@ -18,6 +19,7 @@ open FlambdaSimplifyArithSpec
 open FlambdaSimplifyPrimitivesSpec
 open FlambdaSimplifyProjectionsSpec
 open FlambdaSimplifyValueSlotsSpec
+open FlambdaTermLanguage
 open FlambdaTypeGrammar
 open FlambdaTypingEnv
 open FlambdaTypingEnvInvariantSpec

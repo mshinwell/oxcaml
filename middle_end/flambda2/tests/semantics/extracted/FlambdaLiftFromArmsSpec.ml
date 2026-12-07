@@ -1,7 +1,7 @@
 open FlambdaHeapFreeSpec
 open FlambdaLiftFromCodeSpec
 open FlambdaLiftSpec
-open FlambdaModel
+open FlambdaTermLanguage
 open FlambdaWellFormedSpec
 
 (** val lift_to_head : (path * lift_to) list -> expr -> expr **)

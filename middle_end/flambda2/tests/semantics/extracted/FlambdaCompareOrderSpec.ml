@@ -2,10 +2,12 @@ open BinInt
 open BinPos
 open Bool
 open Datatypes
+open FlambdaArity
+open FlambdaCodeMetadata
 open FlambdaCompareSpec
-open FlambdaKindModel
-open FlambdaModel
+open FlambdaKind
 open FlambdaSubkindOrderSpec
+open FlambdaTermLanguage
 open ListDef
 
 (** val handler_metadata_says_at_least : handler_metadata -> handler_metadata ->

@@ -28,7 +28,7 @@
 (* Links between versions of code, and the machine that uses them in calls.
 
    Code may state the code id of which it is a newer version, in the field
-   FlambdaModel.cm_newer_version_of (the compiler's
+   FlambdaCodeMetadata.cm_newer_version_of (the compiler's
    [Code_metadata.newer_version_of]). [code_age_of] collects these links
    for the code that a static environment binds, and [unit_age] for the
    code that a term binds. [code_age_of] is to be checked against how the
@@ -53,7 +53,7 @@
 
 From Stdlib Require Import PArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode FlambdaContainerTypesSpec
   FlambdaSemanticsSpec FlambdaWellFormedSpec FlambdaCodeAgeCallsSpec.
 From OxCamlFlambda2Types Require Import FlambdaCodeAgeRelation
   FlambdaCodeAgeRelationSpec.

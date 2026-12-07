@@ -35,7 +35,7 @@
    that equivalence with the relation by a law of refines or of
    equivalent (FlambdaSemanticsLawsProofs.v). *)
 
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaSemanticsSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaSemanticsSpec
   FlambdaSemanticsLawsProofs FlambdaAlphaSpec FlambdaAlphaProofs.
 From OxCamlFlambda2Types Require Import FlambdaTypesSpec
   FlambdaTypesAlphaSpec.

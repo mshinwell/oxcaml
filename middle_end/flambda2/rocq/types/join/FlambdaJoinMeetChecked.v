@@ -51,7 +51,7 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaJoinEnv FlambdaJoinSpec FlambdaJoinEnvSpec FlambdaJoinAddsSpec
   FlambdaJoinTypes FlambdaMeetGrammar FlambdaExpandHead FlambdaMeetEnv

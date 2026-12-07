@@ -1,9 +1,10 @@
+open FlambdaArity
+open FlambdaContainerTypesSpec
 open FlambdaHeapSpec
-open FlambdaKindModel
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaIdentifiers
+open FlambdaKind
+open FlambdaTermLanguage
 open FlambdaValueSpec
-open List
 
 type env = (variable * value) list
 
@@ -39,11 +40,3 @@ val eval_simple : env -> simple -> value option
 val eval_simples : env -> simple list -> value list option
 
 val bind_params : variable list -> value list -> env -> env option
-
-val binding_binds : static_binding -> bool
-
-val binds_statics : expr -> bool
-
-val handler_binds_statics : continuation_handler -> bool
-
-val handlers_bind_statics : (continuation * continuation_handler) list -> bool

@@ -1,5 +1,6 @@
+open FlambdaApplyExpr
+open FlambdaArity
 open FlambdaHeapSpec
-open FlambdaModel
 open FlambdaSemanticsApplyContSpec
 open FlambdaSemanticsCallSpec
 open FlambdaSemanticsStateSpec

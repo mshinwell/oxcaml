@@ -264,3 +264,8 @@ let says_nothing nullable sk =
 
 let subkinds_say_nothing sks =
   forallb (fun ps -> says_nothing (fst ps) (snd ps)) sks
+
+(** val kinds_eqb : flambda_kind list -> flambda_kind list -> bool **)
+
+let kinds_eqb kinds kinds' =
+  if list_eq_dec kind_eq_dec kinds kinds' then true else false

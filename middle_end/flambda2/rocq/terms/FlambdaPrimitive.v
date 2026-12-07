@@ -16,94 +16,33 @@
 (*                                                                        *)
 (**************************************************************************)
 
-(* This file is a partial translation into Rocq of two files of the
-   compiler. Its inductive types, but [heap_primitive] and
-   [region_primitive], are written after type declarations of those files,
-   cut down: a type has only the constructors that the model has, and a
-   constructor only the arguments that the model has, some under another
-   name. The comment on each names the declaration, and the head comment
-   below lists the differences.
-   After middle_end/flambda2/terms/flambda_primitive.mli: [signedness]
-   (signed_or_unsigned there), [block_access_field_kind],
-   [block_access_kind], [unary_int_arith_op], [reinterpret_64_bit_word],
-   [array_kind], [array_kind_for_length], [array_load_kind],
-   [unary_primitive], [binary_int_arith_op], [int_shift_op],
-   [int_comparison] (comparison there), [int_comparison_behaviour]
-   (comparison_behaviour there), [string_accessor_width],
-   [equality_comparison], [binary_primitive], [block_kind],
-   [variadic_primitive], [init_or_assign] and [array_set_kind]; three of
-   the constructors of [prim] (Without_args.t there); and the constructors
-   of [heap_primitive] and of [region_primitive] other than
-   [Local_allocation], which stand for constructors of the unary, binary,
-   ternary and variadic primitives of that file, as the comment on each
-   says, two of them under names of the model.
-   After middle_end/flambda2/terms/mutability.mli: [mutability], and
-   [cell_mutability], which is two of its three cases under names of the
-   model.
-   The rest is not a translation: the choice of the fragment; the gathering
-   of the primitives of the heap and of regions into the types
-   [heap_primitive] and [region_primitive], with the constructors [Heap],
-   [Region_primitive] and [Local_allocation]; and the comments, but for the
-   notices at the head of the file.
-
-   The header above is that of
-   middle_end/flambda2/terms/flambda_primitive.mli,
-   the first of the files of the compiler of which this file transcribes
-   parts. The others:
-   - middle_end/flambda2/terms/mutability.mli,
-     whose header differs from the one above; its lines of authors and
-     of copyright:
-(*                       Pierre Chambart, OCamlPro                        *)
-(*           Mark Shinwell and Leo White, Jane Street Europe              *)
-(*   Copyright 2013--2020 OCamlPro SAS                                    *)
-(*   Copyright 2014--2020 Jane Street Group LLC                           *)
-   *)
-
-(* The head comment that the account above names is this one: it lists the
-   differences in short, and README.md of this folder, section
-   "FlambdaPrimitiveModel.v", lists them in full.
-
-   The primitives of Flambda 2 as the semantics sees them: a fragment,
-   with the compiler's names. The file holds definitions only: the types
-   of the primitives without their arguments, after
-   middle_end/flambda2/terms/flambda_primitive.mli and
-   middle_end/flambda2/terms/mutability.mli. In this order:
+(* The primitives of Flambda 2 as the semantics sees them: a fragment,
+   with the compiler's names, after terms/flambda_primitive.mli and
+   terms/mutability.mli. The file holds the types of the primitives
+   without their arguments, in this order:
    - what the arguments of a primitive are made of: [signedness], the
      kinds of a block access, [Mutability.t], the unary operations on
      integers, [Reinterpret_64_bit_word.t] and the kinds of arrays;
    - [unary_primitive]; the operations, comparisons and widths that the
      binary primitives take, and [binary_primitive]; [Block_kind.t] and
      [variadic_primitive];
-   - the primitives of the heap ([heap_primitive]: blocks and arrays
-     that have an identity), with what they take ([cell_mutability],
-     [Init_or_assign.t], [Array_set_kind.t]);
+   - the primitives of the heap ([heap_primitive]: blocks and arrays that
+     have an identity), with [cell_mutability], [Init_or_assign.t] and
+     [Array_set_kind.t];
    - the primitives of regions ([region_primitive]);
-   - last, [prim], the compiler's [Without_args.t]: one constructor each
-     for the unary, the binary and the variadic primitives, those of the
-     heap and those of regions.
+   - last, [prim], the compiler's [Without_args.t].
    Every other primitive is left out. The conversion from the compiler's
-   terms must refuse a primitive that is not here, and a primitive whose
-   fields have a value that is not here; it must never approximate one.
-
-   README.md of this folder, section "FlambdaPrimitiveModel.v", lists
-   the primitives of the fragment and the differences from the compiler,
-   and says how to add a primitive. The differences, in short: no
-   allocation modes ([Local_allocation] after an allocation says that it
-   is local); [Make_block] and [Make_array] are split by mutability,
-   those that make a value with an identity going under [Heap]; blocks
-   and arrays are of values only; the comparisons are of integers only;
-   strings only, no bytes or bigstrings; [Num_conv] and
-   [Reinterpret_64_bit_word] between integers only; no [middle_end_only]
-   on [Opaque_identity]; a number has no range in its type; and some
-   constructors are prefixed ([Int_], [Phys_], [Array_], [Load_],
-   [Set_]) or renamed ([Unary_int_arith], [Make_immutable_array]).
-
-   Next: what each primitive computes is semantics/FlambdaPrimitiveSpec.v,
-   and what those of the heap do, semantics/FlambdaHeapSpec.v; the terms that
-   apply a primitive are FlambdaModel.v. *)
+   terms must refuse a primitive that is not here, and one whose fields
+   have a value that is not here; it must never approximate one. The
+   comment on each type names the declaration of the compiler that it is
+   after. What each primitive computes is semantics/FlambdaPrimitiveSpec.v,
+   and what those of the heap do, semantics/FlambdaHeapSpec.v. The
+   differences from the compiler, in full: DIFFERENCES.md of this folder.
+   Where its parts come from: PROVENANCE.md of this folder. The README.md
+   of middle_end/flambda2/rocq/ explains the terms machine and step. *)
 
 From Stdlib Require Import ZArith.
-From OxCamlFlambda2 Require Import FlambdaKindModel.
+From OxCamlFlambda2 Require Import FlambdaKind.
 
 (* [Flambda_primitive.signed_or_unsigned]. *)
 Inductive signedness : Type :=

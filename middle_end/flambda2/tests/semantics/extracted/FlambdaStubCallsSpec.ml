@@ -1,7 +1,10 @@
 open Datatypes
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaApplyExpr
+open FlambdaCode
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
 open FlambdaNormaliseSpec
+open FlambdaTermLanguage
 open ListDef
 open PeanoNat
 

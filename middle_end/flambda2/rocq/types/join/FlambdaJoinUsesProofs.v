@@ -31,8 +31,8 @@
 
 From Stdlib Require Import ZArith List Bool Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaMapProofs FlambdaSemanticsSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaContainerTypesProofs FlambdaSemanticsSpec
   FlambdaPrimitiveLawsProofs.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeGrammarProofs FlambdaTypeWellFormedSpec FlambdaEnvAliases
@@ -131,7 +131,7 @@ Proof.
   set (alias := alias_type_of kind canonical).
   assert (Hinvariant1 := proj1 Hfits1).
   assert (Hkept :
-    ∀ s : FlambdaModel.simple,
+    ∀ s : FlambdaIdentifiers.simple,
       simple_of_kind tenv s kind -> simple_of_kind tenv1 s kind).
   { intros s.
     exact (proj1 (proj2 (proj2 (proj2 (proj2 Hextends1)))) s kind). }

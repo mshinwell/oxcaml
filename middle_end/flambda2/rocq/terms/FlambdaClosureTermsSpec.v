@@ -15,30 +15,25 @@
 (**************************************************************************)
 
 (* Builders of terms for a set of closures of several functions. They are
-   not forms of the syntax: each makes a term of FlambdaModel.v.
-
-   - [let_projections] binds each of a list of variables, by a [Let], to
-     the projection of its function slot from one closure.
-   - [let_closures] writes the compiler's [Let] of a set of closures
-     ([Bound_pattern.Set_of_closures]) as [Let]s of one variable each: the
-     first closure is made and the others are projected from it. The
-     binding itself is [Let_set_of_closures], a form of [expr].
-   - [bind_closures] gives the bindings of a [Let_static] that bind the
+   not syntax: each makes a term of the syntax of FlambdaTermLanguage.v.
+   In this order:
+   - [let_projections]: each variable bound, by a [Let], to the
+     projection of its function slot from one closure;
+   - [let_closures]: the compiler's [Let] of a set of closures
+     ([Bound_pattern.Set_of_closures]) as [Let]s of one variable each:
+     the first closure is made and the others are projected from it.
+     [Let_set_of_closures] is the binding itself, one form of [expr];
+   - [bind_closures]: the bindings of a [Let_static] that bind the
      closures of a static set to their symbols, one [Bind_symbol] each.
-
-   The section "FlambdaModel.v" of README.md in this folder says how the
-   two forms of the binding of a set of closures relate. *)
-
-(* The header above is retained from FlambdaModel.v, from which the three
-   definitions of this file were moved with their comments unchanged: it
-   is the header of middle_end/flambda2/terms/flambda.mli. The
-   attribution account of FlambdaModel.v, which that file keeps, counts
-   these definitions among those "written for the model": none of them is
-   a transcription of a file of the compiler. *)
+   The term language has both forms of the binding of a set of closures;
+   whether to keep both is the review comment above [static_const] in
+   FlambdaTermLanguage.v. DIFFERENCES.md of this folder says how the two
+   forms relate. Why this file carries the header above: PROVENANCE.md
+   of this folder. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic.
-From OxCamlFlambda2 Require Import FlambdaModel.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage.
 Import ListNotations.
 #[local] Set Warnings "-register-all".
 

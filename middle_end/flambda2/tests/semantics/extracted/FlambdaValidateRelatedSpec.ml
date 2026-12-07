@@ -2,15 +2,16 @@ open Datatypes
 open FlambdaBindersSpec
 open FlambdaCompareOrderSpec
 open FlambdaFloatCodeSpec
+open FlambdaIdentifiers
 open FlambdaImportsSpec
 open FlambdaKnownSlotsSpec
 open FlambdaLiftObservedSpec
 open FlambdaLiftSpec
 open FlambdaLoopifySpec
-open FlambdaModel
 open FlambdaNeverReturnsSpec
 open FlambdaStaticsOrderSpec
 open FlambdaStubCallsSpec
+open FlambdaTermLanguage
 open FlambdaUnusedStaticsSpec
 open FlambdaValidateImportsSpec
 open FlambdaValidateSpec

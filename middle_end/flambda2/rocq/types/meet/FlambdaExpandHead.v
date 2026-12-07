@@ -38,7 +38,7 @@
      [head] here, [descr] being the name of the field.
    - [t]: in full, a kind and [Unknown], [Bottom] or a head.
    - [to_type], [of_non_alias_type]: in full, but that a [Simple] has no
-     coercion (FlambdaModel.v), so [of_non_alias_type] has no
+     coercion (FlambdaTermLanguage.v), so [of_non_alias_type] has no
      [?coercion] and [Type_grammar.apply_coercion_head_of_kind_value]
      is not there. [None] is the fatal error of the compiler for a type
      that is an alias.
@@ -62,7 +62,7 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaBindingTime
   FlambdaEnvAliases FlambdaTypingEnv FlambdaMeetGrammar.
 Import ListNotations.

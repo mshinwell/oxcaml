@@ -90,15 +90,15 @@
      order but for those that answer the same: every case that only
      tries the canonical [Simple] is the last.
    - [unboxed_number_kind] is [Flambda_kind.Boxable_number.unboxed_kind]
-     as a kind of naked numbers, where FlambdaKindModel.v has it as a
+     as a kind of naked numbers, where FlambdaKind.v has it as a
      kind.
    - The arguments are in the compiler's order; a labelled argument is
      an ordinary one. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeAccessSpec FlambdaBindingTime FlambdaEnvAliases
   FlambdaTypingEnv FlambdaExpandHead FlambdaProvers.

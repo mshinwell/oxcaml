@@ -1,10 +1,11 @@
 open Datatypes
 open FlambdaCopyLetsSpec
+open FlambdaIdentifiers
 open FlambdaLiftSpec
 open FlambdaLoopifySpec
-open FlambdaModel
 open FlambdaNeverReturnsSpec
 open FlambdaStubCallsSpec
+open FlambdaTermLanguage
 open FlambdaUnusedStaticsSpec
 open FlambdaValidateImportsSpec
 open FlambdaValidateKnowingSpec

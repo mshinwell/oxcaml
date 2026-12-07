@@ -53,7 +53,7 @@
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaMapSpec FlambdaNominalSpec
+From OxCamlFlambda2 Require Import FlambdaContainerTypesSpec FlambdaNominalSpec
   FlambdaNameAbstractionSpec.
 Import ListNotations.
 Import Nominal.

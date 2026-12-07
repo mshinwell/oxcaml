@@ -1,9 +1,12 @@
 open Datatypes
-open FlambdaKindModel
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaApplyContExpr
+open FlambdaApplyExpr
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
+open FlambdaKind
 open FlambdaNormaliseSpec
-open FlambdaPrimitiveModel
+open FlambdaPrimitive
+open FlambdaTermLanguage
 open FlambdaUnboxParamsSpec
 open FlambdaUnboxVariantsSpec
 open FlambdaUntagParamsSpec

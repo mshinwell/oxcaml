@@ -37,8 +37,8 @@
    terms that are the same up to bound names agree on both. *)
 
 From Stdlib Require Import PArith List Bool Setoid.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaBindersSpec FlambdaNominalSpec FlambdaAlphaSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
+  FlambdaContainerTypesProofs FlambdaBindersSpec FlambdaNominalSpec FlambdaAlphaSpec
   FlambdaAlphaProofs FlambdaCompareSpec FlambdaCompareAlphaSpec
   FlambdaCompareAlphaProofs FlambdaCompareOrderSpec
   FlambdaCompareOrderProofs FlambdaCompareOrderLawsSpec
@@ -124,13 +124,13 @@ Qed.
    are in the list. *)
 Lemma all_among_same_allowed (names allowed allowed' : list positive) :
   same_names allowed allowed' ->
-  FlambdaMapSpec.all_among names allowed
-  = FlambdaMapSpec.all_among names allowed'.
+  FlambdaContainerTypesSpec.all_among names allowed
+  = FlambdaContainerTypesSpec.all_among names allowed'.
 Proof.
   intros Hsame.
   apply eq_true_iff_eq.
-  rewrite (FlambdaMapProofs.all_among names allowed),
-    (FlambdaMapProofs.all_among names allowed').
+  rewrite (FlambdaContainerTypesProofs.all_among names allowed),
+    (FlambdaContainerTypesProofs.all_among names allowed').
   split; intros Hamong name Hname; specialize (Hamong name Hname);
     [rewrite <- (Hsame name) | rewrite (Hsame name)]; exact Hamong.
 Qed.
@@ -139,13 +139,13 @@ Qed.
    they are. *)
 Lemma all_among_same_names (names names' allowed : list positive) :
   same_names names names' ->
-  FlambdaMapSpec.all_among names allowed
-  = FlambdaMapSpec.all_among names' allowed.
+  FlambdaContainerTypesSpec.all_among names allowed
+  = FlambdaContainerTypesSpec.all_among names' allowed.
 Proof.
   intros Hsame.
   apply eq_true_iff_eq.
-  rewrite (FlambdaMapProofs.all_among names allowed),
-    (FlambdaMapProofs.all_among names' allowed).
+  rewrite (FlambdaContainerTypesProofs.all_among names allowed),
+    (FlambdaContainerTypesProofs.all_among names' allowed).
   split; intros Hamong name Hname; apply Hamong;
     [rewrite (Hsame name) | rewrite <- (Hsame name)]; exact Hname.
 Qed.

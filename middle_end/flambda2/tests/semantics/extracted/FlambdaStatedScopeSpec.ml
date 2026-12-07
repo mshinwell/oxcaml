@@ -1,14 +1,17 @@
 open BinInt
 open BinNums
 open Datatypes
-open FlambdaKindModel
-open FlambdaMapSpec
-open FlambdaModel
-open FlambdaPrimitiveModel
+open FlambdaCode
+open FlambdaCodeMetadata
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
+open FlambdaKind
+open FlambdaPrimitive
 open FlambdaPrimitiveSpec
 open FlambdaSubkindBinderSpec
 open FlambdaSubkindOrderSpec
 open FlambdaSubkindSpec
+open FlambdaTermLanguage
 open FlambdaValueSpec
 open List
 

@@ -79,14 +79,15 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
+From OxCamlFlambda2 Require Import FlambdaBindersSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode FlambdaContainerTypesSpec
   FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaContextSpec
   FlambdaContextProofs FlambdaNormaliseSpec FlambdaNormaliseProofs
   FlambdaRoundsProofs FlambdaUnusedParamsSpec FlambdaUnusedParamsProofs
   FlambdaParamAliasesSpec FlambdaParamAliasesProofs FlambdaLoopLetsSpec
   FlambdaLoopLetsProofs FlambdaCodeLetsSpec FlambdaCodeLetsProofs
   FlambdaForwardSpec FlambdaForwardKindedSpec FlambdaForwardProofs.
-From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaValueSpec
+From OxCamlFlambda2 Require Import FlambdaKind FlambdaValueSpec
   FlambdaSubkindSpec FlambdaStatedScopeSpec FlambdaStatedScopeProofs
   FlambdaStatedSymbolsSpec FlambdaStatedSymbolsProofs FlambdaWellFormedSpec
   FlambdaWellFormedProofs FlambdaStatedContextProofs.

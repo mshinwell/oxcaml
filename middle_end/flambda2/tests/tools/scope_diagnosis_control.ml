@@ -41,7 +41,11 @@
    That Simplify makes such a term of a unit that has a prefix is not ruled out;
    no test has one. *)
 
-module Model = Flambda2_rocq_semantics.FlambdaModel
+module Model = struct
+  include Flambda2_rocq_semantics.FlambdaIdentifiers
+  include Flambda2_rocq_semantics.FlambdaApplyContExpr
+  include Flambda2_rocq_semantics.FlambdaTermLanguage
+end
 
 let compilation_unit =
   Compilation_unit.create Compilation_unit.Prefix.empty

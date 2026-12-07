@@ -3,11 +3,12 @@ open BinNums
 open BinPos
 open Datatypes
 open FlambdaBlockLoadSpec
-open FlambdaKindModel
-open FlambdaMapSpec
-open FlambdaModel
-open FlambdaPrimitiveModel
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
+open FlambdaKind
+open FlambdaPrimitive
 open FlambdaPrimitiveSpec
+open FlambdaTermLanguage
 open List
 open ListDef
 

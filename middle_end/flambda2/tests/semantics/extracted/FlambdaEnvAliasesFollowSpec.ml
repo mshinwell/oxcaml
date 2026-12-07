@@ -1,12 +1,15 @@
 open BinPos
 open Datatypes
+open FlambdaApplyContExpr
+open FlambdaApplyExpr
 open FlambdaBindingTime
+open FlambdaContainerTypesSpec
 open FlambdaEnvAliases
 open FlambdaEnvAliasesRenamingSpec
 open FlambdaEnvAliasesSpec
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaIdentifiers
 open FlambdaNormaliseSpec
+open FlambdaTermLanguage
 open FlambdaTypeGrammar
 open FlambdaValueSpec
 open List

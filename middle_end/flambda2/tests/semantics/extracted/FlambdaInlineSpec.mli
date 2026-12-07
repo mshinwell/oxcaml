@@ -1,7 +1,10 @@
+open FlambdaApplyExpr
+open FlambdaCode
 open FlambdaFiniteSupportExprSpec
-open FlambdaKindModel
-open FlambdaModel
+open FlambdaIdentifiers
+open FlambdaKind
 open FlambdaRenamingSpec
+open FlambdaTermLanguage
 open List
 
 val let_params :

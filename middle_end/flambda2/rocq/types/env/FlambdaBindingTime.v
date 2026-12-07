@@ -39,7 +39,7 @@
 
    This file is to be reviewed, line by line against
    middle_end/flambda2/types/env/binding_time.ml and
-   middle_end/flambda2/nominal/name_mode.ml, as FlambdaModel.v is against
+   middle_end/flambda2/nominal/name_mode.ml, as FlambdaTermLanguage.v is against
    flambda.mli. It holds definitions only, and it extracts. The typing
    environment gives each name a binding time and a name mode, and the
    aliases of the environment order names by them (FlambdaEnvAliases.v).

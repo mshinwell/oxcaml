@@ -67,7 +67,7 @@
       that breaks (b).
    9. A map binds a key once. The compiler's maps do so by their type; the
       model's maps are lists in which the first binding of a key wins
-      (FlambdaMapSpec.v).
+      (FlambdaContainerTypesSpec.v).
    10. Every type inside a well-formed type is well formed.
 
    Where the compiler does not establish a condition, the model is
@@ -81,7 +81,7 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
   FlambdaValueSpec FlambdaSemanticsSpec.
 From OxCamlFlambda2 Require FlambdaClosuresSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar

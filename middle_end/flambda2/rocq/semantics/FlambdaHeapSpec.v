@@ -50,8 +50,8 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaValueSpec FlambdaPrimitiveModel FlambdaPrimitiveSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
+  FlambdaValueSpec FlambdaPrimitive FlambdaPrimitiveSpec.
 Import ListNotations.
 
 Local Open Scope Z_scope.
@@ -61,7 +61,7 @@ Local Open Scope Z_scope.
 (* ======================================================================== *)
 
 (* What a location is bound to: a block of values that has an identity,
-   mutable or not ([cell_mutability], FlambdaPrimitiveModel.v), or a
+   mutable or not ([cell_mutability], FlambdaPrimitive.v), or a
    mutable array of values, with the kind it was made at. Blocks and
    arrays made [Immutable] have no identity and are not cells, and the
    compiler has no array that is [Immutable_unique], so an array cell is
@@ -70,7 +70,8 @@ Inductive cell : Type :=
   | Cell_block (mut : cell_mutability) (tag : Z) (fields : list value)
   | Cell_array (kind : array_kind) (elements : list value).
 
-(* The heap: a finite map of FlambdaMapSpec.v from locations to cells. A
+(* The heap: a finite map of FlambdaContainerTypesSpec.v from locations to
+   cells. A
    write adds a new binding in front. *)
 Definition heap : Type := list (location * cell).
 
@@ -278,7 +279,7 @@ Definition load_allowed (load_mut : mutability) (mut : cell_mutability)
   | (Immutable | Immutable_unique), Cell_mutable => false
   end.
 
-(* A unary primitive of FlambdaPrimitiveModel.v applied to a location [l]
+(* A unary primitive of FlambdaPrimitive.v applied to a location [l]
    bound to the cell [c]. Of a block, a [Block_load] reads the field as it
    is now, where [load_allowed] permits; [Get_tag] is the tag of the cell;
    [Is_int] and [Is_null] answer false. Of an array, [Array_length] is
@@ -344,7 +345,7 @@ Definition exec_unary_on_cell (p : unary_primitive) (l : location) (c : cell)
     end
   end.
 
-(* A binary primitive of FlambdaPrimitiveModel.v whose first argument is a
+(* A binary primitive of FlambdaPrimitive.v whose first argument is a
    location [l] bound to the cell [c]. Only [Array_load] of an array has a
    value: the element at the index as it is now
    (FlambdaPrimitiveSpec.array_loaded), where the load is marked [Mutable],

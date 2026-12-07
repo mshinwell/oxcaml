@@ -1,7 +1,7 @@
 open BinPos
 open Datatypes
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
 open FlambdaTypeGrammar
 
 module Code_age_relation = struct

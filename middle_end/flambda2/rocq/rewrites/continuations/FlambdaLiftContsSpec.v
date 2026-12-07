@@ -60,14 +60,24 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaModel
-  FlambdaMapSpec FlambdaSemanticsSpec FlambdaNominalSpec
+From OxCamlFlambda2 Require Import FlambdaKind FlambdaTermLanguage
+  FlambdaContainerTypesSpec FlambdaSemanticsSpec FlambdaNominalSpec
   FlambdaNormaliseSpec FlambdaUnusedContsSpec FlambdaGiveScrutineeSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
 (* The applications of a continuation given more arguments                  *)
 (* ======================================================================== *)
+
+(* What is stated of parameters once [n] more, of which nothing is
+   stated, are put in front of them. Where nothing is stated of any
+   it is still the empty list. *)
+Definition subkinds_behind (n : nat) (sks : list param_subkind)
+    : list param_subkind :=
+  match sks with
+  | [] => []
+  | _ :: _ => repeat any_value n ++ sks
+  end.
 
 (* The [Apply_cont] [ac], with the variables [ps] put in front of its
    arguments if it applies [j]. *)

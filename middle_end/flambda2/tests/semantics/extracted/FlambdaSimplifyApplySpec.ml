@@ -1,8 +1,10 @@
 open Datatypes
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaApplyExpr
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
 open FlambdaProvers
 open FlambdaSimplifyPrimitivesSpec
+open FlambdaTermLanguage
 open FlambdaTypeGrammar
 open FlambdaTypingEnv
 open FlambdaValueSpec

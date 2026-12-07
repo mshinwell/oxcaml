@@ -1,7 +1,7 @@
 open Datatypes
 open FlambdaBindersSpec
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaContainerTypesSpec
+open FlambdaTermLanguage
 
 val scope_kept : expr -> expr -> bool
 

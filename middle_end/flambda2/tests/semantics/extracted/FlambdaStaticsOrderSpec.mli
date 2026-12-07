@@ -1,5 +1,5 @@
 open BinPos
-open FlambdaModel
+open FlambdaTermLanguage
 open List
 
 val binds_same_name : static_binding -> static_binding -> bool

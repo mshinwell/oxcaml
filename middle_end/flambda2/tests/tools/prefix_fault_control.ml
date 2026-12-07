@@ -45,7 +45,10 @@
    the last step allowed. It is shown last, on a unit of that many groups that
    bind nothing. *)
 
-module Model = Flambda2_rocq_semantics.FlambdaModel
+module Model = struct
+  include Flambda2_rocq_semantics.FlambdaCodeMetadata
+  include Flambda2_rocq_semantics.FlambdaTermLanguage
+end
 
 let code_id = Flsemantics.positive_of_int 1
 

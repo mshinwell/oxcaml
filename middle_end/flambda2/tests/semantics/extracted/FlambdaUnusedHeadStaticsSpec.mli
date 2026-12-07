@@ -1,7 +1,8 @@
 open Datatypes
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
 open FlambdaLiftSpec
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaTermLanguage
 open FlambdaUnusedStaticsSpec
 open FlambdaValueSpec
 open FlambdaWellFormedSpec

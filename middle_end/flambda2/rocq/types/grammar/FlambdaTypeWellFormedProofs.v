@@ -31,8 +31,8 @@
 
 From Stdlib Require Import ZArith List Bool Lia Setoid.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaValueSpec FlambdaSemanticsSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
+  FlambdaContainerTypesProofs FlambdaValueSpec FlambdaSemanticsSpec
   FlambdaPrimitiveLawsProofs.
 From OxCamlFlambda2 Require FlambdaClosuresSpec FlambdaClosuresProofs.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
@@ -71,7 +71,7 @@ Proof.
 Qed.
 
 Lemma all_among_refl (names : list positive) :
-  FlambdaMapSpec.all_among names names = true.
+  FlambdaContainerTypesSpec.all_among names names = true.
 Proof. apply all_among. auto. Qed.
 
 (* ======================================================================== *)
@@ -518,7 +518,7 @@ Qed.
    the slots of the map are. *)
 Lemma bound_among {A : Type} (name : positive) (a : A)
     (bindings : finite_map A) (allowed : list positive) :
-  FlambdaMapSpec.all_among (domain bindings) allowed = true ->
+  FlambdaContainerTypesSpec.all_among (domain bindings) allowed = true ->
   lookup name bindings = Some a ->
   among name allowed = true.
 Proof.

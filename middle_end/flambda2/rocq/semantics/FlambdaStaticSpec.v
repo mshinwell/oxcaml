@@ -47,7 +47,8 @@
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaSemanticsSpec.
+From OxCamlFlambda2 Require Import FlambdaBindersSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode FlambdaSemanticsSpec.
 Import ListNotations.
 
 Definition let_static_split_statement : Prop :=

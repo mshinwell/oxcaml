@@ -30,8 +30,8 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaValueSpec FlambdaPrimitiveModel FlambdaPrimitiveSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
+  FlambdaValueSpec FlambdaPrimitive FlambdaPrimitiveSpec
   FlambdaPrimitiveLawsProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaContextSpec FlambdaContextProofs FlambdaNominalSpec
   FlambdaNominalProofs FlambdaNormaliseSpec FlambdaNormaliseProofs
@@ -71,7 +71,7 @@ Proof.
   destruct p as [k lk m | w | op | k o | k o | k b]; try exact Hd.
   destruct args as [ | a [ | b [ | c args]]]; try exact Hd.
   cbn [fold_same_comparison].
-  destruct (FlambdaModel.simple_eq_dec a b) as [<- | Hne].
+  destruct (FlambdaIdentifiers.simple_eq_dec a b) as [<- | Hne].
   - cbn [eval_named eval_simples] in Hd. cbn [eval_named eval_simple].
     destruct (eval_simple vars a) as [va | ]; [ | discriminate Hd ].
     assert (Hprim
@@ -175,7 +175,7 @@ Proof.
   destruct p as [k lk m | w | op | k o | k o | k b]; try exact Hd.
   destruct args as [ | a [ | b [ | c args]]]; try exact Hd.
   cbn [fold_same_comparison].
-  destruct (FlambdaModel.simple_eq_dec a b) as [<- | Hne].
+  destruct (FlambdaIdentifiers.simple_eq_dec a b) as [<- | Hne].
   - apply exec_named_prim_some in Hd as (vs & Hvs & Hprim & ->).
     cbn [eval_simples] in Hvs.
     destruct (eval_simple vars a) as [va | ]; [ | discriminate Hvs ].

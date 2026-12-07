@@ -1,8 +1,10 @@
 open BinInt
 open BinNums
+open FlambdaApplyContExpr
 open FlambdaHeapSpec
-open FlambdaModel
+open FlambdaIdentifiers
 open FlambdaSemanticsStateSpec
+open FlambdaTermLanguage
 open FlambdaValueSpec
 
 (** val find_arm : coq_Z -> (coq_Z * apply_cont) list -> apply_cont option **)

@@ -49,7 +49,8 @@
    including the checks on the fields of a block and on the names of an
    environment extension. The allocation mode means nothing, as in
    [type_satisfied]. No symbol has the type: the model has no mutable
-   static block ([static_const], FlambdaModel.v), though the compiler gives
+   static block ([static_const], FlambdaTermLanguage.v), though the compiler
+   gives
    the type to the symbol of one.
 
    With the valuation fixed, a value keeps its type when the heap evolves
@@ -60,8 +61,8 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaPrimitiveModel FlambdaHeapSpec FlambdaSemanticsSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
+  FlambdaPrimitive FlambdaHeapSpec FlambdaSemanticsSpec
   FlambdaWellFormedSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec.

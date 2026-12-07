@@ -75,13 +75,13 @@
    [rename_expanded]).
 
    The first section is about maps: what the operations of
-   FlambdaMapSpec.v make of a map whose values have been through a
+   FlambdaContainerTypesSpec.v make of a map whose values have been through a
    function. *)
 
 From Stdlib Require Import ZArith List Bool PeanoNat.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaMapProofs FlambdaNominalSpec FlambdaAlphaSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaContainerTypesProofs FlambdaNominalSpec FlambdaAlphaSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningBoolSpec FlambdaBindingTime FlambdaEnvAliases
   FlambdaEnvAliasesRenamingProofs FlambdaTypingEnv FlambdaEnvRenameSpec

@@ -1,12 +1,12 @@
 open Datatypes
 open FlambdaBindingTime
 open FlambdaCodeAgeRelation
+open FlambdaContainerTypesSpec
 open FlambdaEnvAliases
 open FlambdaExpandHead
-open FlambdaKindModel
-open FlambdaMapSpec
+open FlambdaIdentifiers
+open FlambdaKind
 open FlambdaMeetGrammar
-open FlambdaModel
 open FlambdaTypeGrammar
 open FlambdaTypingEnv
 

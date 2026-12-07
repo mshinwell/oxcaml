@@ -27,7 +27,7 @@
 
 (* The comparison of two terms in which the code of the second may
    state another older version than the code of the first
-   (FlambdaModel.cm_newer_version_of), and that it is sound for a
+   (FlambdaCodeMetadata.cm_newer_version_of), and that it is sound for a
    refinement. There is no statement here, and nothing here needs
    review.
 
@@ -52,8 +52,9 @@
 
 From Stdlib Require Import ZArith List Bool Arith.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
+From OxCamlFlambda2 Require Import FlambdaBindersSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode FlambdaContainerTypesSpec
+  FlambdaContainerTypesProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaSubkindSpec FlambdaSubkindProofs FlambdaSubkindOrderSpec
   FlambdaSubkindOrderProofs FlambdaNominalSpec FlambdaCompareSpec
   FlambdaCompareProofs FlambdaCompareOrderSpec.

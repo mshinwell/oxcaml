@@ -1,6 +1,6 @@
 open FlambdaAliasesSpec
-open FlambdaModel
 open FlambdaNormaliseSpec
+open FlambdaTermLanguage
 open FlambdaTypesSpec
 open ListDef
 

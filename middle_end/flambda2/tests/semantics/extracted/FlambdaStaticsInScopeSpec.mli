@@ -1,8 +1,11 @@
 open BinNums
 open BinPos
 open Datatypes
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaApplyContExpr
+open FlambdaApplyExpr
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
+open FlambdaTermLanguage
 open FlambdaWellFormedSpec
 open List
 open ListDef

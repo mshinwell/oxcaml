@@ -31,7 +31,8 @@
    This file is to be reviewed: the statements, against the meaning given
    to the closures of a set in FlambdaSemanticsSpec.v ([closure_of],
    [closure_in_set], [project_function_slot]), against the two derived
-   forms of FlambdaModel.v ([let_closures], [bind_closures]) and what they
+   forms of FlambdaTermLanguage.v ([let_closures], [bind_closures]) and what
+   they
    stand for in the compiler (the [Let] with the bound pattern
    [Bound_pattern.Set_of_closures], and the static binding with the
    pattern [Bound_static.Pattern.Set_of_closures]), and against what
@@ -70,7 +71,7 @@
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode FlambdaContainerTypesSpec
   FlambdaSemanticsSpec FlambdaBindersSpec FlambdaWellFormedSpec.
 From OxCamlFlambda2 Require Import FlambdaClosureTermsSpec
   FlambdaPrimitiveLawsSpec FlambdaSemanticsLawsSpec.

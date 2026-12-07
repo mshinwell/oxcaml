@@ -53,8 +53,8 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaModel
-  FlambdaMapSpec FlambdaSemanticsSpec.
+From OxCamlFlambda2 Require Import FlambdaKind FlambdaTermLanguage
+  FlambdaContainerTypesSpec FlambdaSemanticsSpec.
 From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 Import ListNotations.
 

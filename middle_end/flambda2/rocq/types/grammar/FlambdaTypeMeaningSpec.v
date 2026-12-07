@@ -57,7 +57,7 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
   FlambdaSemanticsSpec FlambdaWellFormedSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar.
 Import ListNotations.
@@ -185,7 +185,8 @@ Definition primitive_related_statement : Prop :=
 
 (* The meaning is defined by recursion on the type, and Rocq accepts a
    recursive call on what a map binds only through the list that the map
-   is. So the meaning uses [every] of FlambdaMapSpec.v, which tests each
+   is. So the meaning uses [every] of FlambdaContainerTypesSpec.v, which tests
+   each
    element of a list, and [Keyed.for_all_bindings] and [Keyed.at_binding],
    which use it to test the bindings that a lookup finds
    ([every_in_statement], [keyed_for_all_bindings_lookup_statement],

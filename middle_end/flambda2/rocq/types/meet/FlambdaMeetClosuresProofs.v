@@ -30,8 +30,8 @@
 
 From Stdlib Require Import ZArith List Bool Lia Permutation Setoid.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
+  FlambdaContainerTypesProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaClosuresSpec FlambdaClosuresProofs.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeGrammarProofs FlambdaTypeMeaningSpec FlambdaTypeMeaningProofs
@@ -107,7 +107,7 @@ Lemma contents_subset_within (a b : set_of_closures_contents) :
   set_of_closures_contents_subset a b = true <-> contents_within a b.
 Proof.
   unfold set_of_closures_contents_subset, contents_within.
-  rewrite andb_true_iff, !(FlambdaMapProofs.all_among _ _). reflexivity.
+  rewrite andb_true_iff, !(FlambdaContainerTypesProofs.all_among _ _). reflexivity.
 Qed.
 
 Lemma contents_equal_within (a b : set_of_closures_contents) :
@@ -189,9 +189,9 @@ Proof.
       among name (domain bindings) = is_bound name bindings)
     by exact among_domain.
   unfold entry_slots_fit, closures_entry_slots_fit.
-  rewrite !andb_true_iff, !(FlambdaMapProofs.all_among _ _).
+  rewrite !andb_true_iff, !(FlambdaContainerTypesProofs.all_among _ _).
   destruct (index_domain i) as [ contents | contents ].
-  - rewrite (FlambdaMapProofs.all_among _ _). setoid_rewrite Hdomain. tauto.
+  - rewrite (FlambdaContainerTypesProofs.all_among _ _). setoid_rewrite Hdomain. tauto.
   - setoid_rewrite Hdomain. tauto.
 Qed.
 
@@ -222,7 +222,7 @@ Proof.
       * rewrite Hv. exact Hx.
     + intros [[Hc1 Hv1] [Hc2 Hv2]].
       split; intros x; apply eq_true_iff_eq; split; auto.
-  - rewrite !(FlambdaMapProofs.all_among _ _). reflexivity.
+  - rewrite !(FlambdaContainerTypesProofs.all_among _ _). reflexivity.
 Qed.
 
 Lemma index_satisfied_contents (functions : list (function_slot * code_id))

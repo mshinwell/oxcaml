@@ -14,10 +14,11 @@ file opens with a short head (what it defines, in what order, after which
 file of the compiler); the longer accounts are in the README of its
 folder.
 
-1. `terms/FlambdaKindModel.v`: kinds and subkinds.
-2. `terms/FlambdaPrimitiveModel.v`: the primitives, as syntax.
-3. `terms/FlambdaModel.v`: names, constants, arities, terms and code.
-4. `terms/FlambdaMapSpec.v`: finite maps, which the environments are.
+1. `terms/FlambdaKind.v`: kinds and subkinds.
+2. `terms/FlambdaPrimitive.v`: the primitives, as syntax.
+3. `terms/FlambdaTermLanguage.v`: names, constants, arities, terms and code.
+4. `algorithms/FlambdaContainerTypesSpec.v`: finite maps, which the environments
+  are.
 5. `semantics/FlambdaValueSpec.v`: values, what symbols are bound to, the
    static environment.
 6. `semantics/FlambdaPrimitiveSpec.v`: what each primitive computes

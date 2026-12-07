@@ -32,9 +32,9 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaBindersSpec FlambdaNormaliseSpec
-  FlambdaPrimitiveModel FlambdaPrimitiveSpec FlambdaBlockLoadSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
+  FlambdaContainerTypesProofs FlambdaBindersSpec FlambdaNormaliseSpec
+  FlambdaPrimitive FlambdaPrimitiveSpec FlambdaBlockLoadSpec
   FlambdaValidatorEquivarianceSpec FlambdaScopedProofs
   FlambdaArrayLoadSpec FlambdaArrayLoadScopeSpec.
 Import ListNotations.

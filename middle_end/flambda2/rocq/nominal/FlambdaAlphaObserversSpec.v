@@ -40,7 +40,7 @@
    The proofs are in FlambdaAlphaObserversProofs.v. *)
 
 From Stdlib Require Import List.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaValueSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaValueSpec
   FlambdaSemanticsSpec FlambdaBindersSpec FlambdaExitWorldSpec
   FlambdaRunUnderSpec FlambdaObserversSpec FlambdaAlphaSpec.
 Import ListNotations.

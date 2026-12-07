@@ -50,8 +50,9 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaValueSpec FlambdaPrimitiveModel
+From OxCamlFlambda2 Require Import FlambdaBindersSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode FlambdaContainerTypesSpec
+  FlambdaContainerTypesProofs FlambdaValueSpec FlambdaPrimitive
   FlambdaPrimitiveSpec FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaHeapSpec FlambdaHeapLawsProofs FlambdaNominalSpec
   FlambdaNameAbstractionSpec FlambdaLocationsSpec FlambdaLocationsProofs

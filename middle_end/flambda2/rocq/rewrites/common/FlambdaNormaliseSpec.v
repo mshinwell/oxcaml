@@ -54,7 +54,8 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
+From OxCamlFlambda2 Require Import FlambdaBindersSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode FlambdaContainerTypesSpec
   FlambdaSemanticsSpec FlambdaNominalSpec FlambdaInlineSpec FlambdaCompareSpec
   FlambdaTupledSpec FlambdaStatedScopeSpec FlambdaStatedSymbolsSpec
   FlambdaWellKindedSpec.
@@ -1119,7 +1120,7 @@ Definition collapse_switches_refines_statement : Prop :=
    binds, outside the bodies of code; the rewrites above that need to know
    nothing of where they are applied do not go there. A body is left as it is
    where the rewrite would change whether it binds something static
-   (FlambdaSemanticsStateSpec.binds_statics). *)
+   (FlambdaBindersSpec.binds_statics). *)
 Definition rewrite_code_body (f : expr -> expr) (body : expr) : expr :=
   let body' := f body in
   if Bool.eqb (binds_statics body) (binds_statics body') then body'

@@ -28,7 +28,7 @@
 (* Making the code of a term state no older version.
 
    Code may state the code of which it is a newer version
-   ([cm_newer_version_of], FlambdaModel.v). [forget_versions] makes every
+   ([cm_newer_version_of], FlambdaCodeMetadata.v). [forget_versions] makes every
    piece of code of a term, at any depth, state none, and leaves the rest of
    the term as it is. The machine [step] does not read that field, and the
    statement says that a term and the term that [forget_versions] gives are
@@ -45,7 +45,7 @@
    The proof is in FlambdaForgetVersionsProofs.v. *)
 
 From Stdlib Require Import List.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaSemanticsSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaSemanticsSpec.
 Import ListNotations.
 
 (* The same metadata, stating no older version. *)

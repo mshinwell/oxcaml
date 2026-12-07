@@ -90,8 +90,8 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaNominalSpec FlambdaNominalProofs
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
+  FlambdaContainerTypesProofs FlambdaNominalSpec FlambdaNominalProofs
   FlambdaAlphaProofs FlambdaEquivarianceSpec FlambdaEquivarianceProofs
   FlambdaTermInductionProofs.
 From Ltac2 Require Ltac2.

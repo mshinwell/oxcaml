@@ -10,7 +10,7 @@ calls. Its head says which machine it is and how it is tied to
 
 Regions and local allocation: a machine beside that of
 FlambdaSemanticsSpec.v, which runs a term that has the primitives of
-regions (FlambdaPrimitiveModel.region_primitive) and says where a
+regions (FlambdaPrimitive.region_primitive) and says where a
 value allocated in a region is used after it is gone.
 
 It checks a term; nothing is proved in this file of Simplify or of the

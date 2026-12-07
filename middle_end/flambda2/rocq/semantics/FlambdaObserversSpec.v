@@ -58,7 +58,7 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaBindersSpec
   FlambdaStaticsInScopeSpec FlambdaUnusedSlotsSpec FlambdaUnusedStaticsSpec
   FlambdaExitWorldSpec FlambdaRunUnderSpec.
@@ -152,7 +152,7 @@ Definition observers (slots : list value_slot) (conts : cont_env) : Prop :=
   Forall (fun kc => observer slots (snd kc)) conts.
 
 (* A handler that declares a code id deleted and makes a closure of it passes
-   [expr_statics_in_scope] and [FlambdaSemanticsStateSpec.binds_statics] is
+   [expr_statics_in_scope] and [FlambdaBindersSpec.binds_statics] is
    false of
    it, yet it is not free of the code id; [binds_no_static] refuses it. *)
 Definition deleted_code_no_observer_statement : Prop :=

@@ -1,5 +1,5 @@
 open BinPos
-open FlambdaModel
+open FlambdaIdentifiers
 
 type flambda_type =
   | Unknown

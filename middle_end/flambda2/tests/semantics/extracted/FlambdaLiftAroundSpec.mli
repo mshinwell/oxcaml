@@ -3,11 +3,11 @@ open BinPos
 open Bool
 open Datatypes
 open FlambdaBindersSpec
+open FlambdaContainerTypesSpec
 open FlambdaHeapFreeSpec
+open FlambdaIdentifiers
 open FlambdaLiftSpec
-open FlambdaMapSpec
-open FlambdaModel
-open FlambdaSemanticsStateSpec
+open FlambdaTermLanguage
 open FlambdaWellFormedSpec
 open List
 open ListDef

@@ -53,7 +53,7 @@
    ([DA.find_shareable_constant]). The model has no name modes,
    coercions or local allocations, and [lift_named] makes none of these
    checks. Simplify also lifts a unique block, which the model makes by
-   a primitive of the heap (FlambdaPrimitiveModel.heap_primitive) and
+   a primitive of the heap (FlambdaPrimitive.heap_primitive) and
    does not lift.
 
    [lift_expr] lifts each [Let] of the caller's guess ([lifting]) that
@@ -73,8 +73,8 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaPrimitiveModel FlambdaHeapSpec FlambdaSemanticsSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
+  FlambdaPrimitive FlambdaHeapSpec FlambdaSemanticsSpec
   FlambdaNominalSpec FlambdaWellFormedSpec FlambdaClosuresSpec
   FlambdaUnusedStaticsSpec FlambdaMyClosureSpec FlambdaImportsSpec
   FlambdaHeapFreeSpec.
@@ -171,7 +171,7 @@ Record lifting : Type := Lifting {
    expression. For a closure of a set, [target] must give a symbol to
    each function slot of the set, in order. The kind of an array is
    dropped: the static constant has none, and every array kind of the
-   model is one of values (FlambdaPrimitiveModel.array_kind). The static
+   model is one of values (FlambdaPrimitive.array_kind). The static
    array needs only the values of its elements; the primitive also checks
    their kind (FlambdaPrimitiveSpec.array_made). Physical equality of two
    immutable array values has no value (FlambdaPrimitiveSpec.eval_phys_equal,

@@ -227,7 +227,7 @@ The comment at the definition says what the compiler checks.
 The machine enforces the part of this that keeps a static binding from
 being executed more than once. Calling code whose body binds something
 static is undefined, as is a `Let_cont_recursive` one of whose handlers
-does (FlambdaSemanticsStateSpec.binds_statics); and binding a name that is
+does (FlambdaBindersSpec.binds_statics); and binding a name that is
 bound already is undefined
 (FlambdaSemanticsLetSpec.eval_static_bindings). It follows, for any term,
 that what a code id or a symbol is bound to never changes during a run
@@ -245,7 +245,7 @@ non-recursive continuation is out of scope in its own handler, which
 is enough for the handler to run once at most.
 
 A handler says whether it is an exception handler
-(FlambdaModel.handler_is_exn_handler), and toplevel goes by that.
+(FlambdaTermLanguage.handler_is_exn_handler), and toplevel goes by that.
 `raises_to` says whether an expression uses a continuation as one: a
 call names it as its exception continuation, or a trap action names
 it.
@@ -289,7 +289,7 @@ this machine does is not stated here, and nothing here proves it:
   `compute_block_end_trap_stack`. The machine here does not check
   the handler that a `Pop` names; `traps_well_formed` checks it
   against the top);
-- a raise (FlambdaModel.is_raise) removes the entry on top and goes
+- a raise (FlambdaApplyContExpr.is_raise) removes the entry on top and goes
   to it, whatever continuation the raise names;
 - a call of code with as many arguments as it has parameters
   (FlambdaSemanticsCallSpec.shape_of_call, and shape_of_no_callee_call
@@ -338,7 +338,7 @@ describes; none matters to a term that follows the discipline:
   undefined, and so is a return with a handler still installed above
   the one the body started with;
 - which `Apply_cont` is a raise is said by the term
-  (FlambdaModel.is_raise: it pops the continuation that it applies).
+  (FlambdaApplyContExpr.is_raise: it pops the continuation that it applies).
   to_cmm takes an `Apply_cont` for a raise when the continuation it
   applies is an exception handler, and stops if it has no `Pop`
   (discrepancy C5-2). The two agree on a unit whose exception

@@ -1,8 +1,9 @@
 open Datatypes
 open FlambdaDemoteSpec
+open FlambdaIdentifiers
 open FlambdaLiftSpec
 open FlambdaLoopifySpec
-open FlambdaModel
+open FlambdaTermLanguage
 open FlambdaUnusedStaticsSpec
 open FlambdaValidateKnowingSpec
 open FlambdaValidateReadingSpec

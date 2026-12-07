@@ -1,7 +1,11 @@
-open FlambdaKindModel
+open FlambdaArity
+open FlambdaCode
+open FlambdaCodeMetadata
+open FlambdaIdentifiers
+open FlambdaKind
 open FlambdaLoopLetsSpec
-open FlambdaModel
 open FlambdaNormaliseSpec
+open FlambdaTermLanguage
 open ListDef
 
 val code_in_scope : variable list -> variable -> code_metadata -> kinds_in_scope

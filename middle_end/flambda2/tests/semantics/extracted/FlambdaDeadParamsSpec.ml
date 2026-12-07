@@ -1,8 +1,9 @@
 open BinPos
 open Bool
 open Datatypes
-open FlambdaModel
+open FlambdaIdentifiers
 open FlambdaNormaliseSpec
+open FlambdaTermLanguage
 open FlambdaUnusedParamsSpec
 open List
 open ListDef

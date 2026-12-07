@@ -1,11 +1,14 @@
 open BinInt
 open Datatypes
+open FlambdaApplyExpr
+open FlambdaCode
 open FlambdaFiniteSupportExprSpec
-open FlambdaKindModel
-open FlambdaModel
-open FlambdaPrimitiveModel
+open FlambdaIdentifiers
+open FlambdaKind
+open FlambdaPrimitive
 open FlambdaRenamingSpec
 open FlambdaSemanticsCallSpec
+open FlambdaTermLanguage
 
 (** val let_tuple_fields : variable list -> nat -> nat -> simple -> expr -> expr
     **)

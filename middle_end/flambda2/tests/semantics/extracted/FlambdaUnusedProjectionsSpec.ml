@@ -1,9 +1,10 @@
 open BinPos
 open Datatypes
-open FlambdaKindModel
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
+open FlambdaKind
 open FlambdaNormaliseSpec
+open FlambdaTermLanguage
 open List
 
 type known_sets =

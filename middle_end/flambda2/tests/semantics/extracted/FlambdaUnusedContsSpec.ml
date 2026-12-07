@@ -1,7 +1,10 @@
 open BinPos
 open Datatypes
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaApplyContExpr
+open FlambdaApplyExpr
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
+open FlambdaTermLanguage
 open List
 
 (** val cont_free_b : continuation -> expr -> bool **)

@@ -47,7 +47,8 @@
 
    The model differs from the OCaml on purpose:
    - The equations are an association list in which the first equation
-     of a name counts (FlambdaMapSpec.v), and [fold] follows the list,
+     of a name counts (FlambdaContainerTypesSpec.v), and [fold] follows the
+     list,
      not the order of the names.
    - [disjoint_union] answers [None] where [Name.Map.disjoint_union]
      stops with a fatal error.
@@ -64,7 +65,7 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
   FlambdaSemanticsSpec FlambdaNominalSpec FlambdaAlphaSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypeRenameSpec FlambdaBindingTime
@@ -458,12 +459,12 @@ Definition with_extra_variables_rename_map_types_statement : Prop :=
    equations. *)
 Definition with_extra_variables_rename_fold_statement : Prop :=
   ∀ (B B' : Type) (r : renaming) (state : B -> B')
-    (variable : FlambdaModel.variable -> B -> B)
-    (variable' : FlambdaModel.variable -> B' -> B')
+    (variable : FlambdaIdentifiers.variable -> B -> B)
+    (variable' : FlambdaIdentifiers.variable -> B' -> B')
     (equation : name -> flambda_type -> B -> B)
     (equation' : name -> flambda_type -> B' -> B')
     (t : Typing_env_extension.With_extra_variables.t) (acc : B),
-    (∀ (x : FlambdaModel.variable) (acc : B),
+    (∀ (x : FlambdaIdentifiers.variable) (acc : B),
       variable' (rename_variable r x) (state acc) = state (variable x acc)) ->
     (∀ (n : name) (ty : flambda_type) (acc : B),
       equation' (rename_name r n) (rename_type r ty) (state acc)

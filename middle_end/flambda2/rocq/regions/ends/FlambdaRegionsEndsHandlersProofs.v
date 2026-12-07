@@ -34,8 +34,8 @@
 
 From Stdlib Require Import ZArith List Bool Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaModel
-  FlambdaMapSpec FlambdaMapProofs FlambdaValueSpec FlambdaSemanticsSpec
+From OxCamlFlambda2 Require Import FlambdaKind FlambdaTermLanguage
+  FlambdaContainerTypesSpec FlambdaContainerTypesProofs FlambdaValueSpec FlambdaSemanticsSpec
   FlambdaClosuresProofs FlambdaRegionsSpec FlambdaRegionsCallsSpec
   FlambdaRegionsCheckSpec FlambdaRegionsCheckedSpec.
 From OxCamlFlambda2 Require Import FlambdaRegionsCheckedBasicsProofs
@@ -460,7 +460,7 @@ Proof.
         (proj1 (ends_region_args_given open params kinds args given Hargs)).
       apply among_In. exact Hparam.
     + assert (Hregion : among r (es_regions es) = true).
-      { unfold FlambdaMapSpec.all_among in Hopen.
+      { unfold FlambdaContainerTypesSpec.all_among in Hopen.
         exact
           (proj1 (forallb_forall _ _) Hopen r (proj1 (among_In _ _) Hopen_r)). }
       rewrite
@@ -525,7 +525,7 @@ Proof.
     as (Hmarks_j & Hplaced_j & Hfloor_j & Hopen_j & Htries_j & Hkinds_j).
   pose proof Hmade as (_ & _ & Hopen_es & Htries_es & Hregions_es & Htry_es).
   cbn [eu_vars eu_regions eu_tries eu_floor] in *.
-  unfold FlambdaMapSpec.all_among in Hopen_es, Htries_es.
+  unfold FlambdaContainerTypesSpec.all_among in Hopen_es, Htries_es.
   assert (Hlookup :
             ∀ r : variable,
               In r (he_open entry) ->
@@ -572,7 +572,7 @@ Proof.
         (proj1 (forallb_forall _ _) Hfloor_j m
            (in_combine_r _ _ _ _ (Hpairs r m Hin))). }
     split.
-    { unfold FlambdaMapSpec.all_among. apply forallb_forall. intros r Hr.
+    { unfold FlambdaContainerTypesSpec.all_among. apply forallb_forall. intros r Hr.
       cbv beta iota delta [es_regions es_open es_tries ends_handler_state].
       rewrite among_app.
       pose proof (proj1 (forallb_forall _ _) Hopen_in r Hr) as H.
@@ -580,7 +580,7 @@ Proof.
       destruct H as [H | H]; [ left; exact H | right ].
       exact (proj1 (forallb_forall _ _) Hopen_es r (proj1 (among_In _ _) H)). }
     split.
-    { unfold FlambdaMapSpec.all_among. apply forallb_forall. intros r Hr.
+    { unfold FlambdaContainerTypesSpec.all_among. apply forallb_forall. intros r Hr.
       cbv beta iota delta [es_regions es_open es_tries ends_handler_state].
       rewrite among_app. apply orb_true_iff. right.
       exact (proj1 (forallb_forall _ _) Htries_es r Hr). }

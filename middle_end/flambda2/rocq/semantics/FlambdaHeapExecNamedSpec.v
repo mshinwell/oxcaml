@@ -34,7 +34,7 @@
    nominal/FlambdaLocationsMachineSpec.v are about [heap_exec_named]. *)
 
 From OxCamlStdlib Require Import OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaSemanticsSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaSemanticsSpec.
 
 (* [eval_named] with the heap: a primitive is run by [exec_prim]
    (FlambdaHeapSpec.v) and may change the heap, and anything else leaves

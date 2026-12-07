@@ -37,8 +37,8 @@
    not bottom, which is the first test of the prover. *)
 
 From Stdlib Require Import ZArith List Bool.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeAccessSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaExpandHead FlambdaProvers FlambdaProversBlockFieldSpec.

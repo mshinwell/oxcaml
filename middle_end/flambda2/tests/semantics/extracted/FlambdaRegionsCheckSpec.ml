@@ -1,7 +1,7 @@
 open BinPos
-open FlambdaKindModel
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
+open FlambdaKind
 
 type lifetime =
   | Forever

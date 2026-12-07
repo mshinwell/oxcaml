@@ -31,8 +31,8 @@
 
 From Stdlib Require Import ZArith List Bool PeanoNat.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaMapProofs FlambdaSemanticsSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaContainerTypesProofs FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypeMeaningProofs FlambdaBindingTime
   FlambdaEnvAliases FlambdaEnvAliasesSpec FlambdaEnvAliasesProofs
@@ -1584,7 +1584,7 @@ Definition candidate_fits (source : Typing_env.t)
   match possible with
   | Source_env.No_simples_in_joined_envs => seen = []
   | Source_env.Canonical_in_all_joined_envs simple =>
-    ∀ binding : Index.t * FlambdaModel.simple,
+    ∀ binding : Index.t * FlambdaIdentifiers.simple,
       binding ∈ seen -> snd binding = simple
   | Source_env.Latest_bound_source_var var =>
     Source_env.exists_in_source_env source var = true
@@ -1669,9 +1669,9 @@ Proof.
 Qed.
 
 Lemma equal_in_bindings_true (envs : Joined_envs.t) (simple : simple) :
-  ∀ bindings : list (Index.t * FlambdaModel.simple),
+  ∀ bindings : list (Index.t * FlambdaIdentifiers.simple),
     Joined_envs.equal_in_bindings envs simple bindings = Some true ->
-    ∀ (index : Index.t) (canonical : FlambdaModel.simple),
+    ∀ (index : Index.t) (canonical : FlambdaIdentifiers.simple),
       (index, canonical) ∈ bindings ->
       canonical = simple
       ∨ ∃ env : Typing_env.t,
@@ -2749,7 +2749,7 @@ Lemma canonical_simples_binding (envs : Joined_envs.t)
   Joined_envs.get_canonical_simples_ignoring_name_mode envs simples
   = Some canonicals ->
   Simples_in_joined_envs.find index canonicals = Some canonical ->
-  ∃ simple : FlambdaModel.simple, (index, simple) ∈ simples.
+  ∃ simple : FlambdaIdentifiers.simple, (index, simple) ∈ simples.
 Proof.
   intros Hcanonicals Hfind.
   destruct (canonical_simples_fold envs _ _ _ Hcanonicals) as [Hkeys _].

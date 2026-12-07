@@ -1,7 +1,8 @@
 open Datatypes
 open FlambdaBlockLoadSpec
-open FlambdaModel
+open FlambdaIdentifiers
 open FlambdaNormaliseSpec
+open FlambdaTermLanguage
 open FlambdaUnboxParamsSpec
 open FlambdaUnboxSpec
 open ListDef

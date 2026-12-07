@@ -1,8 +1,9 @@
 open Datatypes
-open FlambdaKindModel
-open FlambdaModel
+open FlambdaApplyContExpr
+open FlambdaKind
 open FlambdaNormaliseSpec
 open FlambdaStatedScopeSpec
+open FlambdaTermLanguage
 open PeanoNat
 
 val tail_args_stated : stated_in_scope -> param_subkind list -> expr -> bool

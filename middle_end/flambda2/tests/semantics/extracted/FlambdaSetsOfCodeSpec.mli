@@ -1,8 +1,9 @@
 open BinPos
 open Datatypes
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
 open FlambdaKnownSlotsSpec
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaTermLanguage
 open FlambdaValueSpec
 open List
 

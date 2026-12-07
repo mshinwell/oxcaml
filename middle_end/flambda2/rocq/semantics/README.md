@@ -186,7 +186,7 @@ function it knows into a closure of new code, and at run time one of
 a function it does not know is a closure of `caml_curryN`. The
 machine cannot make code, and its one value stands for both.
 
-Tupled code (FlambdaModel.code_is_tupled) has a parameter for each
+Tupled code (FlambdaCode.code_is_tupled) has a parameter for each
 component of a tuple, and a call gives its closure one argument, the
 tuple, in place of them (`detuple`): the machine reads the fields of
 the tuple as Simplify's projections do (`tuple_fields`) and goes on
@@ -259,7 +259,7 @@ compiler:
   still be in an environment given to a statement; it is not a closure
   (`closure_in_set`), so calling it or projecting from it is undefined;
 - where a function slot or a value slot is given twice, the first of
-  the two is the one found, as everywhere in FlambdaMapSpec.v. The
+  the two is the one found, as everywhere in FlambdaContainerTypesSpec.v. The
   second is not removed: every value slot is evaluated where the set
   is made, so a second one that has no value makes that undefined,
   and the closure holds both lists as they were given;
@@ -309,7 +309,7 @@ to use for a transformation; `equivalent` is the stronger, symmetric one.
 `refines_defined_statement` and `refines_antisymmetric_statement` say how
 the two are related.
 
-Kinds. The kinds and arities that terms carry (FlambdaModel.v) are
+Kinds. The kinds and arities that terms carry (FlambdaTermLanguage.v) are
 tested where a variable is bound and where code returns, and
 nowhere else. A call
 (`call_function`) is undefined unless it agrees with the code called,
@@ -328,7 +328,7 @@ call runs is undefined where it returns values of other kinds than
 those of the return arity of the call (`call_code`,
 `apply_cont_value`; decision D81).
 
-The primitives are those of FlambdaPrimitiveModel.v, and
+The primitives are those of FlambdaPrimitive.v, and
 `FlambdaPrimitiveSpec.eval_prim` says what each computes. A law of a
 primitive (say, that an addition commutes) is a lemma about it.
 
@@ -459,7 +459,7 @@ the accesses to an array that has an identity it leaves to
 The integers. The model is of a 64-bit target: the tagged and the
 naked immediates are OCaml's `int`, of 63 bits, and the other kinds
 have 8, 16, 32 and 64 bits (`int_width`). A constant holds any integer
-(FlambdaModel.v); the arithmetic, the comparisons, tagging and
+(FlambdaTermLanguage.v); the arithmetic, the comparisons, tagging and
 untagging take only integers in the range of their kind
 (`int_of_value`), and their results are in range. Arithmetic is on
 mathematical integers and wraps (`wrap`), which is two's complement.
@@ -567,9 +567,9 @@ code a kind with a subkind (`Bound_parameter.kind`, a
 `Flambda_kind.With_subkind.t`): a tagged immediate, a boxed number
 of one kind, a variant with given constant constructors and, for
 each tag, given fields; and whether the value may be null. The type
-of subkinds is in FlambdaKindModel.v, and the metadata of a handler
+of subkinds is in FlambdaKind.v, and the metadata of a handler
 and of code state those of their parameters
-(FlambdaModel.hm_params_subkinds, cm_params_subkinds,
+(FlambdaTermLanguage.hm_params_subkinds, cm_params_subkinds,
 cm_result_subkinds).
 
 `value_of_subkind` is by recursion on the subkind, to the bottom of
@@ -638,7 +638,7 @@ What the machine is given. `age_of` gives each static environment a
 code age relation. It is a parameter of the machine and of every
 statement, which hold whatever it is. The code of the model states
 of which code it is a newer version
-(FlambdaModel.cm_newer_version_of, the compiler's
+(FlambdaCodeMetadata.cm_newer_version_of, the compiler's
 `Code_metadata.newer_version_of`). FlambdaCodeVersionsSpec.v has
 the relation that the code of a static environment states
 (`code_age_of`) and this machine given that relation
@@ -864,7 +864,7 @@ The versions of code that the terms state, as a code age relation.
 `code_age_of` and `unit_age` read a code age relation off a static
 environment and off a term, and are to be read against how the
 compiler makes the relation of its typing environment (below). The
-field that these read is FlambdaModel.cm_newer_version_of. The
+field that these read is FlambdaCodeMetadata.cm_newer_version_of. The
 relation, its order and the compiler's functions on it are
 FlambdaCodeAgeRelation.v and FlambdaCodeAgeRelationSpec.v. The
 machine that is given a relation is

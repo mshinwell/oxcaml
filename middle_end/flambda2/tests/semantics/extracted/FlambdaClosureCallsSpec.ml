@@ -1,6 +1,8 @@
 open BinPos
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaApplyExpr
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
+open FlambdaTermLanguage
 open ListDef
 
 type made_closure = function_slot * (function_slot * code_id) list

@@ -29,7 +29,7 @@
 
    [forget_versions] (FlambdaForgetVersionsSpec.v) makes every piece of
    code of a term state no older version ([cm_newer_version_of],
-   FlambdaModel.v), and leaves the rest of the term as it is. The older
+   FlambdaCodeMetadata.v), and leaves the rest of the term as it is. The older
    version is a code id, and a renaming moves no code id. So the rewrite
    of a renamed term is the rewrite of the term, renamed
    ([forget_versions_equivariant_statement]), and the rewrite keeps scope
@@ -41,7 +41,7 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaNominalSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaNominalSpec
   FlambdaValidatorEquivarianceSpec FlambdaForgetVersionsSpec.
 Import ListNotations.
 

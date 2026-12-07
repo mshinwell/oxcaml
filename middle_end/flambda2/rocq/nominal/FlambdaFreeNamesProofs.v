@@ -30,14 +30,14 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaBindersSpec FlambdaBindersProofs
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
+  FlambdaContainerTypesProofs FlambdaBindersSpec FlambdaBindersProofs
   FlambdaNominalSpec FlambdaSemanticsSpec FlambdaWellFormedSpec
   FlambdaNormaliseSpec FlambdaFreeNamesSpec.
 Import ListNotations.
 
 (* [all_among] is the test, as in FlambdaBindersProofs.v. *)
-#[local] Abbreviation all_among := FlambdaMapSpec.all_among.
+#[local] Abbreviation all_among := FlambdaContainerTypesSpec.all_among.
 
 (* ======================================================================== *)
 (* Lists and sets                                                           *)

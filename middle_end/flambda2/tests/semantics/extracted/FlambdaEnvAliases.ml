@@ -4,8 +4,8 @@ open BinPos
 open Datatypes
 open FlambdaBindingTime
 open FlambdaCompareSpec
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
 open FlambdaTypeGrammar
 open List
 open ListDef

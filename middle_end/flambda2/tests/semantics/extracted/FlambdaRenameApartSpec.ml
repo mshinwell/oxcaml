@@ -4,45 +4,11 @@ open FlambdaBindersSpec
 open FlambdaCompareSpec
 open FlambdaFiniteSupportExprSpec
 open FlambdaFreshNameSpec
-open FlambdaModel
+open FlambdaIdentifiers
 open FlambdaRenamingSpec
+open FlambdaTermLanguage
 open List
 open ListDef
-open Nat
-
-(** val binders : expr -> nat **)
-
-let rec binders = function
-  | Let (_, _, _, body) -> S (binders body)
-  | Let_set_of_closures (bound_vars, _, _, body) ->
-    add (length bound_vars) (binders body)
-  | Let_static (bindings, body) ->
-    add (list_sum (map binders_in_binding bindings)) (binders body)
-  | Let_cont_non_recursive (_, h, body) ->
-    add (binders_in_handler h) (S (binders body))
-  | Let_cont_recursive (handlers, body) ->
-    add
-      (add (length handlers)
-         (list_sum (map (fun kh -> binders_in_handler (snd kh)) handlers)))
-      (binders body)
-  | _ -> O
-
-(** val binders_in_handler : continuation_handler -> nat **)
-
-and binders_in_handler = function
-  | Handler (params, _, handler) -> add (length params) (binders handler)
-
-(** val binders_in_binding : static_binding -> nat **)
-
-and binders_in_binding = function
-  | Bind_code (_, c) -> binders_in_code c
-  | _ -> O
-
-(** val binders_in_code : code -> nat **)
-
-and binders_in_code = function
-  | Code (params, _, _, _, _, body) ->
-    S (add (length params) (S (S (binders body))))
 
 (** val bind_variable : renaming -> variable -> variable -> renaming **)
 

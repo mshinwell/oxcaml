@@ -1,9 +1,10 @@
 open Datatypes
-open FlambdaKindModel
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
+open FlambdaKind
 open FlambdaStatedScopeSpec
 open FlambdaSubkindOrderSpec
+open FlambdaTermLanguage
 
 type symbols_stated = (symbol * param_subkind) list
 

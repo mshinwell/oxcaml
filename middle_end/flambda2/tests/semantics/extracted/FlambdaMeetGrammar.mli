@@ -1,8 +1,8 @@
 open BinInt
 open BinNums
 open Datatypes
-open FlambdaKindModel
-open FlambdaModel
+open FlambdaIdentifiers
+open FlambdaKind
 open FlambdaTypeGrammar
 open FlambdaTypingEnv
 open List

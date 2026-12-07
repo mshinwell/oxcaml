@@ -42,7 +42,7 @@
      removed.
 
    The compiler treats a binder as a name abstraction: a term stands for
-   its class up to bound names. The terms of FlambdaModel.v are
+   its class up to bound names. The terms of FlambdaTermLanguage.v are
    expressions with named binders that shadow, and these files are the
    part of the theory of nominal sets that the compiler uses, with
    [expr_equivalent] in the place of equality of classes. What a binder

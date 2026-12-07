@@ -31,7 +31,7 @@
    needed. *)
 
 From OxCamlStdlib Require Import OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaSemanticsSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaSemanticsSpec
   FlambdaHeapExecNamedSpec.
 
 (* The executor of the machine of FlambdaSemanticsSpec.v is [heap_exec_named]

@@ -30,8 +30,8 @@
 
 From Stdlib Require Import ZArith List Bool Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaModel
-  FlambdaMapSpec FlambdaValueSpec FlambdaPrimitiveSpec FlambdaSubkindSpec
+From OxCamlFlambda2 Require Import FlambdaKind FlambdaTermLanguage FlambdaCode
+  FlambdaContainerTypesSpec FlambdaValueSpec FlambdaPrimitiveSpec FlambdaSubkindSpec
   FlambdaSubkindOrderSpec FlambdaHeapSpec FlambdaSemanticsSpec
   FlambdaWellFormedSpec FlambdaSubkindBinderSpec FlambdaStatedScopeSpec.
 From OxCamlFlambda2 Require FlambdaPrimitiveLawsProofs FlambdaSubkindProofs
@@ -930,7 +930,7 @@ Qed.
 
 (* The tests of the rewrites ask no more than the tests that they
    took the place of: where the binder states nothing of a parameter
-   (FlambdaKindModel.says_nothing), the argument passes whatever is
+   (FlambdaKind.says_nothing), the argument passes whatever is
    known of it. *)
 Lemma is_stated_of_nothing (S : stated_in_scope) (ps : param_subkind)
     (s : simple) :

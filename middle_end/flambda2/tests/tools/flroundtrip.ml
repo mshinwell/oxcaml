@@ -89,8 +89,15 @@
    flsemantics.ml gives both as functions. *)
 
 open Import
-module Kinds = Flambda2_rocq_semantics.FlambdaKindModel
-module Model = Flambda2_rocq_semantics.FlambdaModel
+module Kinds = Flambda2_rocq_semantics.FlambdaKind
+
+module Model = struct
+  include Flambda2_rocq_semantics.FlambdaIdentifiers
+  include Flambda2_rocq_semantics.FlambdaApplyContExpr
+  include Flambda2_rocq_semantics.FlambdaApplyExpr
+  include Flambda2_rocq_semantics.FlambdaTermLanguage
+end
+
 module Compare = Flambda2_rocq_semantics.FlambdaCompareSpec
 module Numbers = Flambda2_rocq_library.BinNums
 module Printer = Flmodel_to_fexpr

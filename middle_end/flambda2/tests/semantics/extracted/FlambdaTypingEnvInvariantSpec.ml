@@ -2,11 +2,11 @@ open BinInt
 open BinPos
 open Datatypes
 open FlambdaBindingTime
+open FlambdaContainerTypesSpec
 open FlambdaEnvAliases
 open FlambdaEnvAliasesInvariantSpec
-open FlambdaKindModel
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaIdentifiers
+open FlambdaKind
 open FlambdaTypeGrammar
 open FlambdaTypeWellFormedSpec
 open FlambdaTypingEnv

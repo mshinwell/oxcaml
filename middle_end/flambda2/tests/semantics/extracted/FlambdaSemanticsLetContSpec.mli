@@ -1,7 +1,9 @@
 open Datatypes
+open FlambdaBindersSpec
 open FlambdaHeapSpec
-open FlambdaModel
+open FlambdaIdentifiers
 open FlambdaSemanticsStateSpec
+open FlambdaTermLanguage
 open FlambdaValueSpec
 open ListDef
 

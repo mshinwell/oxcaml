@@ -53,8 +53,8 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaValueSpec FlambdaPrimitiveModel FlambdaPrimitiveSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
+  FlambdaValueSpec FlambdaPrimitive FlambdaPrimitiveSpec.
 From OxCamlFlambda2 Require Import FlambdaHeapSpec FlambdaPrimitiveLawsSpec.
 Import ListNotations.
 Local Open Scope Z_scope.
@@ -203,7 +203,7 @@ Inductive coeffects : Type :=
 
 (* The first component of [Flambda_primitive.effects_and_coeffects].
    [Local_allocation] is not a primitive of the compiler
-   (FlambdaPrimitiveModel.region_primitive); it is given the strongest
+   (FlambdaPrimitive.region_primitive); it is given the strongest
    effects and, below, a coeffect. *)
 Definition effects_of_prim (p : prim) : effects :=
   match p with

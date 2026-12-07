@@ -155,7 +155,7 @@
      ([Tag.Set.t]) are lists, as in the grammar: [Set.is_empty],
      [Set.inter] and [Set.get_singleton] are [Keyed.is_empty],
      [Keyed.inter Z.eqb] and [Keyed.get_singleton Z.eqb]
-     (FlambdaMapSpec.v). An answer that is a set is to be compared as
+     (FlambdaContainerTypesSpec.v). An answer that is a set is to be compared as
      a set: the list may have a number twice, and its order is not the
      compiler's.
    - The model has no machine width. [Target_ocaml_int.bool] is 1 or 0
@@ -206,7 +206,8 @@
      no function type for its own slot. Here the function folded is
      [add_code_id_of_case], which answers [Or_unknown.Unknown] from
      there on; the fold is over the bindings of the map that count
-     ([compact] of FlambdaMapSpec.v), in their order in that list; and
+     ([compact] of FlambdaContainerTypesSpec.v), in their order in that list;
+     and
      a set of code ids is a list, to be compared as a set.
    - [prove_physical_equality] is in parts. Its local functions
      [incompatible_naked_numbers] and [check_heads] are
@@ -250,8 +251,8 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaCompareSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaCompareSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningBoolSpec FlambdaTypeEqualSpec FlambdaTypeAccessSpec
   FlambdaBindingTime

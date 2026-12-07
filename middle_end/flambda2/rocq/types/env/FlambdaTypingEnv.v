@@ -91,7 +91,7 @@
      type.
    - [next_binding_time], [min_binding_time], [is_bottom]: in full.
    - [machine_width] is left out: the numbers of the model are not
-     restricted to a width (FlambdaModel.v).
+     restricted to a width (FlambdaTermLanguage.v).
    - [resolver] and [binding_time_resolver] are left out: the model has
      one compilation unit. No name is imported and no .cmx file is read,
      or missing; so [variable_is_from_missing_cmx_file] is left out,
@@ -211,7 +211,8 @@
    - An optional argument is an [option]. A [Bound_name.t] is a name and
      its name mode, two arguments; [Bound_parameters.t] is a list of
      variables with their kinds.
-   - Maps and sets are those of FlambdaMapSpec.v: a map from variables
+   - Maps and sets are those of FlambdaContainerTypesSpec.v: a map from
+   variables
      is a [finite_map], one from the names of types a
      [Keyed.finite_map name] read with [name_eqb], one from binding
      times a [Keyed.finite_map Binding_time.t] read with [Z.eqb]. To
@@ -231,11 +232,11 @@
      the two are the same; that is so of the levels of an environment
      that is well formed (FlambdaTypingEnvInvariantSpec.v).
    - [Flambda_kind.equal] is the core's [kind_eqb]
-     (FlambdaKindModel.v). *)
+     (FlambdaKind.v). *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaBindingTime
   FlambdaEnvAliases FlambdaCodeAgeRelation.
 Import ListNotations.
@@ -873,7 +874,7 @@ Module Typing_env.
      one is its exception [Not_found] (no alias has such a name mode). *)
   Definition type_simple_in_term_exn (tenv : t)
       (min_name_mode : option Name_mode.t) (simple : simple)
-      : option (option (flambda_type * FlambdaModel.simple)) :=
+      : option (option (flambda_type * FlambdaIdentifiers.simple)) :=
     let* '(ty, binding_time_and_name_mode_simple) :=
       match simple with
       | Const const =>
@@ -903,7 +904,7 @@ Module Typing_env.
        end).
 
   Definition get_canonical_simple_ignoring_name_mode (tenv : t)
-      (simple : simple) : FlambdaModel.simple :=
+      (simple : simple) : FlambdaIdentifiers.simple :=
     match simple with
     | Const _ => simple
     | Var x =>
@@ -917,7 +918,7 @@ Module Typing_env.
      are as for [type_simple_in_term_exn]. *)
   Definition get_canonical_simple_exn (tenv : t)
       (min_name_mode name_mode_of_existing_simple : option Name_mode.t)
-      (simple : simple) : option (option FlambdaModel.simple) :=
+      (simple : simple) : option (option FlambdaIdentifiers.simple) :=
     let* name_mode_simple :=
       match name_mode_of_existing_simple with
       | Some name_mode => Some name_mode

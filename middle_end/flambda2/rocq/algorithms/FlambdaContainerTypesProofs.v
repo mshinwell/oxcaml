@@ -25,11 +25,13 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Lemmas about the finite maps and the sets of names of FlambdaMapSpec.v,
+(* Lemmas about the finite maps and the sets of names of
+   FlambdaContainerTypesSpec.v,
    and the proofs of its statements. Nothing here needs review.
 
    A lemma about [lookup], [among] or another operation of
-   FlambdaMapSpec.v that does not mention the terms or the machine goes
+   FlambdaContainerTypesSpec.v that does not mention the terms or the machine
+   goes
    here, so that there is one place to look.
 
    Each lemma is proved once, for keys of any type. The lemmas on names
@@ -38,14 +40,15 @@
 
 From Stdlib Require Import PArith ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaMapSpec.
+From OxCamlFlambda2 Require Import FlambdaContainerTypesSpec.
 Import ListNotations.
 
 (* ======================================================================== *)
 (* Keys of any type                                                         *)
 (* ======================================================================== *)
 
-(* The lemmas about the module [Keyed] of FlambdaMapSpec.v: the equality
+(* The lemmas about the module [Keyed] of FlambdaContainerTypesSpec.v: the
+   equality
    test of the keys is an argument, and a lemma that depends on it takes
    a proof that it decides equality. A lemma here applies as it stands to
    a goal about the definitions on names, which are those of [Keyed] at

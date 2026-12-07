@@ -3,10 +3,10 @@ open BinNums
 open Datatypes
 open FlambdaBindingTime
 open FlambdaCodeAgeRelation
+open FlambdaContainerTypesSpec
 open FlambdaEnvAliases
-open FlambdaKindModel
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaIdentifiers
+open FlambdaKind
 open FlambdaTypeGrammar
 open List
 

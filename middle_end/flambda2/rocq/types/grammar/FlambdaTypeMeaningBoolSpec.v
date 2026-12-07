@@ -44,11 +44,11 @@
    [value_eqb], the equality test of values that the test of an alias
    needs, belongs to the machine rather than to the types. [lists_eqb] is
    [forall2b] of FlambdaCompareSpec.v, written so that a recursive
-   definition may go through it (see [every] in FlambdaMapSpec.v). *)
+   definition may go through it (see [every] in FlambdaContainerTypesSpec.v). *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
   FlambdaSemanticsSpec FlambdaCompareSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec.

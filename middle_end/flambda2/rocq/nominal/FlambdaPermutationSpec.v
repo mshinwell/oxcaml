@@ -30,7 +30,7 @@
    This file is to be reviewed, against
    middle_end/flambda2/nominal/permutation.ml: a permutation of names
    with finite support, as a list of swaps. A name is a [positive], as every
-   name of the model is (FlambdaModel.v). In this order:
+   name of the model is (FlambdaTermLanguage.v). In this order:
    - [permutation], a list of pairs of names; [swap], which exchanges two
      names; [permute], which applies the swaps of a list to a name, the
      last one first;
@@ -49,7 +49,7 @@
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaMapSpec.
+From OxCamlFlambda2 Require Import FlambdaContainerTypesSpec.
 Import ListNotations.
 
 (* A permutation of names: the swaps of the list, the last one first. *)

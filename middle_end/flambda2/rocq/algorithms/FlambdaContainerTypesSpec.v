@@ -25,41 +25,31 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Finite maps and sets keyed by names: the one representation of
-   environments, in the semantics and in the types alike. Variables,
-   continuations, symbols, code ids and value slots are all [positive]
-   (FlambdaModel.v), so one map and one set serve where the compiler has
-   [Variable.Map], [Symbol.Map], [Code_id.Map], [Continuation.Map] and
-   [Value_slot.Map], and the sets of each. In this order:
+(* Finite maps and sets: the one representation of environments, in the
+   semantics and in the types alike. Variables, continuations, symbols,
+   code ids and value slots are all [positive] (FlambdaIdentifiers.v),
+   so one map and one set serve where the compiler has [Variable.Map],
+   [Symbol.Map], [Code_id.Map], [Continuation.Map] and [Value_slot.Map]
+   (algorithms/container_types.ml), and the sets of each. In this order:
    - sets of names: a list, in which a name may occur more than once
-     ([among]), with [all_among], [without], [inter], [distinct],
-     [dedup] and [same_names];
+     ([among]), with [all_among], [without], [inter], [distinct], [dedup]
+     and [same_names];
    - maps: an association list ([finite_map]) in which the first binding
      of a name is the one that counts ([lookup]); to bind a name is to
      cons a pair. Then [is_bound], [unbind], [map_values], [domain],
      [tabulate], [compact], [filter_bindings], [merge], [union_with],
      [inter_with], [map_equal] and [map_included];
    - what each operation does, stated by [lookup] and [among];
-   - [Keyed]: every definition on names again, for keys of any type,
-     each that compares keys taking the test of equality of the keys as
-     its first argument, for the maps of the types that are keyed by
-     tags and by numbers; and what those do, each under the premises
-     that the statement names. The definitions on names are those
-     of [Keyed] at [Pos.eqb], by computation ([names_are_keys_statement]),
-     so a lemma about [Keyed] applies to them as it stands.
-
-   For a writer of the model: whatever maps names to things or collects
-   names is built with what is here, and no file defines its own lookup,
-   membership test or merge. Two maps that bind the same names to the
-   same things need not be equal: say [map_equal], not [=]. Only [lookup]
-   and consing look at the list. An operation added from now on is added
-   to [Keyed] only.
-
-   README.md of this folder, section "FlambdaMapSpec.v", says why lists,
-   what was rejected, what it costs, why the test of keys is an argument,
-   and the one exception, the typing environment of types/naive/. The
-   lemmas are in FlambdaMapProofs.v. Next: semantics/FlambdaValueSpec.v,
-   the values that the environments hold. *)
+   - [Keyed]: every definition on names again, for keys of any type, each
+     that compares keys taking the test of equality of the keys as its
+     first argument; and what those do. The definitions on names are
+     those of [Keyed] at [Pos.eqb], by computation
+     ([names_are_keys_statement]), so a lemma about [Keyed] applies to
+     them as it stands.
+   README.md of this folder says how to use them, why lists, and what
+   was rejected. The lemmas are in FlambdaContainerTypesProofs.v. The
+   README.md of middle_end/flambda2/rocq/ explains the terms step, state
+   and renaming. *)
 
 From Stdlib Require Import PArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.

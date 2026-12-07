@@ -1,6 +1,7 @@
 open BinNums
-open FlambdaModel
-open FlambdaPrimitiveModel
+open FlambdaIdentifiers
+open FlambdaPrimitive
+open FlambdaTermLanguage
 
 (** val same_answer : equality_comparison -> const **)
 

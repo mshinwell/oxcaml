@@ -48,7 +48,7 @@
    differ in shape, [e] is left as it is. It skips code bodies and
    recursive continuation handlers. A call is undefined if its code body
    binds a symbol or code id, as is a recursive continuation binding if
-   any handler binds one (FlambdaSemanticsStateSpec.binds_statics).
+   any handler binds one (FlambdaBindersSpec.binds_statics).
 
    The statements say that the result is equivalent to [e], whatever
    [pattern] is, and that the normalisation commutes with renaming. The
@@ -57,7 +57,7 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
   FlambdaSemanticsSpec FlambdaNominalSpec.
 Import ListNotations.
 

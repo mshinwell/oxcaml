@@ -50,7 +50,7 @@
    structure means and what the functions guarantee is
    FlambdaEnvAliasesSpec.v, whose header says what is to be read here
    against the OCaml and lists every difference; in short:
-   - a [Simple] has no coercion (FlambdaModel.v), so the coercions that
+   - a [Simple] has no coercion (FlambdaTermLanguage.v), so the coercions that
      the OCaml keeps beside each alias are gone, with their inverses
      and compositions;
    - the model has one compilation unit;
@@ -60,7 +60,7 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec.
 From OxCamlFlambda2 Require FlambdaCompareSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaBindingTime.
 Import ListNotations.

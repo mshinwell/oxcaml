@@ -1,9 +1,10 @@
+open FlambdaArity
+open FlambdaContainerTypesSpec
 open FlambdaHeapSpec
-open FlambdaKindModel
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaIdentifiers
+open FlambdaKind
+open FlambdaTermLanguage
 open FlambdaValueSpec
-open List
 
 type env = (variable * value) list
 
@@ -62,40 +63,3 @@ let rec bind_params params vs vars =
     match vs with
     | [] -> None
     | v :: vs0 -> bind_params params0 vs0 ((x, v) :: vars))
-
-(** val binding_binds : static_binding -> bool **)
-
-let binding_binds = function Bind_deleted_code _ -> false | _ -> true
-
-(** val binds_statics : expr -> bool **)
-
-let rec binds_statics = function
-  | Let (_, _, _, body) -> binds_statics body
-  | Let_set_of_closures (_, _, _, body) -> binds_statics body
-  | Let_static (bindings, body) ->
-    existsb binding_binds bindings || binds_statics body
-  | Let_cont_non_recursive (_, h, body) ->
-    handler_binds_statics h || binds_statics body
-  | Let_cont_recursive (handlers, body) ->
-    existsb
-      (fun pat ->
-        let _, h = pat in
-        handler_binds_statics h)
-      handlers
-    || binds_statics body
-  | _ -> false
-
-(** val handler_binds_statics : continuation_handler -> bool **)
-
-and handler_binds_statics = function
-  | Handler (_, _, handler) -> binds_statics handler
-
-(** val handlers_bind_statics : (continuation * continuation_handler) list ->
-    bool **)
-
-let handlers_bind_statics handlers =
-  existsb
-    (fun pat ->
-      let _, h = pat in
-      handler_binds_statics h)
-    handlers

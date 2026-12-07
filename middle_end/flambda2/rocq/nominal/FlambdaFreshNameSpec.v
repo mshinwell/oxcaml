@@ -49,7 +49,7 @@
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaMapSpec.
+From OxCamlFlambda2 Require Import FlambdaContainerTypesSpec.
 Import ListNotations.
 
 (* A name that is not in a set: one greater than all of them. *)

@@ -25,13 +25,13 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* A term of the Rocq model of Flambda 2 (FlambdaModel.v, under
+(* A term of the Rocq model of Flambda 2 (FlambdaTermLanguage.v, under
    middle_end/flambda2/rocq/) written back as fexpr.
 
    This is the other direction of the conversion of flsemantics.ml, and it is
    written from the model and from the syntax of fexpr, not from that
-   conversion: what a term of the model means is read off FlambdaModel.v and
-   FlambdaPrimitiveModel.v, and the Flambda term that means the same is written
+   conversion: what a term of the model means is read off FlambdaTermLanguage.v
+   and FlambdaPrimitive.v, and the Flambda term that means the same is written
    down. The two are then checked against each other (flroundtrip.ml): a unit
    converted to the model, written back here, read again by the compiler's
    parser and converted again should be the term of the model it was.
@@ -65,31 +65,31 @@
    What is covered: the terms that the conversion makes today. A term that is
    outside them, or that fexpr has no way to write, raises [Not_printable] with
    the reason: - a constant that is a vector or a mask, which the conversion
-   does not make; - [Closure_of_set] other than as FlambdaModel.let_closures
-   makes it: the closure at the first function slot of its set, followed by the
-   projections of the other function slots, in order, each bound at kind
-   [Value]. Flambda binds all the closures of a set at once, and so does a
-   [Let_set_of_closures] of the model, which is written as Flambda's binding
-   where it has one variable for each function of its set, and at least one; -
-   [Static_const_closure_of_set] other than as FlambdaModel.bind_closures makes
-   it: the closures of one static set next to each other, in the order of the
-   set's symbols, of which there is at least one; - a closure bound at another
-   kind than [Value]; - code whose parameters are not as many as the kinds of
-   its arity; - a handler whose parameters are not as many as its kinds; - a
-   parameter, or a result of code, that states something beside a kind that is
-   not the kind of values; - a variant one of whose constructors has its fields
-   stated and has none, which the text cannot say (after [of] the parser asks
-   for a field, or for the word [any]); - a static boxed number whose contents
-   are not a number that can be boxed, or are a variable whose binder is not in
-   sight (the model does not say which number a boxed number holds; it is read
-   off the kind of the variable); - a value slot of kind [Region] or [Rec_info];
-   - a direct call of tupled code: the model's gives the code a tuple, and
-   fexpr's gives it its arguments as the code takes them; - a call of known
-   arity that lists code ids, which the text cannot say. The two indirect kinds
-   are written as the compiler's printer writes them: a call of known arity with
-   its arities, and a call of unknown arity with none, or with the word
-   [unknown_arity] and its arities where they are not one value for each
-   argument and one value returned.
+   does not make; - [Closure_of_set] other than as
+   FlambdaTermLanguage.let_closures makes it: the closure at the first function
+   slot of its set, followed by the projections of the other function slots, in
+   order, each bound at kind [Value]. Flambda binds all the closures of a set at
+   once, and so does a [Let_set_of_closures] of the model, which is written as
+   Flambda's binding where it has one variable for each function of its set, and
+   at least one; - [Static_const_closure_of_set] other than as
+   FlambdaTermLanguage.bind_closures makes it: the closures of one static set
+   next to each other, in the order of the set's symbols, of which there is at
+   least one; - a closure bound at another kind than [Value]; - code whose
+   parameters are not as many as the kinds of its arity; - a handler whose
+   parameters are not as many as its kinds; - a parameter, or a result of code,
+   that states something beside a kind that is not the kind of values; - a
+   variant one of whose constructors has its fields stated and has none, which
+   the text cannot say (after [of] the parser asks for a field, or for the word
+   [any]); - a static boxed number whose contents are not a number that can be
+   boxed, or are a variable whose binder is not in sight (the model does not say
+   which number a boxed number holds; it is read off the kind of the variable);
+   - a value slot of kind [Region] or [Rec_info]; - a direct call of tupled
+   code: the model's gives the code a tuple, and fexpr's gives it its arguments
+   as the code takes them; - a call of known arity that lists code ids, which
+   the text cannot say. The two indirect kinds are written as the compiler's
+   printer writes them: a call of known arity with its arities, and a call of
+   unknown arity with none, or with the word [unknown_arity] and its arities
+   where they are not one value for each argument and one value returned.
 
    The arity of the arguments of a direct call is written, and the form of
    [Is_int], with the word [generic] for the test that works on any value; the
@@ -107,9 +107,16 @@ open Import
 open Flambda2_kinds
 open Flambda2_numbers
 open Flambda2_bound_identifiers
-module Kinds = Flambda2_rocq_semantics.FlambdaKindModel
-module Primitives = Flambda2_rocq_semantics.FlambdaPrimitiveModel
-module Model = Flambda2_rocq_semantics.FlambdaModel
+module Kinds = Flambda2_rocq_semantics.FlambdaKind
+module Primitives = Flambda2_rocq_semantics.FlambdaPrimitive
+
+module Model = struct
+  include Flambda2_rocq_semantics.FlambdaIdentifiers
+  include Flambda2_rocq_semantics.FlambdaArity
+  include Flambda2_rocq_semantics.FlambdaApplyContExpr
+  include Flambda2_rocq_semantics.FlambdaTermLanguage
+end
+
 module Numbers = Flambda2_rocq_library.BinNums
 module P = Flambda_primitive
 module F = Fexpr
@@ -243,7 +250,7 @@ let number_of_name ~prefix name =
   else None
 
 (* The function slot that a projection of a value slot is given where the model
-   does not name one (FlambdaModel.Project_value_slot). *)
+   does not name one (FlambdaTermLanguage.Project_value_slot). *)
 let unnamed_function_slot : F.function_slot = located "unnamed"
 
 (* The region and the depth variable that the syntax asks of code. *)
@@ -807,9 +814,9 @@ let apply_cont env (ac : Model.apply_cont) : F.apply_cont =
     args = simples ac.ac_args
   }
 
-(* The projections that FlambdaModel.let_closures puts after the closure at the
-   first function slot of a set: one for each other function of the set, in
-   order, from the variable [base] bound to the first. *)
+(* The projections that FlambdaTermLanguage.let_closures puts after the closure
+   at the first function slot of a set: one for each other function of the set,
+   in order, from the variable [base] bound to the first. *)
 let rec projections_of_set ~base ~base_slot other_decls (body : Model.expr) =
   match other_decls, body with
   | [], _ -> [], body
@@ -828,8 +835,8 @@ let rec projections_of_set ~base ~base_slot other_decls (body : Model.expr) =
        projections of the others"
 [@@ocaml.warning "-4"]
 
-(* The closures of one static set, which FlambdaModel.bind_closures puts next to
-   each other, one for each symbol of the set, in order. *)
+(* The closures of one static set, which FlambdaTermLanguage.bind_closures puts
+   next to each other, one for each symbol of the set, in order. *)
 let rec closures_of_static_set closure_symbols function_decls slots
     (bindings : Model.static_binding list) =
   match closure_symbols, bindings with

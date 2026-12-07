@@ -46,13 +46,13 @@
 
 From Stdlib Require Import ZArith List Bool Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaBindingTime
   FlambdaEnvAliases FlambdaEnvAliasesSpec FlambdaTypingEnv FlambdaMeetGrammar
   FlambdaExpandHead FlambdaMeetEnv FlambdaMeet FlambdaMeetSpec
   FlambdaMeetTerminationSpec FlambdaMeetTerminationProofs FlambdaMeetDepthSpec
   FlambdaMeetDepthProofs FlambdaMeetRelationFuelSpec.
-From OxCamlFlambda2 Require FlambdaMapProofs.
+From OxCamlFlambda2 Require FlambdaContainerTypesProofs.
 From OxCamlFlambda2Types Require FlambdaMeetExamplesSpec
   FlambdaTypeGrammarProofs FlambdaEnvAliasesProofs
   FlambdaTypingEnvInvariantSpec FlambdaTypingEnvInvariantProofs.
@@ -165,9 +165,9 @@ Proof.
         ((n, (ty, btm)) :: Typing_env.names_to_types tenv)
       = None ->
       Keyed.lookup name_eqb m (Typing_env.names_to_types tenv) = None).
-  { intros btm. rewrite FlambdaMapProofs.keyed_lookup_cons.
+  { intros btm. rewrite FlambdaContainerTypesProofs.keyed_lookup_cons.
     destruct
-      (FlambdaMapProofs.keyed_eqb_spec name_eqb
+      (FlambdaContainerTypesProofs.keyed_eqb_spec name_eqb
          FlambdaTypeGrammarProofs.name_eqb_eq m n);
       [ discriminate | trivial ]. }
   destruct n as [x | sym]; [ | apply Hcons ].
@@ -1812,7 +1812,7 @@ Proof.
   destruct (Keyed.lookup name_eqb name (Typing_env.names_to_types tenv))
     as [[ty0 btm] | ] eqn:Hlookup.
   - pose proof
-      (FlambdaMapProofs.keyed_lookup_forallb name_eqb entry_free name
+      (FlambdaContainerTypesProofs.keyed_lookup_forallb name_eqb entry_free name
          (ty0, btm) _ Hall Hlookup) as Hentry.
     unfold Typing_env.check_optional_kind_matches.
     unfold entry_free in Hentry. cbn [fst] in Hentry.

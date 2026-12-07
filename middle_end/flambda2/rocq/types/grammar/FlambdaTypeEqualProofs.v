@@ -31,8 +31,8 @@
 
 From Stdlib Require Import ZArith List Bool Lia Setoid.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaSemanticsSpec FlambdaPrimitiveLawsProofs
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
+  FlambdaContainerTypesProofs FlambdaSemanticsSpec FlambdaPrimitiveLawsProofs
   FlambdaCompareSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeGrammarProofs FlambdaTypeMeaningSpec FlambdaTypeMeaningProofs
@@ -104,7 +104,7 @@ Proof.
   split; [ intros [= ->]; reflexivity | intros ->; reflexivity ].
 Qed.
 
-(* [boxable_number_eqb] is FlambdaKindModel.v's, which decides the
+(* [boxable_number_eqb] is FlambdaKind.v's, which decides the
    equality by cases. *)
 Lemma boxable_number_eqb_eq : decides_equality boxable_number_eqb.
 Proof.
@@ -803,12 +803,12 @@ Qed.
 
 Lemma all_among_same (names names' allowed : list positive) :
   same_names names names' ->
-  (FlambdaMapSpec.all_among names allowed = true
-   <-> FlambdaMapSpec.all_among names' allowed = true).
+  (FlambdaContainerTypesSpec.all_among names allowed = true
+   <-> FlambdaContainerTypesSpec.all_among names' allowed = true).
 Proof.
   intros Hsame.
-  split; intros Hall; apply FlambdaMapProofs.all_among; intros name Hname;
-    apply (proj1 (FlambdaMapProofs.all_among _ _) Hall);
+  split; intros Hall; apply FlambdaContainerTypesProofs.all_among; intros name Hname;
+    apply (proj1 (FlambdaContainerTypesProofs.all_among _ _) Hall);
     [ rewrite (Hsame name) | rewrite <- (Hsame name) ]; exact Hname.
 Qed.
 

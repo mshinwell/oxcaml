@@ -34,8 +34,8 @@
 
 From Stdlib Require Import ZArith List Bool Lia PeanoNat.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaModel
-  FlambdaMapSpec FlambdaMapProofs FlambdaValueSpec FlambdaSemanticsSpec
+From OxCamlFlambda2 Require Import FlambdaKind FlambdaTermLanguage
+  FlambdaContainerTypesSpec FlambdaContainerTypesProofs FlambdaValueSpec FlambdaSemanticsSpec
   FlambdaRegionsSpec FlambdaRegionsProofs FlambdaRegionsCallsSpec
   FlambdaRegionsCallsProofs FlambdaRegionsCheckSpec FlambdaRegionsCheckedSpec.
 From OxCamlFlambda2 Require Import FlambdaRegionsCheckedBasicsProofs
@@ -639,7 +639,7 @@ Proof.
   destruct Hrest as (_ & _ & Hopen & _).
   rewrite open_marks_bind; [ exact Hmarks | ].
   destruct (among x (es_open es)) eqn:Hx; [ | reflexivity ].
-  unfold FlambdaMapSpec.all_among in Hopen.
+  unfold FlambdaContainerTypesSpec.all_among in Hopen.
   pose proof (proj1 (forallb_forall _ _) Hopen x (proj1 (among_In _ _) Hx))
     as Hregion.
   cbn beta in Hregion. rewrite Hnew in Hregion. discriminate.

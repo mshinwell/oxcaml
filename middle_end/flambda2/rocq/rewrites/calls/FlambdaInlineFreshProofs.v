@@ -54,8 +54,8 @@
 
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaContextSpec FlambdaSemanticsSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode FlambdaContainerTypesSpec
+  FlambdaContainerTypesProofs FlambdaContextSpec FlambdaSemanticsSpec
   FlambdaSemanticsLawsProofs FlambdaBindersSpec FlambdaBindersProofs
   FlambdaFreeNamesSpec FlambdaFreeNamesProofs FlambdaNominalSpec
   FlambdaNominalProofs FlambdaAlphaSpec FlambdaAlphaProofs
@@ -320,7 +320,7 @@ Qed.
 
 (* The variables that [fresh_names] makes will do. *)
 Lemma fresh_for_code (avoid free : list variable) (c : code) :
-  FlambdaMapSpec.all_among free avoid = true ->
+  FlambdaContainerTypesSpec.all_among free avoid = true ->
   distinct_outside (code_variables c ++ free)
     (fresh_names (length (code_variables c)) (avoid ++ code_variables c)).
 Proof.

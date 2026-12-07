@@ -21,7 +21,7 @@
 
 
 (* What meet uses of its neighbours, and that FlambdaTypingEnv.v and
-   FlambdaMapSpec.v do not have.
+   FlambdaContainerTypesSpec.v do not have.
 
    This file is to be reviewed, each definition against the function of
    the compiler that it names. It holds definitions only and it
@@ -45,7 +45,7 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningBoolSpec FlambdaBindingTime FlambdaEnvAliases
   FlambdaTypingEnv.

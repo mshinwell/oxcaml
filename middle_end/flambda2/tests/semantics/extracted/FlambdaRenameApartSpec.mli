@@ -4,19 +4,11 @@ open FlambdaBindersSpec
 open FlambdaCompareSpec
 open FlambdaFiniteSupportExprSpec
 open FlambdaFreshNameSpec
-open FlambdaModel
+open FlambdaIdentifiers
 open FlambdaRenamingSpec
+open FlambdaTermLanguage
 open List
 open ListDef
-open Nat
-
-val binders : expr -> nat
-
-val binders_in_handler : continuation_handler -> nat
-
-val binders_in_binding : static_binding -> nat
-
-val binders_in_code : code -> nat
 
 val bind_variable : renaming -> variable -> variable -> renaming
 

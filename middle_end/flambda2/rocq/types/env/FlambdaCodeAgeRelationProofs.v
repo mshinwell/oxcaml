@@ -30,14 +30,15 @@
 
 From Stdlib Require Import PArith List Bool Arith Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
+  FlambdaContainerTypesProofs.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaCodeAgeRelation FlambdaCodeAgeRelationSpec.
 Import ListNotations.
 
-(* The function, where the theorem of FlambdaMapProofs.v has its name. *)
-Local Abbreviation all_among_b := FlambdaMapSpec.all_among (only parsing).
+(* The function, where the theorem of FlambdaContainerTypesProofs.v has its
+   name. *)
+Local Abbreviation all_among_b := FlambdaContainerTypesSpec.all_among (only parsing).
 
 (* ======================================================================== *)
 (* The order                                                                *)
@@ -726,7 +727,7 @@ Proof.
   destruct (all_among_b ids1 ids2 && all_among_b ids2 ids1) eqn:Hsame.
   - injection H as <-. apply andb_true_iff in Hsame.
     destruct Hsame as [Hsub _].
-    pose proof (proj1 (FlambdaMapProofs.all_among ids1 ids2) Hsub) as Hsub'.
+    pose proof (proj1 (FlambdaContainerTypesProofs.all_among ids1 ids2) Hsub) as Hsub'.
     split.
     + intros Hallows. split; [ exact Hallows | ].
       destruct Hallows as [member [Hin H]]. exists member.
@@ -890,7 +891,7 @@ Proof.
   assert (Hamong21 : among id2 [id1] = false).
   { simpl. destruct (Pos.eqb_spec id2 id1); [ congruence | reflexivity ]. }
   assert (Hsets : all_among_b [id1] [id2] = false).
-  { unfold FlambdaMapSpec.all_among. cbn [forallb]. rewrite Hamong12.
+  { unfold FlambdaContainerTypesSpec.all_among. cbn [forallb]. rewrite Hamong12.
     reflexivity. }
   unfold Code_age_relation.meet_set. rewrite Hsets.
   cbn [andb Code_age_relation.filter_ids].

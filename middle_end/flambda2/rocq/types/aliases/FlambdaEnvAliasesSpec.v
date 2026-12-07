@@ -52,7 +52,8 @@
      [Binding_time_resolver_failure], on which [Typing_env] drops the alias,
      and stops with a fatal error for a name of the unit being compiled (T3-1).
    - Maps are association lists in which the first binding of a key counts
-     (FlambdaMapSpec.v). [Aliases_of_canonical_element.t] maps each alias
+     (FlambdaContainerTypesSpec.v). [Aliases_of_canonical_element.t] maps each
+     alias
      to the name mode it had when it was demoted.
    - [None] stands for [Not_found] and for two fatal errors that no flag
      guards: adding a name already among the aliases of a canonical element,
@@ -65,7 +66,7 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
   FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaEnvAliases.

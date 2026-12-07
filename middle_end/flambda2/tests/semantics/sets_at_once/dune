@@ -8,7 +8,7 @@
 ;; unit. Its line says how many bindings the conversion made with the option,
 ;; in the term before and in the term after, and that the two terms and the
 ;; prefix, once FlambdaExpandSetsSpec.expand_sets has put the Lets of
-;; FlambdaModel.let_closures for the bindings, are those that the conversion
+;; FlambdaTermLanguage.let_closures for the bindings, are those that the conversion
 ;; gives without the option. It compares what the conversion gives and not
 ;; what the check then prints. unsupported_primitive is a unit that the
 ;; conversion refuses, and it refuses it both ways.

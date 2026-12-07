@@ -1,4 +1,4 @@
-open FlambdaModel
+open FlambdaIdentifiers
 open FlambdaPermutationSpec
 
 type renaming =

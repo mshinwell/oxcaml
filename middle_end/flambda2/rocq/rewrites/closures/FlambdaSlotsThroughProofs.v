@@ -30,7 +30,7 @@
 
 From Stdlib Require Import ZArith List Arith Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec FlambdaMapProofs
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode FlambdaContainerTypesSpec FlambdaContainerTypesProofs
   FlambdaPrimitiveSpec FlambdaPrimitiveLawsProofs FlambdaValueSpec
   FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaNominalSpec
   FlambdaWellFormedSpec FlambdaWellFormedProofs FlambdaStaticsInScopeSpec
@@ -294,7 +294,7 @@ Qed.
 Lemma same_simple_eq (s s' : simple) : same_simple s s' = true -> s = s'.
 Proof.
   unfold same_simple.
-  destruct (FlambdaModel.simple_eq_dec s s') as [Heq | _];
+  destruct (FlambdaIdentifiers.simple_eq_dec s s') as [Heq | _];
     [ intros _; exact Heq | intros H; discriminate H ].
 Qed.
 
@@ -3228,8 +3228,8 @@ Lemma same_simple_renamed_through (r : renaming) (s s' : simple) :
   same_simple (rename_simple r s) (rename_simple r s') = same_simple s s'.
 Proof.
   unfold same_simple.
-  destruct (FlambdaModel.simple_eq_dec s s') as [Hsame | Hne],
-    (FlambdaModel.simple_eq_dec (rename_simple r s) (rename_simple r s'))
+  destruct (FlambdaIdentifiers.simple_eq_dec s s') as [Hsame | Hne],
+    (FlambdaIdentifiers.simple_eq_dec (rename_simple r s) (rename_simple r s'))
       as [Heq | Hne'];
     try reflexivity.
   - exfalso. apply Hne'. rewrite Hsame. reflexivity.

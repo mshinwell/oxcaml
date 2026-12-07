@@ -2,11 +2,12 @@ open BinInt
 open BinNums
 open BinPos
 open Datatypes
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
 open FlambdaNormaliseSpec
-open FlambdaPrimitiveModel
+open FlambdaPrimitive
 open FlambdaPrimitiveSpec
+open FlambdaTermLanguage
 open List
 open ListDef
 

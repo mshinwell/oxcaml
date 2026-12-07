@@ -2,9 +2,10 @@ open BinInt
 open BinNums
 open BinPos
 open FlambdaCseSpec
-open FlambdaKindModel
-open FlambdaModel
-open FlambdaPrimitiveModel
+open FlambdaIdentifiers
+open FlambdaKind
+open FlambdaPrimitive
+open FlambdaTermLanguage
 
 val first_known :
   (variable * (prim * simple list) -> 'a1 option) -> computed -> 'a1 option

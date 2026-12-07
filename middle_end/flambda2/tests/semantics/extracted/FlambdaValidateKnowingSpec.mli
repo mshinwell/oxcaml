@@ -1,9 +1,10 @@
 open Datatypes
 open FlambdaEnvAliasesFollowSpec
+open FlambdaIdentifiers
 open FlambdaLiftSpec
 open FlambdaLoopifySpec
-open FlambdaModel
 open FlambdaNormaliseSpec
+open FlambdaTermLanguage
 open FlambdaUnusedStaticsSpec
 open FlambdaValidateSpec
 open ListDef

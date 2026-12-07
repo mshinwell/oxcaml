@@ -58,8 +58,8 @@
 
 From Stdlib Require Import ZArith List Bool PeanoNat.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaPrimitiveModel
-  FlambdaModel FlambdaMapSpec FlambdaValueSpec FlambdaSemanticsSpec
+From OxCamlFlambda2 Require Import FlambdaKind FlambdaPrimitive
+  FlambdaTermLanguage FlambdaCode FlambdaContainerTypesSpec FlambdaValueSpec FlambdaSemanticsSpec
   FlambdaRegionsSpec FlambdaRegionsErasureSpec.
 Import ListNotations.
 

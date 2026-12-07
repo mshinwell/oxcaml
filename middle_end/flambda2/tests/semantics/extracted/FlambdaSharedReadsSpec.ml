@@ -2,9 +2,11 @@ open BinInt
 open BinNums
 open BinPos
 open Datatypes
-open FlambdaMapSpec
-open FlambdaModel
-open FlambdaPrimitiveModel
+open FlambdaCode
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
+open FlambdaPrimitive
+open FlambdaTermLanguage
 open List
 open ListDef
 open OxCamlOption

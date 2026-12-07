@@ -31,8 +31,8 @@
 
 From Stdlib Require Import ZArith List Bool Lia Morphisms Setoid.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaPrimitiveModel FlambdaPrimitiveSpec
+From OxCamlFlambda2 Require Import FlambdaKind FlambdaTermLanguage FlambdaContainerTypesSpec
+  FlambdaContainerTypesProofs FlambdaPrimitive FlambdaPrimitiveSpec
   FlambdaPrimitiveLawsProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaControlFlowLawsSpec FlambdaControlFlowLawsProofs FlambdaClosuresSpec
   FlambdaInlineProofs FlambdaNormaliseSpec FlambdaNormaliseProofs

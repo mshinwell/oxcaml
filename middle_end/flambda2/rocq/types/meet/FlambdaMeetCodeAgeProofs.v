@@ -30,7 +30,7 @@
 
 From Stdlib Require Import PArith List Bool Arith Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaCodeAgeRelation FlambdaCodeAgeRelationSpec
   FlambdaCodeAgeRelationProofs FlambdaTypingEnv FlambdaMeetEnv FlambdaMeet

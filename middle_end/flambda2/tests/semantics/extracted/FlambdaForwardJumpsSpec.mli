@@ -1,6 +1,8 @@
 open Datatypes
+open FlambdaApplyContExpr
 open FlambdaForwardSpec
-open FlambdaModel
+open FlambdaIdentifiers
+open FlambdaTermLanguage
 open ListDef
 
 val jump_entry :

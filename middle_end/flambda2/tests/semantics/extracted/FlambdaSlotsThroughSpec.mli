@@ -1,12 +1,14 @@
 open BinPos
 open Datatypes
 open FlambdaClosureOfCodeSpec
+open FlambdaCodeMetadata
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
 open FlambdaKnownSlotsSpec
-open FlambdaMapSpec
-open FlambdaModel
 open FlambdaNormaliseSpec
 open FlambdaSetsOfCodeSpec
 open FlambdaSlotsOfCodeSpec
+open FlambdaTermLanguage
 open FlambdaValueSpec
 open List
 open ListDef

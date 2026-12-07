@@ -34,8 +34,9 @@
 
 From Stdlib Require Import ZArith List Bool Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaPrimitiveModel
-  FlambdaModel FlambdaMapSpec FlambdaMapProofs FlambdaValueSpec
+From OxCamlFlambda2 Require Import FlambdaBindersSpec.
+From OxCamlFlambda2 Require Import FlambdaKind FlambdaPrimitive
+  FlambdaTermLanguage FlambdaContainerTypesSpec FlambdaContainerTypesProofs FlambdaValueSpec
   FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaRegionsSpec
   FlambdaRegionsProofs FlambdaRegionsStepsProofs FlambdaRegionsCallsSpec
   FlambdaRegionsCallsProofs FlambdaRegionsCheckSpec FlambdaRegionsCheckedSpec.
@@ -279,7 +280,7 @@ Proof.
   destruct (ends_expr_begin es x kind p mark_kind body Hp Hexpr)
     as (Hnew & Hstale & Hbody).
   pose proof Hplaced as (Hmarks & Hmp & Hfloor & Hopen & Htries & Hkinds).
-  unfold FlambdaMapSpec.all_among in Hopen, Htries.
+  unfold FlambdaContainerTypesSpec.all_among in Hopen, Htries.
   assert (Hx_open : among x (es_open es) = false).
   { destruct (among x (es_open es)) eqn:Hx; [ | reflexivity ].
     pose proof (proj1 (forallb_forall _ _) Hopen x (proj1 (among_In _ _) Hx))
@@ -333,14 +334,14 @@ Proof.
       { cbn [forallb]. apply andb_true_iff. split;
           [ apply Pos.leb_le; lia | exact Hfloor ]. }
       split.
-      { unfold FlambdaMapSpec.all_among. cbn [forallb].
+      { unfold FlambdaContainerTypesSpec.all_among. cbn [forallb].
         apply andb_true_iff. split.
         - rewrite among_cons, Pos.eqb_refl. reflexivity.
         - apply forallb_forall. intros r Hr. cbn beta.
           rewrite among_cons. apply orb_true_iff. right.
           exact (proj1 (forallb_forall _ _) Hopen r Hr). }
       split.
-      { unfold FlambdaMapSpec.all_among. apply forallb_forall. intros r Hr.
+      { unfold FlambdaContainerTypesSpec.all_among. apply forallb_forall. intros r Hr.
         cbn beta. rewrite among_cons.
         destruct (Pos.eqb r x) eqn:Hrx; [ reflexivity | ]. cbn.
         exact
@@ -423,7 +424,7 @@ Proof.
     as (r & -> & Hnew & Hr & Hown & Hbody).
   cbn in Heval.
   pose proof Hplaced as (Hmarks & Hmp & Hfloor & Hopen & Htries & Hkinds).
-  unfold FlambdaMapSpec.all_among in Hopen.
+  unfold FlambdaContainerTypesSpec.all_among in Hopen.
   pose proof (regions_above_below r (es_open es) Hr) as Hsplit.
   rewrite Hsplit in Hmarks.
   destruct (open_marks_app _ _ _ _ Hmarks) as (ms1 & ms' & Hms & Hms1 & Hms').
@@ -513,7 +514,7 @@ Proof.
           apply (proj1 (forallb_forall _ _) Hfloor). apply in_or_app. right.
           right. exact Hm2. }
         split.
-        { unfold FlambdaMapSpec.all_among. apply forallb_forall.
+        { unfold FlambdaContainerTypesSpec.all_among. apply forallb_forall.
           intros r' Hr'. cbn beta.
           apply (proj1 (forallb_forall _ _) Hopen). apply among_In.
           apply (regions_below_among r). apply among_In. exact Hr'. }

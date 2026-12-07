@@ -1,10 +1,12 @@
 open BinPos
 open Datatypes
+open FlambdaApplyContExpr
 open FlambdaCompareSpec
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
 open FlambdaNormaliseSpec
-open FlambdaPrimitiveModel
+open FlambdaPrimitive
+open FlambdaTermLanguage
 open FlambdaUnusedContsSpec
 open List
 open ListDef

@@ -2,16 +2,21 @@ open BinInt
 open BinNums
 open BinPos
 open Datatypes
+open FlambdaApplyContExpr
+open FlambdaApplyExpr
+open FlambdaContainerTypesSpec
 open FlambdaGiveScrutineeSpec
-open FlambdaKindModel
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaIdentifiers
+open FlambdaKind
 open FlambdaNormaliseSpec
 open FlambdaSemanticsSwitchSpec
+open FlambdaTermLanguage
 open FlambdaUnusedContsSpec
 open List
 open ListDef
 open PeanoNat
+
+val subkinds_behind : nat -> param_subkind list -> param_subkind list
 
 val give_to : continuation -> variable list -> apply_cont -> apply_cont
 

@@ -44,7 +44,7 @@
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaSemanticsSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaSemanticsSpec
   FlambdaNominalSpec FlambdaCompareSpec FlambdaCompareAlphaSpec
   FlambdaCompareOrderSpec.
 Import ListNotations.

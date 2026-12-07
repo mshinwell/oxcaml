@@ -30,7 +30,7 @@
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaSemanticsSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode FlambdaSemanticsSpec
   FlambdaSemanticsLawsProofs FlambdaContextSpec FlambdaContextProofs
   FlambdaNominalSpec FlambdaNominalProofs FlambdaInlineSpec
   FlambdaInlineProofs.

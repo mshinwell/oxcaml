@@ -36,7 +36,7 @@
    (FlambdaObserversLawsProofs.refines_world_observed_trans). *)
 
 From Stdlib Require Import List.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaValueSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaValueSpec
   FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaBindersSpec
   FlambdaExitWorldSpec FlambdaRunUnderSpec FlambdaObserversSpec
   FlambdaObserversProofs FlambdaRefinesModuloSpec FlambdaRefinesModuloProofs

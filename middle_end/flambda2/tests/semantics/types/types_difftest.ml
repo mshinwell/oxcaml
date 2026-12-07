@@ -59,8 +59,13 @@ module N_way = Flambda2_types__Meet_and_n_way_join
 module Binary_join = Flambda2_types__Join_levels_old
 module N_way_join = Flambda2_types__Join_env
 module ME = Flambda2_types__Meet_env
-module M = Flambda2_rocq_semantics.FlambdaModel
-module MK = Flambda2_rocq_semantics.FlambdaKindModel
+
+module M = struct
+  include Flambda2_rocq_semantics.FlambdaIdentifiers
+  include Flambda2_rocq_semantics.FlambdaTermLanguage
+end
+
+module MK = Flambda2_rocq_semantics.FlambdaKind
 module MT = Flambda2_rocq_semantics.FlambdaTypeGrammar
 module V = Flambda2_rocq_semantics.FlambdaValueSpec
 module Meaning = Flambda2_rocq_semantics.FlambdaTypeMeaningBoolSpec

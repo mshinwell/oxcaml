@@ -31,8 +31,8 @@
 
 From Stdlib Require Import ZArith List Bool PeanoNat.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaMapProofs FlambdaSemanticsSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaContainerTypesProofs FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypeMeaningProofs FlambdaBindingTime
   FlambdaEnvAliases FlambdaEnvAliasesSpec FlambdaEnvAliasesProofs
@@ -2933,7 +2933,7 @@ Definition type_of_simple_at (expand_const : const -> flambda_type)
 
 Lemma types_of_simples_cons (expand_const : const -> flambda_type)
     (envs : Joined_envs.t) (kind : flambda_kind) (index : Index.t)
-    (simple : simple) (simples : list (Index.t * FlambdaModel.simple)) :
+    (simple : simple) (simples : list (Index.t * FlambdaIdentifiers.simple)) :
   Joined_envs.types_of_simples expand_const envs kind
     ((index, simple) :: simples)
   = let* ty := type_of_simple_at expand_const envs kind index simple in

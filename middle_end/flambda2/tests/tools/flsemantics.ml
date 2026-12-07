@@ -38,7 +38,7 @@
    that Simplify is given, is the unit read with, in the place of the mode of
    each, the least that the compiler can say of where a value is,
    [with_unknown_param_modes].) The unit before and the unit after are each
-   converted to a term of the Rocq model (FlambdaModel.v, under
+   converted to a term of the Rocq model (FlambdaTermLanguage.v, under
    middle_end/flambda2/rocq/) and run on the machine extracted from
    FlambdaSemanticsSpec.v. What the two runs come to is printed and compared:
    Simplify is right on the example if, unless the run before is undefined, the
@@ -387,10 +387,19 @@ open Flambda2_kinds
 open Flambda2_numbers
 open Flambda2_bound_identifiers
 open Flambda2_term_basics
-module Maps = Flambda2_rocq_semantics.FlambdaMapSpec
-module Kinds = Flambda2_rocq_semantics.FlambdaKindModel
-module Primitives = Flambda2_rocq_semantics.FlambdaPrimitiveModel
-module Model = Flambda2_rocq_semantics.FlambdaModel
+module Maps = Flambda2_rocq_semantics.FlambdaContainerTypesSpec
+module Kinds = Flambda2_rocq_semantics.FlambdaKind
+module Primitives = Flambda2_rocq_semantics.FlambdaPrimitive
+
+module Model = struct
+  include Flambda2_rocq_semantics.FlambdaIdentifiers
+  include Flambda2_rocq_semantics.FlambdaArity
+  include Flambda2_rocq_semantics.FlambdaApplyContExpr
+  include Flambda2_rocq_semantics.FlambdaApplyExpr
+  include Flambda2_rocq_semantics.FlambdaCodeMetadata
+  include Flambda2_rocq_semantics.FlambdaTermLanguage
+end
+
 module Closure_terms = Flambda2_rocq_semantics.FlambdaClosureTermsSpec
 module Values = Flambda2_rocq_semantics.FlambdaValueSpec
 module Heap_spec = Flambda2_rocq_semantics.FlambdaHeapSpec
@@ -628,9 +637,9 @@ let find_value_slot slot =
 
 (* ---- Primitives ------------------------------------------------------- *)
 
-(* The primitives the model has (FlambdaPrimitiveModel.v), with the fields it
-   keeps of each. One that is not there, or that has a field with a value that
-   is not there, is unsupported. *)
+(* The primitives the model has (FlambdaPrimitive.v), with the fields it keeps
+   of each. One that is not there, or that has a field with a value that is not
+   there, is unsupported. *)
 let convert_kind (kind : Flambda_kind.t) : Kinds.flambda_kind =
   match kind with
   | Value -> Value
@@ -1006,7 +1015,7 @@ let print_array_stores_where_they_differ (before : Model.expr)
       before_immediates before_ignorable before_values after_immediates
       after_ignorable after_values
 
-(* The primitives of the heap (FlambdaPrimitiveModel.heap_primitive), which
+(* The primitives of the heap (FlambdaPrimitive.heap_primitive), which
    [convert_prim] converts with their arguments. These are the kinds that the
    two of arrays carry: those of the arrays whose elements are of kind [Value].
    An array of floats, of naked numbers or of vectors is not in the model. *)
@@ -1228,8 +1237,8 @@ let no_check_while_poisoning what =
       what
 
 (* How a [Let] of a set of closures is converted. The model has two terms for it
-   (FlambdaModel.v): [Let_set_of_closures], which binds every closure of the set
-   at once, as the compiler's [Let] does; and the term that
+   (FlambdaTermLanguage.v): [Let_set_of_closures], which binds every closure of
+   the set at once, as the compiler's [Let] does; and the term that
    FlambdaClosureTermsSpec.let_closures gives, a [Let] of the first closure and,
    for each other closure, a [Let] of its projection from the first.
 
@@ -1350,13 +1359,13 @@ let convert_value_slots (slots : Simple.t Value_slot.Map.t) =
   Value_slot.Map.bindings slots
   |> List.map (fun (slot, s) -> find_value_slot slot, convert_simple s)
 
-(* The model has two presentations of a set of closures (FlambdaModel.v): a set
-   of one function whose function slot is not named, and a set of any number of
-   functions at named function slots. Every unit is converted with the second,
-   whatever its sets: a closure is at the function slot that the compiler's term
-   has for it, and a projection of a value slot names the function slot that the
-   compiler's primitive names ([project_from]), which the model compares with
-   that of the closure.
+(* The model has two presentations of a set of closures (FlambdaTermLanguage.v):
+   a set of one function whose function slot is not named, and a set of any
+   number of functions at named function slots. Every unit is converted with the
+   second, whatever its sets: a closure is at the function slot that the
+   compiler's term has for it, and a projection of a value slot names the
+   function slot that the compiler's primitive names ([project_from]), which the
+   model compares with that of the closure.
 
    This conversion made the first presentation of a unit all of whose sets had
    one function and which projected no function slot, and no longer does. In
@@ -1371,8 +1380,8 @@ let convert_value_slots (slots : Simple.t Value_slot.Map.t) =
    presentation, and no conversion makes one.
 
    CR mshinwell: whether the first presentation is retired from the model is
-   open (see the CR in terms/FlambdaModel.v); if it is, what is left for it here
-   goes with it. *)
+   open (see the CR in terms/FlambdaTermLanguage.v); if it is, what is left for
+   it here goes with it. *)
 
 (* The functions of a set, in order, and its value slots. *)
 let convert_set_of_closures (set : Set_of_closures.t) =
@@ -1853,8 +1862,9 @@ and convert_field_subkinds (fields : Flambda_kind.With_subkind.t list) :
     fields Kinds.Fields_nil
 
 (* The subkinds of parameters, one to a parameter; or none where nothing is
-   stated of any of them, which is what FlambdaModel.make_handler_metadata gives
-   a handler, so that such a handler and a converted one compare equal. *)
+   stated of any of them, which is what
+   FlambdaTermLanguage.make_handler_metadata gives a handler, so that such a
+   handler and a converted one compare equal. *)
 let convert_params_subkinds (params : Bound_parameters.t) =
   let subkinds =
     List.map

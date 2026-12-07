@@ -230,7 +230,7 @@ unit made from OCaml.
 - **Poison.** Where two branches meet with a variant, Simplify unboxes
   it and gives the fields that a branch has not got the constant
   `poison`. The conversion makes it the poison constant of the model
-  (`FlambdaModel.Poison`), of the kind it carries; the unit is then run
+  (`FlambdaIdentifiers.Poison`), of the kind it carries; the unit is then run
   and compared like any other (`option_join.ml`).
 - **Tupled functions.** `let f (a, b) = ...` may be compiled as code
   that takes the two components, with a mark that says a call of
@@ -1062,7 +1062,7 @@ unit made from OCaml.
   make though the model has it. The line of the tool says "the model
   has not got" of both. The machine runs the primitives of the heap
   (`FlambdaSemanticsLetSpec.exec_named`, at a `Let`), and the conversion
-  makes the four of `FlambdaPrimitiveModel.heap_primitive` in these
+  makes the four of `FlambdaPrimitive.heap_primitive` in these
   cases: a block of values marked `Mutable` or `Immutable_unique`
   that has a field, with as many kinds of fields as arguments, where
   the kind of every field says no more than that it is a value (it

@@ -31,18 +31,18 @@
    A type of the model holds maps, which are association lists of which the
    first binding of a key counts, and sets, which are lists. Two types are the
    same when they differ only in how their maps and sets are written: that is
-   the equality of maps of the model ([map_equal], FlambdaMapSpec.v) and the
-   equality of lists as sets, taken through the whole type. [normalise] writes
-   every map and every set of a type in one way (a map without its shadowed
-   bindings, in the order of its keys; a set in order, without repeats), so that
-   two types are the same when their normal forms are equal.
+   the equality of maps of the model ([map_equal], FlambdaContainerTypesSpec.v)
+   and the equality of lists as sets, taken through the whole type. [normalise]
+   writes every map and every set of a type in one way (a map without its
+   shadowed bindings, in the order of its keys; a set in order, without
+   repeats), so that two types are the same when their normal forms are equal.
 
    This is part of what the tests are trusted for: if [same] said yes of types
    that differ in more than that, a disagreement would go unseen. It is not part
    of the conversion. *)
 
-module M = Flambda2_rocq_semantics.FlambdaModel
-module MK = Flambda2_rocq_semantics.FlambdaKindModel
+module M = Flambda2_rocq_semantics.FlambdaIdentifiers
+module MK = Flambda2_rocq_semantics.FlambdaKind
 module MT = Flambda2_rocq_semantics.FlambdaTypeGrammar
 module N = Model_numbers
 

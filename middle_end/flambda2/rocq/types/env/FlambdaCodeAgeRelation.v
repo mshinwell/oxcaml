@@ -26,7 +26,7 @@
    version.
 
    This file is to be reviewed, line by line against
-   middle_end/flambda2/types/env/code_age_relation.ml, as FlambdaModel.v
+   middle_end/flambda2/types/env/code_age_relation.ml, as FlambdaTermLanguage.v
    is against flambda.mli. It holds definitions only. A typing
    environment of the model has a relation (FlambdaTypingEnv.v: [empty]
    in [Typing_env.create] and in
@@ -46,7 +46,7 @@
    files FlambdaTypingEnv*, FlambdaMeet*, FlambdaCodeVersions*,
    FlambdaCodeAgeRelation* and FlambdaCodeAgeCalls*, no definition of
    the tree names these. The code of the model states of which code
-   it is a newer version (FlambdaModel.cm_newer_version_of), and
+   it is a newer version (FlambdaCodeMetadata.cm_newer_version_of), and
    FlambdaCodeVersionsSpec.code_age_of is the relation that the code
    of a static environment states. The machine of the tree
    (FlambdaSemanticsStepSpec.step) reads no relation.
@@ -60,14 +60,16 @@
    What the model has, and how it differs from the compiler:
    - [t] is a map from code ids to code ids, [Code_id.t Code_id.Map.t]:
      if it maps [id1] to [id2], then [id1] is a newer version of [id2].
-     Here it is a map of FlambdaMapSpec.v, a list of pairs of which the
+     Here it is a map of FlambdaContainerTypesSpec.v, a list of pairs of which
+     the
      first one for a code id counts. [add] puts a pair in front, which is
      [Code_id.Map.add] as [lookup] sees it: the pair that the code id had
      is shadowed. [add] checks nothing, as in the compiler, whose comment
      asks for a check of well-formedness there
      (FlambdaCodeAgeRelationSpec.well_formed and the statements on [add]).
    - A set of code ids, [Code_id.Set.t], is a list of code ids in which
-     order and repetition mean nothing (FlambdaMapSpec.v). [Set.mem] is
+     order and repetition mean nothing (FlambdaContainerTypesSpec.v). [Set.mem]
+     is
      [among]; [Set.equal] is [all_among] both ways; [Set.union] is the
      two lists one after the other; [Set.filter] is [filter_ids] below;
      [Set.is_empty] is the test for the empty list.
@@ -110,7 +112,7 @@
 
 From Stdlib Require Import PArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar.
 Import ListNotations.
 

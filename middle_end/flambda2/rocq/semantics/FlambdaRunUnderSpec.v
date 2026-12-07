@@ -55,7 +55,7 @@
 
 From Stdlib Require Import List.
 From OxCamlStdlib Require Import OxCamlLogic.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaValueSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaValueSpec
   FlambdaSemanticsSpec FlambdaBindersSpec FlambdaExitWorldSpec.
 Import ListNotations.
 

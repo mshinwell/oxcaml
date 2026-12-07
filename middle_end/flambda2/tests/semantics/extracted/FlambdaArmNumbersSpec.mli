@@ -1,9 +1,11 @@
 open BinNums
 open BinPos
 open Datatypes
+open FlambdaApplyContExpr
+open FlambdaContainerTypesSpec
 open FlambdaGiveScrutineeSpec
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaIdentifiers
+open FlambdaTermLanguage
 open FlambdaUntagParamsSpec
 open List
 open ListDef

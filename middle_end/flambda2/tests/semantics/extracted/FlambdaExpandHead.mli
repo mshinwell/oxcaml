@@ -1,7 +1,7 @@
 open BinNums
 open FlambdaBindingTime
-open FlambdaKindModel
-open FlambdaModel
+open FlambdaIdentifiers
+open FlambdaKind
 open FlambdaTypeGrammar
 open FlambdaTypingEnv
 

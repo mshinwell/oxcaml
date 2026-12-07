@@ -45,8 +45,8 @@
 
    The names it uses are numbers of a pool that the caller numbered. *)
 
-module M = Flambda2_rocq_semantics.FlambdaModel
-module MK = Flambda2_rocq_semantics.FlambdaKindModel
+module M = Flambda2_rocq_semantics.FlambdaIdentifiers
+module MK = Flambda2_rocq_semantics.FlambdaKind
 module MT = Flambda2_rocq_semantics.FlambdaTypeGrammar
 module N = Flambda2_rocq_types_converter.Model_numbers
 module Random = Minicheck.Splittable_random

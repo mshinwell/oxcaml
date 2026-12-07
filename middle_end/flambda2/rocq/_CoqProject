@@ -8,6 +8,7 @@
 -Q ../../../backend/rocq OxCamlBackend
 -Q ../../../backend/ssa/rocq OxCamlSsa
 -Q ../../../backend/ssa/loop/rocq OxCamlLoop
+-Q algorithms OxCamlFlambda2
 -Q terms OxCamlFlambda2
 -Q semantics OxCamlFlambda2
 -Q wellformed OxCamlFlambda2

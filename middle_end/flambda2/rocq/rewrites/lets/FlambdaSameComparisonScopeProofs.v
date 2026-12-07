@@ -30,8 +30,8 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaPrimitiveModel FlambdaBindersSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
+  FlambdaPrimitive FlambdaBindersSpec
   FlambdaValidatorEquivarianceSpec FlambdaScopedProofs
   FlambdaSameComparisonSpec FlambdaSameComparisonScopeSpec.
 Import ListNotations.
@@ -45,7 +45,7 @@ Proof.
   destruct p as [k lk m | w | op | k o | k o | k b]; try apply incl_refl.
   destruct args as [ | a [ | b [ | c args]]]; try apply incl_refl.
   cbn [fold_same_comparison].
-  destruct (FlambdaModel.simple_eq_dec a b); [ intros x [] | ].
+  destruct (FlambdaIdentifiers.simple_eq_dec a b); [ intros x [] | ].
   destruct a as [x1 | s1 | c1], b as [x2 | s2 | c2];
     first [ apply incl_refl | intros x [] ].
 Qed.

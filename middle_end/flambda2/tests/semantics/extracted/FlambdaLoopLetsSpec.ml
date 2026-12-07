@@ -1,7 +1,7 @@
 open Datatypes
-open FlambdaKindModel
-open FlambdaModel
+open FlambdaKind
 open FlambdaNormaliseSpec
+open FlambdaTermLanguage
 open ListDef
 
 (** val remove_unused_defined_lets_in_loops : kinds_in_scope -> expr -> expr **)

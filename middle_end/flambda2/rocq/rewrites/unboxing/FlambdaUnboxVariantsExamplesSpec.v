@@ -56,8 +56,8 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaModel
-  FlambdaPrimitiveModel FlambdaSemanticsSpec FlambdaCompareSpec
+From OxCamlFlambda2 Require Import FlambdaKind FlambdaTermLanguage
+  FlambdaPrimitive FlambdaSemanticsSpec FlambdaCompareSpec
   FlambdaNormaliseSpec FlambdaBlockLoadSpec FlambdaLoopAliasesSpec
   FlambdaShortcutSpec FlambdaSinkContsSpec FlambdaUnboxSpec
   FlambdaUnusedContsSpec FlambdaUnusedParamsSpec FlambdaValidateSpec

@@ -28,7 +28,7 @@
 (* When filling the hole of a context preserves refinement and equivalence.
 
    This file is to be reviewed: [context] and [plug], against the terms of
-   FlambdaModel.v, and the two statements.
+   FlambdaTermLanguage.v, and the two statements.
 
    A context is a term with one hole, which may be under any binder. With
    the statements, a rewrite proved of two expressions on their own, such as
@@ -46,7 +46,8 @@
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaSemanticsSpec.
+From OxCamlFlambda2 Require Import FlambdaBindersSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode FlambdaSemanticsSpec.
 Import ListNotations.
 
 (* An expression with a hole: the hole itself, or a hole in the body of a

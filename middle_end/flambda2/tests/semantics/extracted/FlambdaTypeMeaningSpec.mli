@@ -1,5 +1,5 @@
 open BinNums
-open FlambdaModel
+open FlambdaIdentifiers
 open FlambdaSemanticsStateSpec
 open FlambdaTypeGrammar
 open FlambdaValueSpec

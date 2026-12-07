@@ -2,8 +2,8 @@ open BinInt
 open BinNums
 open BinPos
 open Datatypes
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
 open FlambdaTypeGrammar
 open List
 open PeanoNat

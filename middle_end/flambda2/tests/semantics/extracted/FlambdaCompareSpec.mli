@@ -2,9 +2,14 @@ open BinInt
 open BinNums
 open BinPos
 open Datatypes
-open FlambdaKindModel
-open FlambdaModel
+open FlambdaApplyContExpr
+open FlambdaApplyExpr
+open FlambdaArity
+open FlambdaCodeMetadata
+open FlambdaIdentifiers
+open FlambdaKind
 open FlambdaPrimitiveLawsSpec
+open FlambdaTermLanguage
 open List
 open ListDef
 open PeanoNat

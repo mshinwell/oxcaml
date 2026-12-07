@@ -40,7 +40,8 @@
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec.
+From OxCamlFlambda2 Require Import FlambdaBindersSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode FlambdaContainerTypesSpec.
 From OxCamlFlambda2 Require Import FlambdaValueSpec FlambdaPrimitiveSpec
   FlambdaHeapSpec FlambdaSubkindSpec.
 From OxCamlFlambda2 Require Import FlambdaSemanticsStateSpec
@@ -97,6 +98,15 @@ Definition partial_or_over_application
         Nat.ltb 0 provided && Nat.ltb provided params
         && is_one_param_of_kind_value return_arity).
 
+(* CR mshinwell: a call of code whose body binds something static is
+   undefined, and so is a recursive [Let_cont] one of whose handlers does
+   ([call_code] and [step], by [binds_statics]). For a binding of a
+   symbol this follows the compiler, which stops on one that is not at
+   toplevel. For a group that binds only code the compiler has no such
+   check (simplify/simplify_named.ml, the case [Static_consts]). So if a
+   pass leaves code bound inside a function or a loop, the model calls
+   undefined a term that the compiler runs. Discrepancy C0-3; no decision
+   yet. *)
 (* A full call of a closure of the code [c] with the values [vs]. The body
    of the code runs with its parameters bound to [vs], [my_closure] bound
    to the closure only where [cm_is_my_closure_used] says that the body

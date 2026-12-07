@@ -1,6 +1,6 @@
 open Datatypes
 open FlambdaHeapLawsSpec
-open FlambdaModel
+open FlambdaTermLanguage
 open List
 
 (** val expr_free_of_heap : expr -> bool **)

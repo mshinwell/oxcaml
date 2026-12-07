@@ -14,51 +14,27 @@
 (*                                                                        *)
 (**************************************************************************)
 
-(* This file writes again for the model, with the compiler's names, types
-   and functions of two files of the compiler; a constructor is prefixed as
-   the comment below says. After middle_end/flambda2/kinds/flambda_kind.mli:
-   [naked_number_kind], [flambda_kind], [standard_int] and [boxable_number]
-   are [Naked_number_kind.t], [t], [Standard_int.t] and [Boxable_number.t],
-   each with the compiler's constructors in their order; [subkind], with
-   [constructor_shapes] and [field_subkinds], is a part of
-   [With_subkind.Non_null_value_subkind.t], cut down as its comment says;
-   [param_subkind] is [With_subkind.t] without its kind, and [any_value] is
-   [With_subkind.any_value]. After middle_end/flambda2/kinds/flambda_kind.ml:
-   [kind_of_standard_int] and [unboxed_kind] are [Standard_int.to_kind] and
-   [Boxable_number.unboxed_kind], case for case. The rest of the file is not
-   a transcription: the functions that decide equality,
-   [boxable_number_of_kind], [says_nothing] and [subkinds_say_nothing].
-
-   The header above is that of
-   middle_end/flambda2/kinds/flambda_kind.mli,
-   the first of the files of the compiler of which this file transcribes
-   parts. The others:
-   - middle_end/flambda2/kinds/flambda_kind.ml,
-     whose header is the same. *)
-
-(* The kinds of Flambda 2, with the compiler's names. The file holds
-   definitions only, in this order; the paths are under
-   middle_end/flambda2/kinds/.
-   - [Naked_number_kind.t] and [Flambda_kind.t] (flambda_kind.mli), and
-     the equality of kinds.
-   - The two restrictions of the naked number kinds that the primitives
-     are given in (FlambdaPrimitiveModel.v): [Standard_int.t], the
-     integers that arithmetic is done on, and [Boxable_number.t], the
-     numbers that have a boxed form, each with its kind
-     (flambda_kind.mli, flambda_kind.ml).
-   - Last, the subkinds of the kind [Value]
-     ([With_subkind.Non_null_value_subkind.t]), for decision D25, at
-     parameters: see [subkind]; and [With_subkind.t]
-     without its kind ([param_subkind]).
+(* The kinds of Flambda 2, with the compiler's names: what a variable, a
+   parameter and a result are made of. After kinds/flambda_kind.mli and
+   kinds/flambda_kind.ml of the compiler. In this order:
+   - [Naked_number_kind.t] and [Flambda_kind.t], with the equality of
+     kinds ([kind_eq_dec], [kind_eqb]);
+   - the two restrictions of the naked number kinds that the primitives
+     take (FlambdaPrimitive.v): [Standard_int.t], the integers that
+     arithmetic is done on, and [Boxable_number.t], the numbers that have
+     a boxed form, each with its kind;
+   - the subkinds of the kind [Value]
+     ([With_subkind.Non_null_value_subkind.t]), cut down for decision
+     D25, at parameters, and [With_subkind.t] without its kind
+     ([param_subkind]), with [any_value] and the tests of whether a list
+     of subkinds states anything;
+   - [kinds_eqb], the equality of two lists of kinds.
    What is left out: the shapes of mixed blocks, and
-   [Standard_int_or_float]. Arities ([Flambda_arity.t]) are in
-   FlambdaModel.v.
-
-   A constructor is prefixed where the compiler's name is that of a
-   constant (FlambdaModel.v) or of another kind here.
-
-   Next: FlambdaPrimitiveModel.v, then FlambdaModel.v. README.md of this
-   folder says in what order the term language is read. *)
+   [Standard_int_or_float]. A constructor is prefixed where the
+   compiler's name is that of a constant (FlambdaIdentifiers.v) or of
+   another kind here. The file requires no other file of the model.
+   Arities are FlambdaArity.v.
+   Where its parts come from: PROVENANCE.md of this folder. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic.
@@ -230,3 +206,7 @@ Definition says_nothing (nullable : bool) (sk : subkind) : bool :=
    every value of the kind is of. The empty list states nothing. *)
 Definition subkinds_say_nothing (sks : list param_subkind) : bool :=
   forallb (fun ps => says_nothing (fst ps) (snd ps)) sks.
+
+(* Equality of lists of kinds. *)
+Definition kinds_eqb (kinds kinds' : list flambda_kind) : bool :=
+  if list_eq_dec kind_eq_dec kinds kinds' then true else false.

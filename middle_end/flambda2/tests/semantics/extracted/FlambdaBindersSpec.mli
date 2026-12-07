@@ -1,9 +1,14 @@
 open BinPos
 open Datatypes
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaApplyContExpr
+open FlambdaApplyExpr
+open FlambdaCode
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
+open FlambdaTermLanguage
 open List
 open ListDef
+open Nat
 
 val free_variables_of_simple : simple -> variable list
 
@@ -54,3 +59,19 @@ val handler_code_closed : continuation_handler -> bool
 val binding_code_closed : static_binding -> bool
 
 val code_is_closed : code -> bool
+
+val binding_binds : static_binding -> bool
+
+val binds_statics : expr -> bool
+
+val handler_binds_statics : continuation_handler -> bool
+
+val handlers_bind_statics : (continuation * continuation_handler) list -> bool
+
+val binders : expr -> nat
+
+val binders_in_handler : continuation_handler -> nat
+
+val binders_in_binding : static_binding -> nat
+
+val binders_in_code : code -> nat

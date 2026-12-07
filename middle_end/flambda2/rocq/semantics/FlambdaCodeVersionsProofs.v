@@ -30,8 +30,9 @@
 
 From Stdlib Require Import PArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
+From OxCamlFlambda2 Require Import FlambdaBindersSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode FlambdaContainerTypesSpec
+  FlambdaContainerTypesProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaWellFormedSpec FlambdaWellFormedProofs FlambdaClosuresProofs
   FlambdaCodeAgeCallsSpec FlambdaCodeAgeCallsProofs FlambdaCodeVersionsSpec.
 From OxCamlFlambda2Types Require Import FlambdaCodeAgeRelation

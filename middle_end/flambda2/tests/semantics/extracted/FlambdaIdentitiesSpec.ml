@@ -1,10 +1,11 @@
 open BinInt
 open BinNums
 open BinPos
-open FlambdaKindModel
-open FlambdaModel
-open FlambdaPrimitiveModel
+open FlambdaIdentifiers
+open FlambdaKind
+open FlambdaPrimitive
 open FlambdaPrimitiveSpec
+open FlambdaTermLanguage
 open FlambdaValueSpec
 
 type outcome =

@@ -1,9 +1,10 @@
 open BinPos
 open Datatypes
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
 open FlambdaNormaliseSpec
-open FlambdaPrimitiveModel
+open FlambdaPrimitive
+open FlambdaTermLanguage
 open FlambdaUnboxParamsSpec
 open FlambdaUnboxVariantsSpec
 open List

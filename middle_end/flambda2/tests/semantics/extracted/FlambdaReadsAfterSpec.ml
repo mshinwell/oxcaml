@@ -1,10 +1,11 @@
 open Datatypes
 open FlambdaBlockLoadSpec
-open FlambdaKindModel
-open FlambdaModel
+open FlambdaIdentifiers
+open FlambdaKind
 open FlambdaNormaliseSpec
-open FlambdaPrimitiveModel
+open FlambdaPrimitive
 open FlambdaPrimitiveSpec
+open FlambdaTermLanguage
 open List
 
 (** val surely_value : simple -> bool **)

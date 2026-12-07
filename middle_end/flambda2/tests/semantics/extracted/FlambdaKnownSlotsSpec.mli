@@ -1,9 +1,11 @@
 open BinPos
 open Datatypes
+open FlambdaCode
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
 open FlambdaKnownSymbolsSpec
-open FlambdaMapSpec
-open FlambdaModel
 open FlambdaStaticsInScopeSpec
+open FlambdaTermLanguage
 open FlambdaWellFormedSpec
 open List
 open ListDef

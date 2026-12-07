@@ -53,7 +53,7 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode FlambdaContainerTypesSpec
   FlambdaBindersSpec FlambdaSemanticsSpec FlambdaNominalSpec
   FlambdaAlphaSpec FlambdaEquivarianceSpec FlambdaWellFormedSpec.
 Import ListNotations.
@@ -467,7 +467,7 @@ Definition stack_needs_distinct_binders_statement : Prop :=
 
 (* The machine with the stack takes an [Apply_cont] for a raise when the
    term says that it is one: it pops the continuation that it applies
-   ([is_raise], FlambdaModel.v). Simplify goes by the corresponding
+   ([is_raise], FlambdaApplyContExpr.v). Simplify goes by the corresponding
    Apply_cont_expr.is_raise, and [step] goes to the named continuation
    in either case. to_cmm goes by the continuation applied: an
    [Apply_cont], alone or as an arm of a [Switch], is a raise when that

@@ -1,9 +1,14 @@
 open BinPos
 open Datatypes
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaApplyContExpr
+open FlambdaApplyExpr
+open FlambdaCode
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
+open FlambdaTermLanguage
 open List
 open ListDef
+open Nat
 
 (** val free_variables_of_simple : simple -> variable list **)
 
@@ -248,3 +253,74 @@ and code_is_closed c =
        (without (code_bound_variables c) (free_variables_of_expr body))
     && Keyed.is_empty (free_continuations_of_code c))
     && code_closed body
+
+(** val binding_binds : static_binding -> bool **)
+
+let binding_binds = function Bind_deleted_code _ -> false | _ -> true
+
+(** val binds_statics : expr -> bool **)
+
+let rec binds_statics = function
+  | Let (_, _, _, body) -> binds_statics body
+  | Let_set_of_closures (_, _, _, body) -> binds_statics body
+  | Let_static (bindings, body) ->
+    existsb binding_binds bindings || binds_statics body
+  | Let_cont_non_recursive (_, h, body) ->
+    handler_binds_statics h || binds_statics body
+  | Let_cont_recursive (handlers, body) ->
+    existsb
+      (fun pat ->
+        let _, h = pat in
+        handler_binds_statics h)
+      handlers
+    || binds_statics body
+  | _ -> false
+
+(** val handler_binds_statics : continuation_handler -> bool **)
+
+and handler_binds_statics = function
+  | Handler (_, _, handler) -> binds_statics handler
+
+(** val handlers_bind_statics : (continuation * continuation_handler) list ->
+    bool **)
+
+let handlers_bind_statics handlers =
+  existsb
+    (fun pat ->
+      let _, h = pat in
+      handler_binds_statics h)
+    handlers
+
+(** val binders : expr -> nat **)
+
+let rec binders = function
+  | Let (_, _, _, body) -> S (binders body)
+  | Let_set_of_closures (bound_vars, _, _, body) ->
+    add (length bound_vars) (binders body)
+  | Let_static (bindings, body) ->
+    add (list_sum (map binders_in_binding bindings)) (binders body)
+  | Let_cont_non_recursive (_, h, body) ->
+    add (binders_in_handler h) (S (binders body))
+  | Let_cont_recursive (handlers, body) ->
+    add
+      (add (length handlers)
+         (list_sum (map (fun kh -> binders_in_handler (snd kh)) handlers)))
+      (binders body)
+  | _ -> O
+
+(** val binders_in_handler : continuation_handler -> nat **)
+
+and binders_in_handler = function
+  | Handler (params, _, handler) -> add (length params) (binders handler)
+
+(** val binders_in_binding : static_binding -> nat **)
+
+and binders_in_binding = function
+  | Bind_code (_, c) -> binders_in_code c
+  | _ -> O
+
+(** val binders_in_code : code -> nat **)
+
+and binders_in_code = function
+  | Code (params, _, _, _, _, body) ->
+    S (add (length params) (S (S (binders body))))

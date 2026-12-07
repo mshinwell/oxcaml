@@ -32,12 +32,12 @@
 
 From Stdlib Require Import ZArith List Bool Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaValueSpec FlambdaPrimitiveModel FlambdaPrimitiveSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaValueSpec FlambdaPrimitive FlambdaPrimitiveSpec
   FlambdaPrimitiveLawsProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaContextProofs FlambdaNominalSpec FlambdaNominalProofs
   FlambdaIdentitiesSpec FlambdaEquivarianceTactic.
-From OxCamlFlambda2 Require FlambdaMapSpec FlambdaHeapLawsProofs
+From OxCamlFlambda2 Require FlambdaContainerTypesSpec FlambdaHeapLawsProofs
   FlambdaSameComparisonSpec FlambdaSameComparisonProofs.
 From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 Import ListNotations.
@@ -481,7 +481,7 @@ Lemma named_of_outcome_exec (statics : static_env) (hp : heap)
   named_of_outcome kind o other = Some d ->
   eval_simple vars other = Some w ->
   (∀ l : location,
-    w = Value_location l -> FlambdaMapSpec.is_bound l hp = true) ->
+    w = Value_location l -> FlambdaContainerTypesSpec.is_bound l hp = true) ->
   eval_named statics vars d = Some v ->
   exec_named statics hp rd vars d = Some (v, hp, rd).
 Proof.
@@ -522,13 +522,13 @@ Proof.
   assert
     (Hbound :
       ∀ l : location,
-        Value_location l ∈ [v1; v2] -> FlambdaMapSpec.is_bound l hp = true).
+        Value_location l ∈ [v1; v2] -> FlambdaContainerTypesSpec.is_bound l hp = true).
   { intros l Hl.
     pose proof
       (FlambdaHeapLawsProofs.exec_prim_locations_bound _ _ _ _ _ _ l Hprim Hl)
       as Hlookup.
-    unfold FlambdaMapSpec.is_bound.
-    destruct (FlambdaMapSpec.lookup l hp); [ reflexivity | contradiction ]. }
+    unfold FlambdaContainerTypesSpec.is_bound.
+    destruct (FlambdaContainerTypesSpec.lookup l hp); [ reflexivity | contradiction ]. }
   assert
     (Hpure :
       prim_reads_heap (Binary b) = false ->

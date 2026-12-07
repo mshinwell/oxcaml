@@ -37,8 +37,9 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaPrimitiveSpec FlambdaPrimitiveLawsProofs
+From OxCamlFlambda2 Require Import FlambdaBindersSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode FlambdaContainerTypesSpec
+  FlambdaContainerTypesProofs FlambdaPrimitiveSpec FlambdaPrimitiveLawsProofs
   FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaNominalSpec
   FlambdaNominalProofs FlambdaAlphaSpec FlambdaAlphaProofs FlambdaInlineSpec
   FlambdaTupledSpec FlambdaNormaliseSpec FlambdaEquivarianceSpec.
@@ -1175,7 +1176,7 @@ Proof.
   rewrite apply_cont_continuations_renamed.
   generalize (apply_cont_continuations ac). intros l. simpl.
   rewrite simples_in_scope_equivariant. f_equal.
-  unfold FlambdaMapSpec.all_among.
+  unfold FlambdaContainerTypesSpec.all_among.
   induction l as [ | k l IH]; simpl; [ reflexivity | ].
   rewrite among_rename_continuation, IH. reflexivity.
 Qed.

@@ -47,7 +47,7 @@
    FlambdaAlphaExitsProofs.v. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaValueSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaValueSpec
   FlambdaSemanticsSpec FlambdaExitWorldSpec FlambdaAlphaSpec
   FlambdaCompareSpec.
 Import ListNotations.

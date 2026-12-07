@@ -44,7 +44,7 @@
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic.
-From OxCamlFlambda2 Require Import FlambdaModel.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode.
 Import ListNotations.
 
 Definition handler_body (h : continuation_handler) : expr :=

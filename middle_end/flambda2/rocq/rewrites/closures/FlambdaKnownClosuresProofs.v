@@ -30,8 +30,8 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaValueSpec FlambdaSemanticsSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
+  FlambdaContainerTypesProofs FlambdaValueSpec FlambdaSemanticsSpec
   FlambdaSemanticsLawsProofs FlambdaContextProofs FlambdaNominalSpec
   FlambdaNominalProofs FlambdaWellFormedSpec FlambdaWellFormedProofs
   FlambdaClosuresProofs FlambdaNormaliseSpec FlambdaKnownClosuresSpec
@@ -508,7 +508,7 @@ Qed.
    - [map_values] as the [map] that it is, so that the laws of lists
      apply to what is known renamed;
    - the lookup of a symbol in what is known renamed, which is a law of
-     maps (FlambdaMapProofs.lookup_map_values) in that form;
+     maps (FlambdaContainerTypesProofs.lookup_map_values) in that form;
    - the test of a variable in a constant of what is known, in the form
      that computation gives it;
    - the laws of [forget_slot_var] and [forget_slot_vars], stated from

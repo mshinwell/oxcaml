@@ -156,8 +156,10 @@ its meaning and prove the statement; neither is shown.
 TEX
   { title => 'Flambda 2', guide => [],
     libraries => [qw(OxCamlFlambda2 OxCamlFlambda2Types)],
-    order => [qw(FlambdaKindModel FlambdaPrimitiveModel FlambdaModel
-      FlambdaMapSpec FlambdaValueSpec FlambdaPrimitiveSpec
+    order => [qw(FlambdaKind FlambdaIdentifiers FlambdaArity
+      FlambdaPrimitive FlambdaApplyContExpr FlambdaApplyExpr
+      FlambdaCodeMetadata FlambdaTermLanguage FlambdaCode
+      FlambdaContainerTypesSpec FlambdaValueSpec FlambdaPrimitiveSpec
       FlambdaSemanticsSpec
       FlambdaWellFormedSpec FlambdaClosuresSpec
       FlambdaContextSpec

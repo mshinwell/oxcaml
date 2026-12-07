@@ -39,8 +39,8 @@
 
 From Stdlib Require Import ZArith List Bool PeanoNat.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaNominalSpec FlambdaNominalProofs FlambdaAlphaSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
+  FlambdaContainerTypesProofs FlambdaNominalSpec FlambdaNominalProofs FlambdaAlphaSpec
   FlambdaAlphaProofs FlambdaNameAbstractionSpec FlambdaNameAbstractionProofs.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeEqualSpec FlambdaTypeRenameSpec FlambdaTypeRenameProofs
@@ -574,7 +574,7 @@ Proof.
 Qed.
 
 Lemma equal_in_bindings_renamed (r : renaming) (envs : Joined_envs.t)
-    (simple : simple) (bindings : list (Index.t * FlambdaModel.simple)) :
+    (simple : simple) (bindings : list (Index.t * FlambdaIdentifiers.simple)) :
   Joined_envs.equal_in_bindings (rename_joined_envs r envs)
     (rename_simple r simple) (Keyed.map_values (rename_simple r) bindings)
   = Joined_envs.equal_in_bindings envs simple bindings.

@@ -104,17 +104,18 @@
    growth of the static environment keeps it. *)
 
 From Stdlib Require Import ZArith List Bool Lia.
+From OxCamlFlambda2 Require Import FlambdaBindersSpec.
 From OxCamlFlambda2 Require Import FlambdaStatedSymbolsSpec
   FlambdaStatedSymbolsProofs.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode FlambdaContainerTypesSpec
+  FlambdaContainerTypesProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaNominalSpec FlambdaCompareSpec FlambdaCompareProofs
   FlambdaNormaliseSpec FlambdaNormaliseProofs FlambdaRoundsProofs
   FlambdaSinkContsProofs FlambdaUnusedParamsSpec FlambdaUnusedParamsProofs
   FlambdaParamAliasesSpec FlambdaParamAliasesProofs FlambdaForwardSpec.
 From OxCamlFlambda2 Require Import FlambdaValueSpec FlambdaPrimitiveLawsProofs.
-From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaSubkindSpec
+From OxCamlFlambda2 Require Import FlambdaKind FlambdaSubkindSpec
   FlambdaWellFormedSpec FlambdaWellFormedProofs FlambdaStatedScopeSpec
   FlambdaStatedScopeProofs.
 Import ListNotations.

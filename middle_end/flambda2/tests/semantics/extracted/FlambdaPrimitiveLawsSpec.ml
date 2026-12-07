@@ -1,9 +1,9 @@
 open BinInt
 open BinNums
 open Datatypes
-open FlambdaKindModel
-open FlambdaModel
-open FlambdaPrimitiveModel
+open FlambdaIdentifiers
+open FlambdaKind
+open FlambdaPrimitive
 open FlambdaPrimitiveSpec
 open List
 

@@ -60,8 +60,8 @@
 
 From Stdlib Require Import ZArith List Bool Arith.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaModel
-  FlambdaMapSpec FlambdaPrimitiveModel FlambdaSemanticsSpec
+From OxCamlFlambda2 Require Import FlambdaKind FlambdaTermLanguage
+  FlambdaContainerTypesSpec FlambdaPrimitive FlambdaSemanticsSpec
   FlambdaNormaliseSpec FlambdaUntagParamsSpec.
 Import ListNotations.
 

@@ -2,14 +2,15 @@ open Datatypes
 open FlambdaArrayLoadSpec
 open FlambdaCompareSpec
 open FlambdaGuardScopeSpec
+open FlambdaIdentifiers
 open FlambdaLiftSpec
 open FlambdaLoopifySpec
-open FlambdaModel
 open FlambdaNeverReturnsSpec
 open FlambdaNormaliseSpec
 open FlambdaRecHandlersSpec
 open FlambdaSimplifyCarriedSpec
 open FlambdaStubCallsSpec
+open FlambdaTermLanguage
 open FlambdaUnusedStaticsSpec
 open FlambdaValidateKnowingSpec
 open FlambdaValidateSpec

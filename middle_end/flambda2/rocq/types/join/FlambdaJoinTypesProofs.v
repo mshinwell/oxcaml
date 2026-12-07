@@ -44,8 +44,9 @@
 
 From Stdlib Require Import ZArith List Bool PeanoNat Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaSemanticsSpec.
+From OxCamlFlambda2 Require Import FlambdaBindersSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
+  FlambdaContainerTypesProofs FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeGrammarProofs FlambdaTypeMeaningSpec FlambdaTypeMeaningProofs
   FlambdaTypeMeaningBoolSpec FlambdaTypeMeaningBoolProofs
@@ -3078,7 +3079,7 @@ Proof.
     Some (None, s1) = Some (x, s') ->
     state_valid s' ∧ grows s s'
     ∧ in_target free_variables_of_option s' x
-    ∧ (∀ (index : Index.t) (simple : FlambdaModel.simple)
+    ∧ (∀ (index : Index.t) (simple : FlambdaIdentifiers.simple)
          (use : Typing_env.t) (statics : static_env)
          (valuation valuation' : env),
          In (index, simple) simples ->
@@ -3146,9 +3147,9 @@ Proof.
         ∧ (∀ (index : Index.t) (head : head_of_kind_value),
              In (index, head)
                ((id, Head_of_kind_value non_null is_null) :: heads) ->
-             ∃ simple : FlambdaModel.simple,
+             ∃ simple : FlambdaIdentifiers.simple,
                In (index, simple) simples ∧ is_null_simple_of head simple)
-        ∧ ∀ (index : Index.t) (simple : FlambdaModel.simple),
+        ∧ ∀ (index : Index.t) (simple : FlambdaIdentifiers.simple),
             In (index, simple) simples ->
             ∃ head : head_of_kind_value,
               In (index, head)
@@ -5995,10 +5996,10 @@ Proof.
              same_names (contents_closures contents) (domain (snd (fst w)))
              ∧ same_names (contents_value_slots contents) (domain (snd w)))
           (fun (w : closure_and_set) contents =>
-             FlambdaMapSpec.all_among (contents_closures contents)
+             FlambdaContainerTypesSpec.all_among (contents_closures contents)
                (domain (snd (fst w)))
              = true
-             ∧ FlambdaMapSpec.all_among (contents_value_slots contents)
+             ∧ FlambdaContainerTypesSpec.all_among (contents_value_slots contents)
                  (domain (snd w))
                = true)
           (fun _ _ => True) _ _ _ _ _ indexes index Hjoined i Hin w Hdomain I)).

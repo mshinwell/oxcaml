@@ -1,8 +1,10 @@
 open BinNums
 open BinPos
-open FlambdaKindModel
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaArity
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
+open FlambdaKind
+open FlambdaTermLanguage
 open OxCamlOption
 
 type location = positive

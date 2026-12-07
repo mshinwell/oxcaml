@@ -1,7 +1,7 @@
 open Datatypes
-open FlambdaModel
 open FlambdaSemanticsLetSpec
 open FlambdaStaticsInScopeSpec
+open FlambdaTermLanguage
 open FlambdaWellFormedSpec
 open List
 

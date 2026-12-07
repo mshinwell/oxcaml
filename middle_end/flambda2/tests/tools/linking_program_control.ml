@@ -47,7 +47,12 @@
 [@@@ocaml.warning "-4"]
 
 open Import
-module Model = Flambda2_rocq_semantics.FlambdaModel
+
+module Model = struct
+  include Flambda2_rocq_semantics.FlambdaApplyExpr
+  include Flambda2_rocq_semantics.FlambdaTermLanguage
+end
+
 module Numbers = Flambda2_rocq_library.BinNums
 module S = Flsemantics
 

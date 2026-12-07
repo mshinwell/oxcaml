@@ -1,8 +1,12 @@
 open BinPos
 open Datatypes
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaApplyExpr
+open FlambdaArity
+open FlambdaCode
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
 open FlambdaNormaliseSpec
+open FlambdaTermLanguage
 open FlambdaUnusedContsSpec
 open ListDef
 open PeanoNat

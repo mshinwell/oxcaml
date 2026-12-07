@@ -1,10 +1,11 @@
 open BinInt
 open Datatypes
-open FlambdaKindModel
-open FlambdaModel
+open FlambdaIdentifiers
+open FlambdaKind
 open FlambdaSimplifyApplySpec
 open FlambdaSimplifyPrimitivesSpec
 open FlambdaSimplifyProjectionsSpec
+open FlambdaTermLanguage
 open FlambdaTypeGrammar
 open FlambdaTypingEnv
 open List

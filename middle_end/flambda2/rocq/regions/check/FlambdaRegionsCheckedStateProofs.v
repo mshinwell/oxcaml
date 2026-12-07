@@ -33,8 +33,9 @@
 
 From Stdlib Require Import ZArith List Bool Lia PeanoNat.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaModel
-  FlambdaMapSpec FlambdaMapProofs FlambdaBindersProofs FlambdaValueSpec
+From OxCamlFlambda2 Require Import FlambdaBindersSpec.
+From OxCamlFlambda2 Require Import FlambdaKind FlambdaTermLanguage FlambdaCode
+  FlambdaContainerTypesSpec FlambdaContainerTypesProofs FlambdaBindersProofs FlambdaValueSpec
   FlambdaHeapLawsProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaClosuresProofs FlambdaRegionsSpec FlambdaRegionsProofs
   FlambdaRegionsReadsProofs FlambdaRegionsFreshProofs
@@ -212,7 +213,7 @@ Record caller_ok (a : caller) : Prop := Caller_ok {
     = Some (caller_marks a);
   caller_placed : marks_placed (rs_frames rs) (caller_marks a) = true;
   caller_among :
-    FlambdaMapSpec.all_among (cs_open (caller_check a))
+    FlambdaContainerTypesSpec.all_among (cs_open (caller_check a))
       (cs_regions (caller_check a))
     = true;
   caller_below :
@@ -344,7 +345,7 @@ Proof.
   - split; [ reflexivity | ]. split; [ reflexivity | ]. split.
     + unfold check_state_scoped, code_state.
       cbn [cs_open cs_regions cs_env cs_contents].
-      cbn [FlambdaMapSpec.all_among andb].
+      cbn [FlambdaContainerTypesSpec.all_among andb].
       rewrite forallb_app, andb_diag. cbn [forallb].
       destruct (ce_closure_local entry); cbn [andb];
         apply forallb_forall; intros [x l] Hin;

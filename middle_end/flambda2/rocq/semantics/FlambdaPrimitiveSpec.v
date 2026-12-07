@@ -16,7 +16,7 @@
 (*                                                                        *)
 (**************************************************************************)
 
-(* This file says what the primitives of FlambdaPrimitiveModel.v compute.
+(* This file says what the primitives of FlambdaPrimitive.v compute.
    [eval_prim statics p vs] gives the result of applying [p] to [vs] without
    consulting the heap, if it has a result. FlambdaHeapSpec.exec_prim handles
    the primitives of the heap and the operations on locations.
@@ -110,7 +110,7 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
   FlambdaValueSpec.
 Import ListNotations.
 

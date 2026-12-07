@@ -1,6 +1,6 @@
 open FlambdaBindingTime
-open FlambdaKindModel
-open FlambdaModel
+open FlambdaIdentifiers
+open FlambdaKind
 open FlambdaProvers
 open FlambdaTypeGrammar
 open FlambdaTypingEnv

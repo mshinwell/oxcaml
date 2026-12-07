@@ -1,6 +1,7 @@
 open Datatypes
-open FlambdaKindModel
-open FlambdaModel
+open FlambdaIdentifiers
+open FlambdaKind
+open FlambdaTermLanguage
 open List
 open ListDef
 open PeanoNat

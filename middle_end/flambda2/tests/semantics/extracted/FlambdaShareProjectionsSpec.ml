@@ -1,8 +1,9 @@
 open BinPos
 open Datatypes
 open FlambdaCseSpec
-open FlambdaModel
+open FlambdaIdentifiers
 open FlambdaNormaliseSpec
+open FlambdaTermLanguage
 open List
 
 (** val is_projection : named -> bool **)

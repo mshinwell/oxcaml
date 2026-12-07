@@ -4,8 +4,8 @@
 #   check-changed-defs.py --reach REV NAME [MAX]
 #
 # The first form, for the range BASE..TIP: the definitions of *Spec.v
-# files (and of FlambdaModel.v, FlambdaPrimitiveModel.v and
-# FlambdaKindModel.v) whose body differs between BASE and TIP and that
+# files (and of the files of middle_end/flambda2/rocq/terms/ that are not
+# Proofs files) whose body differs between BASE and TIP and that
 # are not statements, and for each the statements
 # (Definition ..._statement) of TIP in which its name occurs, directly
 # or through other definitions of those files. The second form: the
@@ -22,8 +22,8 @@
 # for that reason). An item is the sentence that begins at its keyword:
 # text between its full stop and the next item is not compared.
 #
-# FlambdaKindModel.v and FlambdaPrimitiveModel.v import no other file of
-# the model, so an item of theirs is searched for the names that those
+# FlambdaKind.v and FlambdaPrimitive.v import no file of the model but
+# FlambdaKind.v, so an item of theirs is searched for the names that those
 # two files define and for no other: a constructor argument named as a
 # definition of a later file is not a use of that definition. As long
 # as no name is defined both in the two files and elsewhere, what a
@@ -40,13 +40,14 @@ if len(args) < 2:
 MAX = int(args[2]) if len(args) > 2 else 40
 def git(*a):
     return subprocess.check_output(('git',) + a).decode('utf-8', 'replace')
-LEAVES = ('FlambdaKindModel.v', 'FlambdaPrimitiveModel.v')
+LEAVES = ('FlambdaKind.v', 'FlambdaPrimitive.v')
 def short(f):
     return f.split('/')[-1]
 def spec_files(rev):
     out = git('ls-tree', '-r', '--name-only', rev, '--', 'middle_end/flambda2', 'rocq')
     return [f for f in out.split('\n')
-            if f.endswith('Spec.v') or f.endswith('/FlambdaModel.v')
+            if f.endswith('Spec.v')
+            or ('/rocq/terms/' in f and not f.endswith('Proofs.v'))
             or short(f) in LEAVES]
 def strip_comments(s):
     out, depth, i, n = [], 0, 0, len(s)

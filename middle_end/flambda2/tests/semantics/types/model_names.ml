@@ -28,8 +28,8 @@
 (* The names of the compiler as the numbers that names are in the Rocq model.
 
    In the model a variable, a symbol, a code id, a value slot and a function
-   slot are each a [positive] (FlambdaModel.v, FlambdaTypeGrammar.v), and a
-   variable and a symbol may be the same number. The converter of types
+   slot are each a [positive] (FlambdaTermLanguage.v, FlambdaTypeGrammar.v), and
+   a variable and a symbol may be the same number. The converter of types
    (type_converter.ml) is given a numbering: for each sort of name, the number
    of a name of the compiler and the name that has a number.
 

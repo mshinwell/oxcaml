@@ -39,8 +39,8 @@
 
 From Stdlib Require Import ZArith List Bool Permutation.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaSemanticsSpec FlambdaBindersSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode FlambdaContainerTypesSpec
+  FlambdaContainerTypesProofs FlambdaSemanticsSpec FlambdaBindersSpec
   FlambdaNormaliseSpec FlambdaUnusedStaticsSpec FlambdaUnusedHeadStaticsSpec
   FlambdaStaticsOrderSpec
   FlambdaMyClosureSpec FlambdaWellFormedSpec FlambdaLiftSpec
@@ -732,7 +732,7 @@ Proof.
   apply incl_app; [ | exact Hv ].
   intros x Hx. apply among_In.
   exact
-    (proj1 (FlambdaMapProofs.all_among _ _) Hscope x
+    (proj1 (FlambdaContainerTypesProofs.all_among _ _) Hscope x
        (proj2 (among_In _ _) Hx)).
 Qed.
 

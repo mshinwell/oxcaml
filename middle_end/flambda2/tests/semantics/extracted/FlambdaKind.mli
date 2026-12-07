@@ -89,3 +89,5 @@ val any_value : param_subkind
 val says_nothing : bool -> subkind -> bool
 
 val subkinds_say_nothing : param_subkind list -> bool
+
+val kinds_eqb : flambda_kind list -> flambda_kind list -> bool

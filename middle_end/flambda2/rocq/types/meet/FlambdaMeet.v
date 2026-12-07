@@ -213,7 +213,7 @@
      slots, value slots and the names of an extension in the order of
      its maps; here they are gone through in the order in which the
      first map lists them, then those that only the second has
-     ([Keyed.keys_of_both], FlambdaMapSpec.v). The extra variables of
+     ([Keyed.keys_of_both], FlambdaContainerTypesSpec.v). The extra variables of
      [meet_row_like] are defined in the order in which the cases were
      met, where the compiler defines them in the order of the
      variables. So this file is the compiler's algorithm on maps whose
@@ -277,7 +277,7 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningBoolSpec FlambdaTypeEqualSpec FlambdaBindingTime
   FlambdaEnvAliases FlambdaCodeAgeRelation FlambdaTypingEnv

@@ -1,6 +1,9 @@
 open Datatypes
-open FlambdaModel
+open FlambdaApplyContExpr
+open FlambdaApplyExpr
+open FlambdaIdentifiers
 open FlambdaRenamingSpec
+open FlambdaTermLanguage
 open ListDef
 
 val rename_simple : renaming -> simple -> simple

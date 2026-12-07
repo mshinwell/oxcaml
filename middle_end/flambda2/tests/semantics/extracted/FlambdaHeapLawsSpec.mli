@@ -1,6 +1,6 @@
 open Datatypes
-open FlambdaModel
-open FlambdaPrimitiveModel
+open FlambdaPrimitive
+open FlambdaTermLanguage
 open FlambdaValueSpec
 open List
 open ListDef

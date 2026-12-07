@@ -36,7 +36,7 @@
 
 From Stdlib Require Import List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec FlambdaMapProofs
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec FlambdaContainerTypesProofs
   FlambdaNominalSpec FlambdaStaticNamesSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeGrammarProofs FlambdaTypeRenameSpec FlambdaTypeRelabelSpec

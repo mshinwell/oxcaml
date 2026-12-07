@@ -1,10 +1,10 @@
 open BinPos
 open Datatypes
 open FlambdaBindingTime
+open FlambdaContainerTypesSpec
 open FlambdaEnvAliases
-open FlambdaKindModel
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaIdentifiers
+open FlambdaKind
 open FlambdaTypeGrammar
 open FlambdaTypeProject
 open FlambdaTypingEnv

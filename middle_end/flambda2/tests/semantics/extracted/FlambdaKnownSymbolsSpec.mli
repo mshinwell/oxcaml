@@ -1,10 +1,12 @@
 open BinNums
 open Datatypes
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaApplyExpr
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
 open FlambdaNormaliseSpec
-open FlambdaPrimitiveModel
+open FlambdaPrimitive
 open FlambdaSemanticsLetSpec
+open FlambdaTermLanguage
 open FlambdaValueSpec
 open List
 open ListDef

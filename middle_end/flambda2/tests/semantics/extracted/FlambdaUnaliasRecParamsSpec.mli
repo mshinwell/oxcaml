@@ -1,7 +1,8 @@
 open Datatypes
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
 open FlambdaStatedScopeSpec
+open FlambdaTermLanguage
 open FlambdaUnaliasParamsSpec
 open List
 

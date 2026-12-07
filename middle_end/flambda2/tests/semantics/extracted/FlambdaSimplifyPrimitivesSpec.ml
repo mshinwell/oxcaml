@@ -1,5 +1,5 @@
 open FlambdaBindingTime
-open FlambdaModel
+open FlambdaIdentifiers
 open FlambdaTypeGrammar
 open FlambdaTypeWellFormedSpec
 open FlambdaTypingEnv

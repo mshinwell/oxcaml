@@ -1,7 +1,7 @@
 open BinInt
 open BinNums
 open Datatypes
-open FlambdaKindModel
+open FlambdaKind
 open List
 
 (** val shape_of_tag : coq_Z -> constructor_shapes -> field_subkinds option

@@ -1,10 +1,14 @@
 open BinNums
 open BinPos
 open Datatypes
+open FlambdaApplyContExpr
+open FlambdaApplyExpr
+open FlambdaArity
 open FlambdaBindersSpec
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
 open FlambdaPrimitiveLawsSpec
+open FlambdaTermLanguage
 open List
 open ListDef
 open OxCamlList

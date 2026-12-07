@@ -234,7 +234,7 @@
 
 From Stdlib Require Import ZArith List Bool PeanoNat.
 From OxCamlStdlib Require Import OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypeProject
   FlambdaBindingTime FlambdaEnvAliases FlambdaTypingEnv.
 Import ListNotations.
@@ -516,7 +516,7 @@ Module Joined_envs.
   (* [equal_in_all_joined_envs]: a [Simple] has, in each environment of
      a vector, the canonical [Simple] that the vector has there. *)
   Fixpoint equal_in_bindings (envs : t) (simple : simple)
-      (bindings : list (Index.t * FlambdaModel.simple)) : option bool :=
+      (bindings : list (Index.t * FlambdaIdentifiers.simple)) : option bool :=
     match bindings with
     | [] => Some true
     | (index, canonical) :: bindings =>

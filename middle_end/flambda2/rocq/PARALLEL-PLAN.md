@@ -13,7 +13,7 @@ the folders of this directory (`README.md` has the tree).
 
 About 14,000 lines of Rocq, 82 proved statements, no admitted proofs.
 
-- **Terms and machine.** `FlambdaModel.v` is a fragment of Flambda 2
+- **Terms and machine.** `FlambdaTermLanguage.v` is a fragment of Flambda 2
   (`Let`, `Let_static`, both `Let_cont`s, `Apply`, `Apply_cont`,
   `Switch`, `Invalid`; closures with value slots; static constants).
   `FlambdaSemanticsSpec.v` is a deterministic abstract machine, with
@@ -97,7 +97,7 @@ untrusted input; only its effect is verified).
 ## 3. Why naive parallelism fails here
 
 Almost every proof depends on three things: the type `expr`
-(`FlambdaModel.v`), the function `step` (`FlambdaSemanticsSpec.v`) and
+(`FlambdaTermLanguage.v`), the function `step` (`FlambdaSemanticsSpec.v`) and
 the type `state` (`FlambdaSemanticsStateSpec.v`). A change to any of them breaks
 proofs in every file. Recent experience: adding one `if` to `step` for
 recursive continuations needed fixes in eleven files.
@@ -181,7 +181,7 @@ relative to `middle_end/flambda2/`.
 
 ### Core (serialised)
 
-**C0. Core owner and integrator.** Owns `FlambdaModel.v`,
+**C0. Core owner and integrator.** Owns `FlambdaTermLanguage.v`,
 `FlambdaSemantics*`, `FlambdaContext*`, `FlambdaWellFormed*`,
 `rocq/Makefile`, `FlambdaExtract.v`, `rocq/HACKING.md`, the extracted
 directory, and the integration branch. Applies core change requests

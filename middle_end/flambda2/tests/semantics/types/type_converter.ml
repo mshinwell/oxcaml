@@ -78,8 +78,8 @@ module TG = Flambda2_types__Type_grammar
 module TD = Flambda2_types__Type_descr
 module MTC = Flambda2_types__More_type_creators
 module Contents = Flambda2_types__Set_of_closures_contents
-module M = Flambda2_rocq_semantics.FlambdaModel
-module MK = Flambda2_rocq_semantics.FlambdaKindModel
+module M = Flambda2_rocq_semantics.FlambdaIdentifiers
+module MK = Flambda2_rocq_semantics.FlambdaKind
 module MT = Flambda2_rocq_semantics.FlambdaTypeGrammar
 module N = Model_numbers
 module Float32 = Numeric_types.Float32_by_bit_pattern
@@ -434,8 +434,8 @@ let const_of_model (machine_width : machine_width) (const : M.const) :
   | Null -> RWC.const_null
   | Poison kind -> RWC.const_poison (kind_of_model kind) poison_from_the_model
 
-(* [Simple.t]. The model has no coercions (FlambdaModel.v): a [Simple] that has
-   one that is not the identity is refused. *)
+(* [Simple.t]. The model has no coercions (FlambdaTermLanguage.v): a [Simple]
+   that has one that is not the identity is refused. *)
 let simple_to_model (names : Model_names.t) (simple : Simple.t) : M.simple =
   let no_coercion coercion =
     if not (Coercion.is_id coercion)

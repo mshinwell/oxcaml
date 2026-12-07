@@ -47,7 +47,7 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaWellFormedSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaWellFormedSpec.
 
 (* The stack [ts] with all occurrences of the handler [k] removed. *)
 Definition trap_stack_without (k : continuation) (ts : trap_stack)

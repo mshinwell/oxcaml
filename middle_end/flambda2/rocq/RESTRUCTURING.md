@@ -90,7 +90,7 @@ The tool cannot tell these apart, and the split should be made by hand:
 2. **Functions of the semantics** (`step`, `eval_prim`, `run`): what the
    propositions are defined with. They stay in Spec. About 5,800 lines,
    concentrated in `FlambdaPrimitiveSpec`, `FlambdaSemanticsSpec`,
-   `FlambdaHeapSpec`, `FlambdaMapSpec`.
+   `FlambdaHeapSpec`, `FlambdaContainerTypesSpec`.
 3. **Boolean conditions used as premises** (`well_formed_unit`,
    the checks of `FlambdaWellKindedSpec`, `names_in_scope`). No
    proposition is defined with them, so they show as movable above, but
@@ -115,7 +115,7 @@ implementation files, 48 in the three Model files. They are little text
 what a statement quantifies over.
 
 For the terms library the Model files already do this job
-(`FlambdaModel`, `FlambdaKindModel`, `FlambdaPrimitiveModel`: types and
+(`FlambdaTermLanguage`, `FlambdaKind`, `FlambdaPrimitive`: types and
 the few functions that read them). The types library has no equivalent:
 `FlambdaTypeGrammar.v` is 114 lines of types and over 900 lines of
 functions, `FlambdaJoinEnv.v` has 77 lines of types in 1,400.

@@ -36,7 +36,7 @@
    (FlambdaAlphaProofs.alpha_equivalent_sound). *)
 
 From Stdlib Require Import List Bool.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaSemanticsSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaSemanticsSpec
   FlambdaSemanticsLawsProofs FlambdaNominalSpec FlambdaContextSpec
   FlambdaAlphaSpec FlambdaAlphaProofs FlambdaNoArrayValueSpec
   FlambdaNoArrayValueProofs FlambdaNoArrayValueObserversSpec

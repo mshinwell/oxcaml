@@ -2,11 +2,11 @@ open BinInt
 open BinNums
 open BinPos
 open Datatypes
+open FlambdaContainerTypesSpec
 open FlambdaExpandHead
+open FlambdaIdentifiers
 open FlambdaJoinEnv
-open FlambdaKindModel
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaKind
 open FlambdaTypeGrammar
 open FlambdaTypeMeaningBoolSpec
 open FlambdaTypingEnv

@@ -62,8 +62,9 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaValueSpec FlambdaPrimitiveModel FlambdaPrimitiveSpec
+From OxCamlFlambda2 Require Import FlambdaBindersSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode FlambdaKind
+  FlambdaContainerTypesSpec FlambdaValueSpec FlambdaPrimitive FlambdaPrimitiveSpec
   FlambdaHeapSpec FlambdaSemanticsSpec FlambdaNormaliseSpec
   FlambdaUnusedContsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
@@ -1061,7 +1062,7 @@ with simplify_static_binding (tenv : Typing_env.t) (binding : static_binding)
    scope, the parameters at their kinds, and [my_closure] a value where
    the code uses it (FlambdaSimplifyCodeEnvSpec.v). It is kept only if
    neither the body nor what it becomes binds something static
-   (FlambdaSemanticsStateSpec.binds_statics). The model rewrites code at its
+   (FlambdaBindersSpec.binds_statics). The model rewrites code at its
    binding. Simplify rewrites non-stub code where a set of closures uses
    it and gives [my_closure] the type of the closure. *)
 with simplify_code (tenv : Typing_env.t) (c : code) : code :=

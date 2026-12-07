@@ -3,8 +3,8 @@ open FlambdaLiftAroundSpec
 open FlambdaLiftFromArmsSpec
 open FlambdaLiftFromCodeSpec
 open FlambdaLiftSpec
-open FlambdaModel
 open FlambdaMyClosureSpec
+open FlambdaTermLanguage
 open FlambdaUnusedHeadStaticsSpec
 open FlambdaWellFormedSpec
 

@@ -1,11 +1,13 @@
 open BinPos
 open Datatypes
-open FlambdaKindModel
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaApplyExpr
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
+open FlambdaKind
 open FlambdaNormaliseSpec
-open FlambdaPrimitiveModel
+open FlambdaPrimitive
 open FlambdaSubkindOrderSpec
+open FlambdaTermLanguage
 open FlambdaUntagParamsSpec
 open List
 open ListDef

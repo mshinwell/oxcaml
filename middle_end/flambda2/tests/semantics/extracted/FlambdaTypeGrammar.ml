@@ -2,9 +2,9 @@ open BinInt
 open BinNums
 open BinPos
 open Datatypes
-open FlambdaKindModel
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
+open FlambdaKind
 open List
 open ListDef
 open Nat

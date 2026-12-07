@@ -1,8 +1,10 @@
 open BinNums
 open BinPos
 open Datatypes
-open FlambdaModel
+open FlambdaApplyContExpr
+open FlambdaIdentifiers
 open FlambdaNormaliseSpec
+open FlambdaTermLanguage
 open ListDef
 
 (** val shortcut_arm : continuation -> apply_cont -> (coq_Z * apply_cont) ->

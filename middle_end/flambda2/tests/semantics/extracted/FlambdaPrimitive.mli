@@ -1,5 +1,5 @@
 open BinNums
-open FlambdaKindModel
+open FlambdaKind
 
 type signedness =
   | Signed

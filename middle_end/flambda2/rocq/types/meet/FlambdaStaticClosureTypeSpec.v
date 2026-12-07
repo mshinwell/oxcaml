@@ -46,7 +46,7 @@
    defined here.
 
    The function type of the model ([Function_type]) has the code only, and
-   every function slot of [Static_const_closure_of_set] (FlambdaModel.v)
+   every function slot of [Static_const_closure_of_set] (FlambdaTermLanguage.v)
    has code, so every function type of [static_closure_type] is known. The
    model has no function slot whose code is deleted; Simplify gives such a
    slot the unknown function type.
@@ -56,8 +56,8 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaSemanticsSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaMeetGrammar FlambdaExpandHead FlambdaMeetEnv FlambdaMeet

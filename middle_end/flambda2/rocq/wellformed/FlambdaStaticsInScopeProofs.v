@@ -37,21 +37,23 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaMapProofs.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
+From OxCamlFlambda2 Require Import FlambdaBindersSpec.
+From OxCamlFlambda2 Require Import FlambdaContainerTypesProofs.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode FlambdaContainerTypesSpec
   FlambdaPrimitiveSpec FlambdaPrimitiveLawsProofs FlambdaSemanticsSpec
   FlambdaSemanticsLawsProofs FlambdaNominalSpec FlambdaNominalProofs
   FlambdaWellFormedSpec FlambdaWellFormedProofs FlambdaStaticsInScopeSpec.
 From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec FlambdaSemanticsLawsSpec.
 Import ListNotations.
 
-(* [all_among] is the test, here. FlambdaMapProofs.v proves its statement
+(* [all_among] is the test, here. FlambdaContainerTypesProofs.v proves its
+   statement
    under the same name. *)
 Lemma all_among_spec (names allowed : list positive) :
   all_among names allowed = true
   <-> (∀ name : positive,
         among name names = true -> among name allowed = true).
-Proof. exact (FlambdaMapProofs.all_among names allowed). Qed.
+Proof. exact (FlambdaContainerTypesProofs.all_among names allowed). Qed.
 
 (* ======================================================================== *)
 (* One scope inside another                                                 *)
@@ -3146,7 +3148,7 @@ Proof.
         k ∈ continuations_used handler
             ++ without [k0] (continuations_used body)).
     { intros a Ha Hne. apply in_or_app. right. apply among_In.
-      rewrite FlambdaMapProofs.among_without. apply andb_true_iff.
+      rewrite FlambdaContainerTypesProofs.among_without. apply andb_true_iff.
       split; [ apply among_In, (exits_keys_used names_of body k a Ha) | ].
       unfold among. cbn [existsb].
       rewrite (proj2 (Pos.eqb_neq k k0) Hne). reflexivity. }
@@ -3170,7 +3172,7 @@ Proof.
                  handlers
                ++ continuations_used body)).
     { intros a Ha Hnot. apply among_In.
-      rewrite FlambdaMapProofs.among_without, Hnot, andb_true_r.
+      rewrite FlambdaContainerTypesProofs.among_without, Hnot, andb_true_r.
       apply among_In, in_or_app. right.
       exact (exits_keys_used names_of body k a Ha). }
     destruct (group_entry (map fst handlers) (exits names_of body))
@@ -3182,7 +3184,7 @@ Proof.
         pose proof (in_remove_keys_not _ _ _ _ Ha') as Hnot.
         apply in_remove_keys in Ha'.
         apply among_In.
-        rewrite FlambdaMapProofs.among_without, Hnot, andb_true_r.
+        rewrite FlambdaContainerTypesProofs.among_without, Hnot, andb_true_r.
         apply among_In, in_or_app. left.
         clear Hentry Hbody Hnot. revert a' Ha'.
         induction handlers

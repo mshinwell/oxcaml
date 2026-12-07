@@ -43,7 +43,7 @@
      of the goal, and [list_tests] takes, from a test of every element
      of a list, the test of one.
    - [names] closes a goal about lists of names read as sets: [In],
-     [incl], [++], [FlambdaMapSpec.without], the names of an element
+     [incl], [++], [FlambdaContainerTypesSpec.without], the names of an element
      of a list among those of the list, with what is known of those
      forms and of tests on names. It goes by the cases of what is
      known and ends with [tauto] or [congruence]; it looks for no
@@ -65,8 +65,8 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaBindersSpec FlambdaScopedProofs
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
+  FlambdaContainerTypesProofs FlambdaBindersSpec FlambdaScopedProofs
   FlambdaTermInductionProofs FlambdaScopedInductionProofs.
 Import ListNotations.
 

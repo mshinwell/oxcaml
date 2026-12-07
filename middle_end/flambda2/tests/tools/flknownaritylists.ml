@@ -41,8 +41,16 @@
 [@@@ocaml.warning "-4"]
 
 open Import
-module Kinds = Flambda2_rocq_semantics.FlambdaKindModel
-module Model = Flambda2_rocq_semantics.FlambdaModel
+module Kinds = Flambda2_rocq_semantics.FlambdaKind
+
+module Model = struct
+  include Flambda2_rocq_semantics.FlambdaIdentifiers
+  include Flambda2_rocq_semantics.FlambdaArity
+  include Flambda2_rocq_semantics.FlambdaApplyContExpr
+  include Flambda2_rocq_semantics.FlambdaCodeMetadata
+  include Flambda2_rocq_semantics.FlambdaTermLanguage
+end
+
 module Values = Flambda2_rocq_semantics.FlambdaValueSpec
 module S = Flsemantics
 

@@ -31,7 +31,7 @@
    ([Flsemantics.main]); it makes no check of the two terms.
 
    The conversion of the test tool gives, of a [Let] of a set of closures, the
-   term of FlambdaModel.let_closures: a [Let] for each closure. With
+   term of FlambdaTermLanguage.let_closures: a [Let] for each closure. With
    [sets_bound_at_once] set it gives the model's binding of every closure at
    once ([Let_set_of_closures]), and the check then takes each term through
    FlambdaExpandSetsSpec.expand_sets before it does anything with it. The
@@ -65,7 +65,7 @@
    check makes that one with the option unset ([Flsemantics.check_regions]). *)
 
 open Import
-module Model = Flambda2_rocq_semantics.FlambdaModel
+module Model = Flambda2_rocq_semantics.FlambdaTermLanguage
 
 (* The bindings of sets of closures at once in a term, in its handlers and in
    the bodies of its code: how many, and how many of several functions. *)

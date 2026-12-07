@@ -1,12 +1,14 @@
 open Datatypes
+open FlambdaApplyContExpr
 open FlambdaCodeLetsSpec
+open FlambdaContainerTypesSpec
 open FlambdaForwardSpec
-open FlambdaKindModel
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaIdentifiers
+open FlambdaKind
 open FlambdaNormaliseSpec
 open FlambdaStatedScopeSpec
 open FlambdaStatedSymbolsSpec
+open FlambdaTermLanguage
 open ListDef
 open PeanoNat
 

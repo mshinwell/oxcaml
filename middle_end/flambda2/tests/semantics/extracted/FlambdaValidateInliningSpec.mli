@@ -1,9 +1,10 @@
 open Datatypes
+open FlambdaIdentifiers
 open FlambdaInlineCallsAtSpec
 open FlambdaLiftSpec
 open FlambdaLoopifySpec
-open FlambdaModel
 open FlambdaRenameApartSpec
+open FlambdaTermLanguage
 open FlambdaUnusedStaticsSpec
 open FlambdaValidateKnowingSpec
 open FlambdaValidateSpec

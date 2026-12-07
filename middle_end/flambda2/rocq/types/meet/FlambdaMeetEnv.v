@@ -113,7 +113,7 @@
      ([record_demotion], [check_params_and_types]). Not every [None]
      is a fatal error of the compiler: the next item but one has a
      [None] of the model's own.
-   - Coercions. A [Simple] has none (FlambdaModel.v), so the cases for
+   - Coercions. A [Simple] has none (FlambdaTermLanguage.v), so the cases for
      a coercion that is not the identity are not there.
    - A name that is no longer canonical. The model is stricter than
      the compiler here (decision D32).
@@ -168,7 +168,7 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaBindingTime
   FlambdaEnvAliases FlambdaCodeAgeRelation FlambdaTypingEnv
   FlambdaMeetGrammar FlambdaExpandHead.

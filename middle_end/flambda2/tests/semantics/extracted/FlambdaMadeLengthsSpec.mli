@@ -1,6 +1,6 @@
 open Datatypes
 open FlambdaCseSpec
-open FlambdaModel
+open FlambdaTermLanguage
 
 val lengths_knowing : computed -> expr -> expr
 

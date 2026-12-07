@@ -70,7 +70,7 @@ FLAMBDA2_FOLDERS := terms semantics wellformed heap regions/machine \
   rewrites/continuations rewrites/switches rewrites/params rewrites/loops \
   rewrites/unboxing rewrites/lets validation/checks validation/names \
   validation/examples \
-  deprecated/heap-prototype
+  deprecated/heap-prototype algorithms
 FLAMBDA2_TYPES_FOLDERS := types/grammar types/env types/aliases types/meet \
   types/primitives \
   types/join types/provers types/naive deprecated/simplify
@@ -136,6 +136,9 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   nominal/FlambdaAlphaRefinesProofs.v \
   nominal/FlambdaAlphaRefinesSpec.v \
   nominal/FlambdaAlphaSpec.v \
+  terms/FlambdaApplyContExpr.v \
+  terms/FlambdaApplyExpr.v \
+  terms/FlambdaArity.v \
   rewrites/switches/FlambdaArmNumbersNamesProofs.v \
   rewrites/switches/FlambdaArmNumbersProofs.v \
   rewrites/switches/FlambdaArmNumbersSpec.v \
@@ -159,10 +162,12 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   terms/FlambdaClosureTermsSpec.v \
   semantics/FlambdaClosuresProofs.v \
   semantics/FlambdaClosuresSpec.v \
+  terms/FlambdaCode.v \
   semantics/FlambdaCodeAgeCallsProofs.v \
   semantics/FlambdaCodeAgeCallsSpec.v \
   rewrites/closures/FlambdaCodeLetsProofs.v \
   rewrites/closures/FlambdaCodeLetsSpec.v \
+  terms/FlambdaCodeMetadata.v \
   rewrites/common/FlambdaCodeStatedNamesProofs.v \
   rewrites/common/FlambdaCodeStatedProofs.v \
   rewrites/common/FlambdaCodeStatedSpec.v \
@@ -180,6 +185,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   nominal/FlambdaCompareProofs.v \
   nominal/FlambdaCompareSpec.v \
   semantics/FlambdaContAlikeProofs.v \
+  algorithms/FlambdaContainerTypesProofs.v \
+  algorithms/FlambdaContainerTypesSpec.v \
   semantics/FlambdaContextModuloProofs.v \
   semantics/FlambdaContextModuloSpec.v \
   semantics/FlambdaContextProofs.v \
@@ -287,6 +294,7 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   rewrites/statics/FlambdaHoistStaticsObservedSpec.v \
   rewrites/statics/FlambdaHoistStaticsProofs.v \
   rewrites/statics/FlambdaHoistStaticsSpec.v \
+  terms/FlambdaIdentifiers.v \
   rewrites/lets/FlambdaIdentitiesProofs.v \
   rewrites/lets/FlambdaIdentitiesSpec.v \
   semantics/FlambdaImportsProofs.v \
@@ -305,7 +313,7 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   rewrites/continuations/FlambdaInlineTailSpec.v \
   validation/names/FlambdaKeepsScopeProofs.v \
   validation/names/FlambdaKeepsScopeSpec.v \
-  terms/FlambdaKindModel.v \
+  terms/FlambdaKind.v \
   deprecated/heap-prototype/FlambdaKnownArityHeapMachineProofs.v \
   deprecated/heap-prototype/FlambdaKnownArityHeapMachineSpec.v \
   semantics/FlambdaKnownArityProofs.v \
@@ -354,15 +362,12 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   validation/names/FlambdaLoopsScopeSpec.v \
   rewrites/lets/FlambdaMadeLengthsProofs.v \
   rewrites/lets/FlambdaMadeLengthsSpec.v \
-  terms/FlambdaMapProofs.v \
-  terms/FlambdaMapSpec.v \
   rewrites/switches/FlambdaMergeSwitchesProofs.v \
   rewrites/switches/FlambdaMergeSwitchesSpec.v \
   rewrites/switches/FlambdaMergeTablesProofs.v \
   rewrites/switches/FlambdaMergeTablesScopeProofs.v \
   rewrites/switches/FlambdaMergeTablesScopeSpec.v \
   rewrites/switches/FlambdaMergeTablesSpec.v \
-  terms/FlambdaModel.v \
   rewrites/closures/FlambdaMyClosureProofs.v \
   rewrites/closures/FlambdaMyClosureSpec.v \
   nominal/FlambdaNameAbstractionProofs.v \
@@ -402,9 +407,9 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   semantics/FlambdaPartialApplicationProofs.v \
   semantics/FlambdaPartialApplicationSpec.v \
   nominal/FlambdaPermutationSpec.v \
+  terms/FlambdaPrimitive.v \
   semantics/FlambdaPrimitiveLawsProofs.v \
   semantics/FlambdaPrimitiveLawsSpec.v \
-  terms/FlambdaPrimitiveModel.v \
   semantics/FlambdaPrimitiveSpec.v \
   wellformed/FlambdaRangeProofs.v \
   wellformed/FlambdaRangeSpec.v \
@@ -590,6 +595,7 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   semantics/FlambdaSubkindProofs.v \
   semantics/FlambdaSubkindSpec.v \
   terms/FlambdaTermInductionProofs.v \
+  terms/FlambdaTermLanguage.v \
   wellformed/FlambdaTrapProofs.v \
   wellformed/FlambdaTrapSpec.v \
   semantics/FlambdaTupledProofs.v \
@@ -1129,7 +1135,7 @@ all: layout $(SOURCES:.v=.vo) claims
 #
 # Every .v file of the sources begins with a header. For a file of
 # FLAMBDA2_TRANSCRIBED it is the header of a file of the compiler, and
-# the comment under it says of which and why: the recipe asks that its
+# PROVENANCE.md of its folder says of which and why: the recipe asks that its
 # first 26 lines be not the licence header of the other .v files and that
 # the lines of comment at its head have the word License, and does not
 # compare them with the file of the compiler. Every other .v file begins
@@ -1140,6 +1146,10 @@ all: layout $(SOURCES:.v=.vo) claims
 # of the sources, and not those of the lists above, so that a file that
 # no list names is looked at too.
 #
+# The grammar files of terms/ (FlambdaTermLanguage.v, the files that it
+# exports, and FlambdaCode.v) and FlambdaClosureTermsSpec.v carry the
+# header of a file of the compiler; terms/PROVENANCE.md says which, and
+# which of their parts are written after files of the compiler.
 # The files of the machine in semantics/ (FlambdaSemanticsSpec.v and the
 # FlambdaSemantics*Spec.v files that it exports) carry the header of
 # middle_end/flambda2/simplify/simplify_common.ml; semantics/PROVENANCE.md
@@ -1166,10 +1176,16 @@ FLAMBDA2_TRANSCRIBED := \
   semantics/FlambdaSubkindOrderSpec.v \
   semantics/FlambdaTupledProofs.v \
   semantics/FlambdaTupledSpec.v \
+  terms/FlambdaApplyContExpr.v \
+  terms/FlambdaApplyExpr.v \
+  terms/FlambdaArity.v \
   terms/FlambdaClosureTermsSpec.v \
-  terms/FlambdaKindModel.v \
-  terms/FlambdaModel.v \
-  terms/FlambdaPrimitiveModel.v \
+  terms/FlambdaCode.v \
+  terms/FlambdaCodeMetadata.v \
+  terms/FlambdaIdentifiers.v \
+  terms/FlambdaKind.v \
+  terms/FlambdaPrimitive.v \
+  terms/FlambdaTermLanguage.v \
   types/aliases/FlambdaEnvAliases.v \
   types/env/FlambdaBindingTime.v \
   types/env/FlambdaCodeAgeRelation.v \

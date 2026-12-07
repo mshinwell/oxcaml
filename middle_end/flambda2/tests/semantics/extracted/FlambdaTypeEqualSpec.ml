@@ -3,9 +3,9 @@ open BinPos
 open Bool
 open Datatypes
 open FlambdaCompareSpec
-open FlambdaKindModel
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
+open FlambdaKind
 open FlambdaTypeGrammar
 open FlambdaTypeMeaningBoolSpec
 open PeanoNat

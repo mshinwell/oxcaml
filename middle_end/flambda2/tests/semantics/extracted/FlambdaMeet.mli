@@ -4,12 +4,12 @@ open BinPos
 open Datatypes
 open FlambdaBindingTime
 open FlambdaCodeAgeRelation
+open FlambdaContainerTypesSpec
 open FlambdaExpandHead
-open FlambdaKindModel
-open FlambdaMapSpec
+open FlambdaIdentifiers
+open FlambdaKind
 open FlambdaMeetEnv
 open FlambdaMeetGrammar
-open FlambdaModel
 open FlambdaTypeEqualSpec
 open FlambdaTypeGrammar
 open FlambdaTypeMeaningBoolSpec

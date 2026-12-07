@@ -38,13 +38,13 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode FlambdaContainerTypesSpec
+  FlambdaContainerTypesProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaNominalSpec FlambdaNominalProofs FlambdaAlphaSpec FlambdaAlphaProofs
   FlambdaInlineSpec FlambdaNormaliseSpec FlambdaEquivarianceSpec
   FlambdaEquivarianceProofs FlambdaUnusedContsSpec FlambdaUnusedStaticsSpec
   FlambdaUnusedHeadStaticsSpec
-  FlambdaPrimitiveModel FlambdaPrimitiveSpec FlambdaBlockLoadSpec
+  FlambdaPrimitive FlambdaPrimitiveSpec FlambdaBlockLoadSpec
   FlambdaBindersSpec FlambdaFreeNamesSpec FlambdaFreeNamesProofs
   FlambdaUnboxSpec FlambdaWellFormedSpec FlambdaWellKindedSpec
   FlambdaCompareSpec FlambdaCompareAlphaSpec FlambdaCompareAlphaProofs
@@ -318,7 +318,7 @@ Proof.
   exact (IH params_kinds ((param, kind) :: kinds)).
 Qed.
 
-(* What a call binds [my_closure] to (FlambdaModel.my_closure_bound),
+(* What a call binds [my_closure] to (FlambdaCode.my_closure_bound),
    as a kind in scope. *)
 Lemma my_closure_bound_renamed (r : renaming) (used : bool)
     (my_closure : variable) :

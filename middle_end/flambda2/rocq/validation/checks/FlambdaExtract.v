@@ -41,9 +41,10 @@
 
    Nothing of the model is realised by hand-written OCaml: the
    primitives, their evaluation and their equality test are extracted
-   like the rest (FlambdaPrimitiveModel.v, FlambdaPrimitiveSpec.v).
+   like the rest (FlambdaPrimitive.v, FlambdaPrimitiveSpec.v).
 
-   The finite maps and the sets of names of FlambdaMapSpec.v are extracted
+   The finite maps and the sets of names of FlambdaContainerTypesSpec.v are
+   extracted
    in full, used by the machine or not, so that tests of what is built on
    them have them. Of its module [Keyed], for other keys, nothing is in
    the list yet: an operation of it is added when a test tool asks.
@@ -53,7 +54,7 @@
 
 From Stdlib Require Extraction.
 From Stdlib Require Import ExtrOcamlBasic.
-From OxCamlFlambda2 Require Import FlambdaMapSpec FlambdaModel
+From OxCamlFlambda2 Require Import FlambdaContainerTypesSpec FlambdaTermLanguage
   FlambdaBindersSpec FlambdaSemanticsSpec FlambdaWellFormedSpec
   FlambdaWellKindedSpec FlambdaBlockLoadSpec FlambdaCodeLetsSpec
   FlambdaCompareSpec

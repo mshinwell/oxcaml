@@ -4,10 +4,10 @@ open BinPos
 open Datatypes
 open FlambdaBindingTime
 open FlambdaCompareSpec
+open FlambdaContainerTypesSpec
 open FlambdaExpandHead
-open FlambdaKindModel
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaIdentifiers
+open FlambdaKind
 open FlambdaTypeAccessSpec
 open FlambdaTypeEqualSpec
 open FlambdaTypeGrammar

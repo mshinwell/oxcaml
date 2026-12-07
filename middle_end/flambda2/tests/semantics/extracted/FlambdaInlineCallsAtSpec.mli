@@ -1,8 +1,9 @@
 open BinNums
+open FlambdaContainerTypesSpec
+open FlambdaIdentifiers
 open FlambdaLiftSpec
-open FlambdaMapSpec
-open FlambdaModel
 open FlambdaNormaliseSpec
+open FlambdaTermLanguage
 open ListDef
 
 type calls_in_code = (code_id * path list) list

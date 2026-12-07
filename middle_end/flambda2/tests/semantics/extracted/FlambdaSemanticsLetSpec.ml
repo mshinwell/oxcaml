@@ -1,10 +1,11 @@
 open Datatypes
+open FlambdaContainerTypesSpec
 open FlambdaHeapSpec
-open FlambdaKindModel
-open FlambdaMapSpec
-open FlambdaModel
+open FlambdaIdentifiers
+open FlambdaKind
 open FlambdaPrimitiveSpec
 open FlambdaSemanticsStateSpec
+open FlambdaTermLanguage
 open FlambdaValueSpec
 open ListDef
 
