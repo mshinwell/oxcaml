@@ -685,15 +685,16 @@ let mk_no_flambda2_cse f =
 let mk_flambda2_mutable_unboxing f =
   ( "-flambda2-mutable-unboxing",
     Arg.Unit f,
-    Printf.sprintf " Unbox mutable blocks that do not escape%s (Flambda 2 only)"
+    Printf.sprintf
+      " Unbox blocks that do not escape in the flow analysis%s (Flambda 2 only)"
       (format_default Flambda2.Default.mutable_unboxing) )
 
 let mk_no_flambda2_mutable_unboxing f =
   ( "-no-flambda2-mutable-unboxing",
     Arg.Unit f,
     Printf.sprintf
-      " Do not unbox mutable blocks: a local reference that does not\n\
-      \     escape stays a block%s (Flambda 2 only)"
+      " Do not unbox blocks that do not escape in the flow analysis of\n\
+      \     Simplify%s (Flambda 2 only)"
       (format_not_default Flambda2.Default.mutable_unboxing) )
 
 let mk_flambda2_unbox_along_intra_function_control_flow f =
