@@ -7,9 +7,10 @@ open FlambdaInlineSpec
 open FlambdaKindModel
 open FlambdaMapSpec
 open FlambdaModel
-open FlambdaNominalSpec
+open FlambdaPermutationSpec
 open FlambdaPrimitiveModel
 open FlambdaPrimitiveSpec
+open FlambdaRenamingSpec
 open FlambdaSemanticsStateSpec
 open FlambdaSemanticsSwitchSpec
 open FlambdaStatedScopeSpec

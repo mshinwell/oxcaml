@@ -29,62 +29,29 @@
 
    This file is to be reviewed: the statements, against those of
    FlambdaCanonicalFreeNamesSpec.v and FlambdaAlphaSpec.v that they
-   restate, and
-   against the compiler's [Name_abstraction.pattern_match] and
-   [pattern_match_pair] (nominal/name_abstraction.ml), which open a
-   binder at a fresh name and two binders at one fresh name.
-
-   FlambdaCanonicalFreeNamesSpec.v says of each binder that a renaming
-   may be applied to the bound names and their scope if it fixes the other
-   free names of the scope. That is the general form: any permutation,
-   with the names it must not move said by a premise. The compiler uses
-   one case of it, the swap of the bound name with a fresh one. Here
-   that case is said with the quantifier of
-   FlambdaFreshQuantifierSpec.v, and the rules of alpha-equivalence at
-   a binder are given in the form in which two terms are compared.
-
-   - A fresh name is not free: the free names of an expression are a
-     list (FlambdaBindersSpec.v), and all but finitely many names are
-     outside a list (FlambdaFreshQuantifierSpec.for_fresh_avoids_statement).
-     This is what lets a premise "not free in the body" be discharged
-     by the quantifier.
-   - Opening a binder at a fresh name: the variable of a [Let], the
+   restate, and against the compiler's [Name_abstraction.pattern_match]
+   and [pattern_match_pair] (nominal/name_abstraction.ml), which open a
+   binder at a fresh name and two binders at one fresh name:
+   - opening a binder at a fresh name: the variable of a [Let], the
      continuation of a [Let_cont], the parameters of a handler
      ([freshen_let_fresh_statement] and the two after it). Each is the
-     statement of FlambdaCanonicalFreeNamesSpec.v for a swap, with the
-     premise that the new name is not free replaced by the quantifier.
-     Nothing is gained in strength, and something is hidden: the
-     statement of FlambdaCanonicalFreeNamesSpec.v says which names will
-     do (those not free in the scope), and a rewrite that has a name in
-     hand needs that.
-   - Two binders compared at one fresh name. Two [Let]s with the same
-     kind and the same defining expression are alpha-equivalent if
-     their bodies are, once the two bound variables are exchanged for
-     one name that is free in neither body ([alpha_let_at_statement]);
-     so they are if that holds for a fresh name
-     ([alpha_let_fresh_statement]). The same for the continuation of a
-     [Let_cont] and for the parameters of a handler, a list of names
-     that repeats none, the two handlers having the same metadata (the
-     kinds of their parameters). The first form asks for one
-     name and is the one to use when a proof has a fresh name in hand;
-     the second is the first with the side conditions hidden. These are
-     rules that [alpha_equivalent] obeys, not new constructors of it.
-   - The variables of a [Let_set_of_closures] have no statement in this
-     file. The general form for them is
-     FlambdaCanonicalFreeNamesSpec.rename_let_set_canonical_statement,
-     and the rule that compares two such bindings at the same new
-     names is a lemma of FlambdaCompareConverseProofs.v
-     ([alpha_let_set_at]).
-   - The comparison of FlambdaCompareSpec.v pairs the two bound names
-     of a binder where the compiler's comparison opens both binders at
-     one fresh name. On names the two do the same
-     ([names_match_fresh_statement]).
-
-   The code that an expression binds is closed in every statement, as
-   in the files this one restates.
-
-   Nothing is trusted here. The proofs are in
-   FlambdaFreshBindersProofs.v, which needs no review. *)
+     statement of FlambdaCanonicalFreeNamesSpec.v for a swap
+     (FlambdaRenamingSpec.swap_variable and the three after it), with
+     the premise "not free in the scope" said by the quantifier of
+     FlambdaFreshQuantifierSpec.v;
+   - two binders compared at one name: two [Let]s, two [Let_cont]s or
+     two handlers are alpha-equivalent if their scopes are, once the
+     bound names of each are exchanged for one name that is free in
+     neither ([alpha_let_at_statement]), and so if that holds of a
+     fresh name ([alpha_let_fresh_statement]);
+   - the comparison of FlambdaCompareSpec.v pairs the two bound names
+     where the compiler opens both binders at one fresh name; on names
+     the two do the same ([names_match_fresh_statement]).
+   The variables of a [Let_set_of_closures] have no statement here. The
+   code that an expression binds is closed in every statement. The
+   proofs are in FlambdaFreshBindersProofs.v, which needs no review. The
+   README.md of middle_end/flambda2/rocq/ explains the term
+   alpha-equivalent. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
@@ -92,25 +59,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaSemanticsSpec FlambdaBindersSpec FlambdaNominalSpec
   FlambdaAlphaSpec FlambdaCompareSpec FlambdaFreshQuantifierSpec.
 Import ListNotations.
-
-(* ======================================================================== *)
-(* The swaps                                                                *)
-(* ======================================================================== *)
-
-(* The renaming that exchanges a variable with another, or a
-   continuation; and the one that exchanges each name of a list with the
-   name at its position in another. *)
-Definition swap_variable (x fresh : variable) : renaming :=
-  Renaming [(x, fresh)] [].
-
-Definition swap_continuation (k fresh : continuation) : renaming :=
-  Renaming [] [(k, fresh)].
-
-Definition swap_variables (xs fresh : list variable) : renaming :=
-  Renaming (combine xs fresh) [].
-
-Definition swap_continuations (ks fresh : list continuation) : renaming :=
-  Renaming [] (combine ks fresh).
+From OxCamlFlambda2 Require Export FlambdaRenamingSpec.
 
 (* ======================================================================== *)
 (* Opening a binder at a fresh name                                         *)

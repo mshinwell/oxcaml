@@ -231,6 +231,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   nominal/FlambdaExprStaticNamesSpec.v \
   semantics/FlambdaExtcallProofs.v \
   semantics/FlambdaExtcallSpec.v \
+  nominal/FlambdaFiniteSupportExprProofs.v \
+  nominal/FlambdaFiniteSupportExprSpec.v \
   rewrites/closures/FlambdaFloatCodeProofs.v \
   rewrites/closures/FlambdaFloatCodeSpec.v \
   rewrites/closures/FlambdaForgetVersionsProofs.v \
@@ -246,11 +248,15 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   rewrites/continuations/FlambdaForwardProofs.v \
   rewrites/continuations/FlambdaForwardSpec.v \
   nominal/FlambdaFreeNamesProofs.v \
+  nominal/FlambdaFreeNamesRelationsProofs.v \
+  nominal/FlambdaFreeNamesRelationsSpec.v \
   nominal/FlambdaFreeNamesSpec.v \
   nominal/FlambdaFreshAbstractionProofs.v \
   nominal/FlambdaFreshAbstractionSpec.v \
   nominal/FlambdaFreshBindersProofs.v \
   nominal/FlambdaFreshBindersSpec.v \
+  nominal/FlambdaFreshNameProofs.v \
+  nominal/FlambdaFreshNameSpec.v \
   nominal/FlambdaFreshQuantifierProofs.v \
   nominal/FlambdaFreshQuantifierSpec.v \
   rewrites/switches/FlambdaGiveScrutineeNamesProofs.v \
@@ -395,6 +401,7 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   rewrites/params/FlambdaParamOrderSpec.v \
   semantics/FlambdaPartialApplicationProofs.v \
   semantics/FlambdaPartialApplicationSpec.v \
+  nominal/FlambdaPermutationSpec.v \
   semantics/FlambdaPrimitiveLawsProofs.v \
   semantics/FlambdaPrimitiveLawsSpec.v \
   terms/FlambdaPrimitiveModel.v \
@@ -483,6 +490,7 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   nominal/FlambdaRenameApartCanonicalSpec.v \
   nominal/FlambdaRenameApartProofs.v \
   nominal/FlambdaRenameApartSpec.v \
+  nominal/FlambdaRenamingSpec.v \
   rewrites/lets/FlambdaSameComparisonProofs.v \
   rewrites/lets/FlambdaSameComparisonScopeProofs.v \
   rewrites/lets/FlambdaSameComparisonScopeSpec.v \
@@ -629,6 +637,8 @@ FLAMBDA2 := $(addprefix $(FLAMBDA2_DIR)/, \
   rewrites/unboxing/FlambdaUntagParamsNamesProofs.v \
   rewrites/unboxing/FlambdaUntagParamsProofs.v \
   rewrites/unboxing/FlambdaUntagParamsSpec.v \
+  nominal/FlambdaUnusedBindingsProofs.v \
+  nominal/FlambdaUnusedBindingsSpec.v \
   rewrites/continuations/FlambdaUnusedContsProofs.v \
   rewrites/continuations/FlambdaUnusedContsSpec.v \
   rewrites/params/FlambdaUnusedParamsProofs.v \

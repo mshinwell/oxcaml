@@ -31,7 +31,7 @@
 
    The join is [join_with_parameters] of FlambdaJoinMeetRenameSpec.v,
    with the compiler's choices, the model's source of new names
-   (FlambdaNameAbstractionSpec.fresh_name), and the depth and fuels of
+   (FlambdaFreshNameSpec.fresh_name), and the depth and fuels of
    FlambdaJoinMeetExamplesSpec.v. FlambdaJoinMeetRenameSpec.v states that
    the join with the source renamed, of renamed arguments, gives the
    renamed answer. This file shows that with one source on both sides the

@@ -85,7 +85,8 @@
    [free_variables_of_expr] lists the free variables of a handler, to
    put the parameters of the handler in an order. A renaming changes
    that list name by name and keeps its order
-   (FlambdaAlphaSpec.free_variables_equivariant_statement). The compiler's
+   (FlambdaFiniteSupportExprSpec.free_variables_equivariant_statement). The
+   compiler's
    [Name_occurrences.t] also counts occurrences and tells their modes;
    the model has neither.
 

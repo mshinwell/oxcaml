@@ -1,9 +1,10 @@
 open BinInt
 open Datatypes
+open FlambdaFiniteSupportExprSpec
 open FlambdaKindModel
 open FlambdaModel
-open FlambdaNominalSpec
 open FlambdaPrimitiveModel
+open FlambdaRenamingSpec
 open FlambdaSemanticsCallSpec
 
 val let_tuple_fields : variable list -> nat -> nat -> simple -> expr -> expr

@@ -695,6 +695,37 @@ of `alpha_equivalent`, and, as of every two terms with distinct
 binders and closed code, that the comparison decides whether they are
 alpha-equivalent.
 
+`FlambdaFreshBindersSpec.v` gives the rules at a binder in two forms:
+one asks for one name that is free in neither scope
+(`alpha_let_at_statement` and the statements beside it), and one says it
+with the quantifier (`alpha_let_fresh_statement` and the statements
+beside it). A proof that has a fresh name in hand uses the first; the
+second is the first with the side conditions hidden. The statements of
+that file that open a binder at a fresh name are those of
+`FlambdaCanonicalFreeNamesSpec.v` for a swap, with the quantifier for
+the premise that the new name is not free. They are no stronger, and
+they hide which names will do: the statements of
+`FlambdaCanonicalFreeNamesSpec.v` say it (the names not free in the
+scope), and a rewrite that has a name in hand needs that. All of these
+are rules that `alpha_equivalent` obeys, not constructors of it. For the
+variables of a `Let_set_of_closures` the general form is
+`FlambdaCanonicalFreeNamesSpec.rename_let_set_canonical_statement`, and
+two such bindings are compared at the same new names by a lemma,
+`FlambdaCompareConverseProofs.alpha_let_set_at`.
+
+The statements that a bound name may be renamed
+(`FlambdaCanonicalFreeNamesSpec.v`) are written with the free names that
+go into code, and their names end in `_canonical`. The theorems of
+`FlambdaNominalProofs.v` and `FlambdaAlphaProofs.v` with the same names
+without the suffix (`rename_let` and so on) are the same statements
+written with the relations "is free in", and proofs use them. Each
+statement is proved from its theorem and from
+`FlambdaFreeNamesSpec.var_free_among_statement` and
+`cont_free_among_statement`: what is free by a relation is among the
+list, whatever the code. So its premise about names asks at least as
+much as that of the theorem, and the two are the same where code is
+closed (`FlambdaFreeNamesSpec.var_free_agrees_statement`).
+
 Outside those terms the comparison accepts more, and is still sound.
 Two pairs of terms are accepted and proved not alpha-equivalent:
 
@@ -782,6 +813,40 @@ equality (`=` where there is no binder, alpha-equivalence for
 expressions); a name abstraction is a pair of bound names and a scope,
 equal to another when each can be opened, by a permutation that fixes
 its free names, to the same bound names and equal scopes.
+
+Three relations are kept apart. The laws of the action (identity,
+composition) and the free names of a renamed value are stated with `=`,
+equality of values as they are written. The support law is stated with
+`equal`, since a permutation that fixes the free names of a term with
+binders gives another tree. What a client means by two values behaving
+alike is not part of the interface.
+
+Where the interface differs from the compiler's:
+
+- One sort of name at a time. The compiler's `Renaming.t` is a
+  permutation for each sort (variables, continuations) and its
+  `Name_occurrences.t` a set for each; an instance here is for one sort,
+  with a permutation (`FlambdaPermutationSpec.permutation`) and a set of
+  names. A type that holds names of two sorts is an instance twice, once
+  for each, and a new sort of name, such as the locations of a heap,
+  needs no change to the interface.
+- `apply_renaming` takes the permutation first, as `rename_expr` takes
+  the renaming first.
+- `pattern_match` takes the permutation that opens the abstraction. The
+  compiler builds one, from the delayed renaming and fresh names
+  (`Bindable.import_and_rename`); any permutation that fixes the free
+  names of the abstraction serves (`opens`), and
+  `pattern_match_well_defined_statement` says that the choice does not
+  matter.
+- A bindable may repeat a name; no law asks that its names be distinct
+  (section 10 says what the compiler checks).
+- There are no name modes and no counts of occurrences; no renaming is
+  delayed, and there is no import.
+- `fresh_name` (`FlambdaFreshNameSpec.v`) is the one function that looks
+  at names other than to compare them for equality.
+- The interface is in a module, `Nominal`, so that its short names
+  (`free_names`, `equal`, `create`) are seen only by a file that imports
+  the module.
 
 Instances: `simple`, `named`, static constants and environments;
 expressions whose code is closed, for each sort; and, in the types

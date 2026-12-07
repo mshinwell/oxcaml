@@ -41,7 +41,7 @@
    ([validate_unit_related_equivariant_statement],
    FlambdaValidateRelatedRenameSpec.v).
 
-   A renaming ([renaming], FlambdaNominalSpec.v) acts on variables and
+   A renaming ([renaming], FlambdaRenamingSpec.v) acts on variables and
    continuations only, so the imports, the names to remove, the value
    slots and the code ids kept are not renamed. The liftings and the
    continuations given for the loops are renamed with the terms

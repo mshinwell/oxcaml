@@ -65,12 +65,12 @@ Import ListNotations.
 Local Open Scope Z_scope.
 
 (* [fresh_location], the location that an allocation takes, is
-   FlambdaNameAbstractionSpec.fresh_name of the domain of the heap. That is
+   FlambdaFreshNameSpec.fresh_name of the domain of the heap. That is
    the one function that looks at the number that a name is, for locations
    as for variables. *)
 Definition fresh_location_fresh_name_statement : Prop :=
   ∀ h : heap,
-    fresh_location h = FlambdaNameAbstractionSpec.fresh_name (domain h).
+    fresh_location h = FlambdaFreshNameSpec.fresh_name (domain h).
 
 (* ======================================================================== *)
 (* A machine with a heap                                                    *)

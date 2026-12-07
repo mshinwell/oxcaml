@@ -30,124 +30,33 @@
 
    This file is to be reviewed, against
    middle_end/flambda2/nominal/contains_names.ml ([contains_names]),
-   bindable.ml ([bindable]), permutation.ml (the permutations of
-   FlambdaNominalSpec.v), name_abstraction.ml and .mli
-   ([name_abstraction], [create], [pattern_match],
-   [pattern_match_pair_statement]), and the statements.
-
-   The compiler has one signature for a type whose values contain names,
-   [Contains_names.S]: [apply_renaming] and [free_names]. A binder is a
-   [Name_abstraction.t] of a [Bindable.t] and a term, and the only way to
-   read one is [pattern_match], which gives the bound names and the term
-   renamed so that the bound names are fresh. That is the theory of
-   nominal sets: a permutation action with a finite support, and atom
-   abstraction with concretion at a fresh atom.
-
-   Here is the same interface with what the compiler leaves unsaid: the
-   laws, and the equality. Rocq has no quotients, so a type is given with
-   the relation that stands for equality of what its values denote
-   ([equal]): for a type with no binder it is [=], and for expressions it
-   is alpha-equivalence. Three relations are kept apart. Equality of
-   values as they are written, [=]: the laws of the action (identity,
-   composition) and the free names of a renamed value are stated with
-   it. [equal]: the support law is stated with it, since a permutation
-   that fixes the free names of a term with binders gives another tree.
-   And what a client means by two values behaving alike, which is not
-   part of the interface.
-
-   The laws ([nominal]) are that [equal] is an equivalence, that the
-   permutations act as a group, that the action preserves [equal] and
-   commutes with [free_names], that [equal] values have the same free
-   names, and that a permutation fixing the free names of a value gives
-   an [equal] value. The last is what makes [free_names] a support.
-
-   A name abstraction is a pair; its equality is that of nominal sets,
-   stated with permutations: two abstractions are equal when each can be
-   renamed, without touching its free names, so that the bound names are
-   the same and the scopes equal ([equal_abstraction]). The statements:
-   - abstractions over a bindable and a term are again things that
-     contain names, with all the laws ([abstraction_nominal_statement]).
-     Among them is the defining property: an abstraction renamed by a
-     permutation that fixes its free names is equal to it;
-   - pairs are too ([pair_nominal_statement]);
-   - [pattern_match_pair_statement]: equal abstractions opened at the
-     same bound names have equal scopes, whichever names those are. So
-     comparing two abstractions by opening both at one fresh choice, as
-     the compiler does, does not depend on the choice;
-   - [invents_no_names_statement]: an equivariant function introduces no
-     name;
-   - the instances that need no term: a type with no names in it
-     ([no_names]: run-time values are one), a name and a list of names
-     as bindables ([single_name], [list_of_names]: the variable of a
-     [Let]; the parameters of a handler, the variables of a
-     [Let_set_of_closures]);
-   - [pattern_match_well_defined_statement]: a function defined through
-     [pattern_match] gives equal results on equal abstractions, whichever
-     permutation opens each, if it is equivariant and no bound name is
-     free in its result. This is what replaces "well defined on
-     classes".
-
-   Differences from the compiler.
-   - One sort of name at a time. The compiler's [Renaming.t] is a
-     permutation for each sort (variables, continuations) and its
-     [Name_occurrences.t] a set for each; here an instance is for one
-     sort, with a permutation ([FlambdaNominalSpec.permutation]) and a
-     set of names. A type that holds names of two sorts is an instance
-     twice, once for each, and a new sort of name, such as the locations
-     of a heap, needs no change here.
-   - [apply_renaming] takes the permutation first, as [rename_expr]
-     takes the renaming first.
-   - [pattern_match] takes the permutation that opens the abstraction.
-     The compiler builds one, from the delayed renaming and fresh names
-     ([Bindable.import_and_rename]); any permutation that fixes the free
-     names of the abstraction serves ([opens]), and the last statement
-     says the choice does not matter. [fresh_name] is the one function
-     that looks at names other than to compare them for equality.
-   - A bindable here may repeat a name; the compiler's may not
-     ([Bound_continuations.create], and [Bound_parameters.create] under
-     invariant checks). No law needs it.
-   - There are no name modes and no counts of occurrences.
-   - No renaming is delayed, and there is no import.
-
-   The interface is in a module, [Nominal], so that its short names
-   ([free_names], [equal], [create]) are had only by a file that imports
-   the module. The permutations and [fresh_name] are outside it.
-
-   Nothing here mentions the terms of Flambda 2. Nothing is trusted. The
-   proofs are in FlambdaNameAbstractionProofs.v, which needs no review. *)
+   bindable.ml ([bindable]), name_abstraction.ml and .mli
+   ([name_abstraction], [create], [pattern_match]), and the statements.
+   In the module [Nominal], for one sort of name:
+   - [contains_names]: a type with an action of the permutations
+     (FlambdaPermutationSpec.v), free names, and the relation [equal]
+     that stands for equality of what its values denote, since Rocq has
+     no quotients;
+   - [nominal], its laws: [equal] is an equivalence, the permutations
+     act as a group, and a permutation that fixes the free names of a
+     value gives an [equal] value;
+   - a type with no names; a name and a list of names as bindables;
+   - a name abstraction, a bindable with a term, and its equality
+     ([equal_abstraction]).
+   The statements: pairs and abstractions obey the laws; two equal
+   abstractions opened at the same names have equal scopes
+   ([pattern_match_pair_statement]); a function defined through
+   [pattern_match] does not depend on the names that open the
+   abstraction ([pattern_match_well_defined_statement]). Nothing here
+   mentions the terms of Flambda 2. The proofs are in
+   FlambdaNameAbstractionProofs.v, which needs no review. The README.md of
+   middle_end/flambda2/rocq/ explains the term to be reviewed. *)
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaMapSpec FlambdaNominalSpec.
+From OxCamlFlambda2 Require Import FlambdaMapSpec FlambdaPermutationSpec.
 Import ListNotations.
-
-(* ======================================================================== *)
-(* Permutations and sets of names                                           *)
-(* ======================================================================== *)
-
-(* [Permutation.compose ~second ~first], [Permutation.inverse] and
-   [Permutation.empty], on the lists of swaps of FlambdaNominalSpec.v. *)
-Definition compose_permutation (second first : permutation) : permutation :=
-  second ++ first.
-
-Definition inverse_permutation (p : permutation) : permutation := rev p.
-
-Definition identity_permutation : permutation := [].
-
-(* Two lists of swaps that are the same permutation. *)
-Definition same_permutation (p p' : permutation) : Prop :=
-  ∀ name : positive, permute p name = permute p' name.
-
-(* The permutation moves none of the names. *)
-Definition fixes (p : permutation) (names : list positive) : Prop :=
-  ∀ name : positive, among name names = true -> permute p name = name.
-
-(* A name that is not in a set: one greater than all of them. *)
-Definition fresh_name (names : list positive) : positive :=
-  Pos.succ (fold_right Pos.max xH names).
-
-Definition fresh_name_fresh_statement : Prop :=
-  ∀ names : list positive, among (fresh_name names) names = false.
+From OxCamlFlambda2 Require Export FlambdaFreshNameSpec FlambdaPermutationSpec.
 
 (* ======================================================================== *)
 (* Things that contain names                                                *)

@@ -1,25 +1,7 @@
-open BinNums
-open BinPos
 open Datatypes
 open FlambdaModel
+open FlambdaRenamingSpec
 open ListDef
-
-type permutation = (positive * positive) list
-
-val swap : positive -> positive -> positive -> positive
-
-val permute : permutation -> positive -> positive
-
-type renaming =
-  { variable_permutation : permutation;
-    continuation_permutation : permutation
-  }
-
-val identity_renaming : renaming
-
-val rename_variable : renaming -> variable -> variable
-
-val rename_continuation : renaming -> continuation -> continuation
 
 val rename_simple : renaming -> simple -> simple
 

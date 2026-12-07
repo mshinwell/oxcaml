@@ -77,7 +77,7 @@
    every input.
    The other parameters of the join of environments are fixed
    ([join_parameters]): a new variable is one greater than those to
-   avoid ([fresh_name], FlambdaNameAbstractionSpec.v); the tests of
+   avoid ([fresh_name], FlambdaFreshNameSpec.v); the tests of
    equality that stand for the compiler's physical equality are those
    of FlambdaTypeEqualSpec.v; the type of a constant is that of
    [Expanded_type.create_const].

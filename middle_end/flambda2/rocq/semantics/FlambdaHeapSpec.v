@@ -103,7 +103,7 @@ Definition cell_of (h : heap) (v : value) : option cell :=
 (* ======================================================================== *)
 
 (* A location that the heap does not bind. It is
-   FlambdaNameAbstractionSpec.fresh_name of the domain of the heap
+   FlambdaFreshNameSpec.fresh_name of the domain of the heap
    ([FlambdaHeapMachineSpec.fresh_location_fresh_name_statement]), written
    out because that file comes after the machine. Of this function, use only
    [fresh_location_statement] and [fresh_location_keys_statement], and not

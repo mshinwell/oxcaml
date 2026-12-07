@@ -2,9 +2,10 @@ open BinNums
 open Datatypes
 open FlambdaBindersSpec
 open FlambdaCompareSpec
-open FlambdaFreshQuantifierSpec
+open FlambdaFiniteSupportExprSpec
+open FlambdaFreshNameSpec
 open FlambdaModel
-open FlambdaNominalSpec
+open FlambdaRenamingSpec
 open List
 open ListDef
 open Nat

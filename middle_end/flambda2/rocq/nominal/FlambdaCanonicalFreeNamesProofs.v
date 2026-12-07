@@ -139,3 +139,6 @@ Proof.
   apply rename_variables_equivalent;
     [ exact Hclosed | apply continuations_fixed, Hconts ].
 Qed.
+
+Theorem rename_code_binders : rename_code_binders_statement.
+Proof. exact FlambdaNominalProofs.rename_code_binders. Qed.

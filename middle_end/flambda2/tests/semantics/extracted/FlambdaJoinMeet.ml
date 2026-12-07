@@ -1,5 +1,6 @@
 open Datatypes
 open FlambdaExpandHead
+open FlambdaFreshNameSpec
 open FlambdaJoinEnv
 open FlambdaJoinEnvSpec
 open FlambdaJoinSpec
@@ -8,7 +9,6 @@ open FlambdaJoinTypesWithEnvSpec
 open FlambdaMeet
 open FlambdaMeetEnv
 open FlambdaMeetSpec
-open FlambdaNameAbstractionSpec
 open FlambdaTypeEqualSpec
 open FlambdaTypeGrammar
 open FlambdaTypingEnv

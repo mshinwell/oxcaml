@@ -1,42 +1,7 @@
-open BinNums
-open BinPos
 open Datatypes
 open FlambdaModel
+open FlambdaRenamingSpec
 open ListDef
-
-type permutation = (positive * positive) list
-
-(** val swap : positive -> positive -> positive -> positive **)
-
-let swap a b name =
-  if Pos.eqb name a then b else if Pos.eqb name b then a else name
-
-(** val permute : permutation -> positive -> positive **)
-
-let rec permute p name =
-  match p with
-  | [] -> name
-  | p0 :: p1 ->
-    let a, b = p0 in
-    swap a b (permute p1 name)
-
-type renaming =
-  { variable_permutation : permutation;
-    continuation_permutation : permutation
-  }
-
-(** val identity_renaming : renaming **)
-
-let identity_renaming =
-  { variable_permutation = []; continuation_permutation = [] }
-
-(** val rename_variable : renaming -> variable -> variable **)
-
-let rename_variable r x = permute r.variable_permutation x
-
-(** val rename_continuation : renaming -> continuation -> continuation **)
-
-let rename_continuation r k = permute r.continuation_permutation k
 
 (** val rename_simple : renaming -> simple -> simple **)
 

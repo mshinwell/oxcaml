@@ -46,6 +46,7 @@ From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
   FlambdaSemanticsLawsProofs FlambdaNominalSpec FlambdaFreeNamesProofs
   FlambdaCompareSpec FlambdaCompareProofs.
 Import ListNotations.
+From OxCamlFlambda2 Require Import FlambdaCanonicalFreeNamesSpec.
 
 (* ======================================================================== *)
 (* Permutations                                                             *)

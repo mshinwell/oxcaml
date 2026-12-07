@@ -338,7 +338,7 @@ Definition simplify_switch_of_meet_to_prove_refines_statement : Prop :=
    renamed types it answers the renamed answer. *)
 
 (* The arms of a [Switch], renamed ([rename_expr],
-   FlambdaNominalSpec.v). *)
+   FlambdaFiniteSupportExprSpec.v). *)
 Definition rename_arms (r : renaming) (arms : list (Z * apply_cont))
     : list (Z * apply_cont) :=
   map (fun arm => (fst arm, rename_apply_cont r (snd arm))) arms.
