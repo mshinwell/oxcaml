@@ -57,7 +57,7 @@ Require Simplify.env.Downwards_acc.
 From Simplify.decl Require Bound_pattern Continuation Downwards_acc
   Flambda Or_invalid Removed_operations Simplified_named
   Simplify_named_result.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnv FlambdaMeetSpec.

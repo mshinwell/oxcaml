@@ -182,10 +182,10 @@ Definition port_tagged_invalid_prover_iff_statement : Prop :=
 Definition state_laws_give_unary_arith_laws_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (tc : table_view Simple.t Simplify.decl.Int_ids.Const.Descr.t)
-    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
+    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaIdentifiers.const ->
           Prop)
     (N : Type) (tn : table_view Simple.t N)
-    (nr : N -> FlambdaModel.variable -> Prop),
+    (nr : N -> FlambdaIdentifiers.variable -> Prop),
     state_laws St Rs tc cr tn nr T.alias_type_of -> unary_arith_laws St Rs.
 
 Definition groups_give_unary_arith_claims_statement : Prop :=

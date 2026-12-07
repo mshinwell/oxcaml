@@ -53,7 +53,7 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar.
 From Simplify Require Import Port_monad.
 From SimplifyAgainstModel Require Export SimplifyMachineSpec
@@ -101,14 +101,14 @@ Section Parameter_claims.
       {Dacc Te Ty Smp BVar V Nm Dv Dn : Type}
       (Rs : m_state MC -> greadings Dacc Te Ty Smp BVar)
       (Jr : gparam_readings (El bps_c) (El bp_c) V (El ks_c))
-      (tv : gtable_view MC V Dv) (vr : Dv -> FlambdaModel.variable -> Prop)
+      (tv : gtable_view MC V Dv) (vr : Dv -> FlambdaIdentifiers.variable -> Prop)
       (tn : gtable_view MC Nm Dn)
       (nr : Dn -> FlambdaTypeGrammar.name -> Prop)
       (subkind_of :
          El ks_c ->
          option
-           (FlambdaKindModel.flambda_kind * FlambdaKindModel.param_subkind))
-      (kind_of : El kd_c -> FlambdaKindModel.flambda_kind)
+           (FlambdaKind.flambda_kind * FlambdaKind.param_subkind))
+      (kind_of : El kd_c -> FlambdaKind.flambda_kind)
       (to_list : El bps_c -> m_comp MC (list (El bp_c)))
       (name : El bp_c -> m_comp MC Nm)
       (kind : El bp_c -> m_comp MC (El ks_c))
@@ -127,7 +127,7 @@ Section Parameter_claims.
       forall p : El bp_c,
         gif_returns_ok St p (name p)
           (fun s nm s' =>
-             forall x : FlambdaModel.variable,
+             forall x : FlambdaIdentifiers.variable,
                greads_at tv vr s (r_param_id Jr p) x ->
                greads_at tn nr s' nm (FlambdaTypeGrammar.Name_var x));
     (* [kind p] returns the kind with a subkind [r_param_ks Jr p]. *)
@@ -138,8 +138,8 @@ Section Parameter_claims.
        [kind_of_subkind ks] returns a kind whose reading by [kind_of] is
        [k]. *)
     g_subkind_kind :
-      forall (ks : El ks_c) (k : FlambdaKindModel.flambda_kind)
-        (sk : FlambdaKindModel.param_subkind),
+      forall (ks : El ks_c) (k : FlambdaKind.flambda_kind)
+        (sk : FlambdaKind.param_subkind),
         subkind_of ks = Some (k, sk) ->
         gif_returns_ok St ks (kind_of_subkind ks)
           (fun _ k' _ => kind_of k' = k);

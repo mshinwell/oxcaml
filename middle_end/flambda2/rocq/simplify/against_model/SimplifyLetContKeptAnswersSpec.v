@@ -46,7 +46,7 @@
      every mask and with no condition on the term. *)
 
 From Stdlib Require Import List.
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From Simplify Require Import Port_monad Kit_laws.
 From SimplifyAgainstModel Require FlambdaModelExitsSpec
   SimplifyExprUpRelationSpec SimplifyLetContKeptUpClausesSpec
@@ -62,16 +62,16 @@ Definition the_answers_ok_gives_kept_statement : Prop :=
    at an accepted exit by [k], these answers permit only the same exit with
    its values filtered by [mask]. *)
 Definition let_cont_kept_answers_ok_inside_statement : Prop :=
-  forall (k : FlambdaModel.continuation)
-    (params : list FlambdaModel.variable)
-    (metadata : FlambdaModel.handler_metadata)
-    (handler body : FlambdaModel.expr) (mask : option (list bool))
+  forall (k : FlambdaIdentifiers.continuation)
+    (params : list FlambdaIdentifiers.variable)
+    (metadata : FlambdaTermLanguage.handler_metadata)
+    (handler body : FlambdaTermLanguage.expr) (mask : option (list bool))
     (after : FlambdaModelExitsSpec.answers),
     the_answers_ok
-      (FlambdaModel.Let_cont_non_recursive k
-         (FlambdaModel.Handler params metadata handler) body)
+      (FlambdaTermLanguage.Let_cont_non_recursive k
+         (FlambdaTermLanguage.Handler params metadata handler) body)
       after ->
     the_answers_ok handler after
     /\ the_answers_ok body
          (SimplifyLetContKeptUpClausesSpec.answers_kept_inside k
-            (FlambdaModel.Handler params metadata handler) mask after).
+            (FlambdaTermLanguage.Handler params metadata handler) mask after).

@@ -57,7 +57,7 @@ From Simplify.decl Require Flambda2_types Bound_parameters Scope
   Symbol Name_occurrences Apply_cont_rewrite_id.
 From SimplifyAgainstModel Require Import SimplifyJoinPointsJoinSpec
   SimplifyJoinHandlerJoinSpec.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
   FlambdaSemanticsSpec FlambdaClosuresSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypingEnv FlambdaTypingEnvSpec

@@ -38,7 +38,7 @@
    No function of the compiler is transcribed in this file. *)
 
 From Stdlib Require Import ZArith Bool List.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From Simplify Require Import Port_monad.
 From Simplify.decl Require Or_bottom.

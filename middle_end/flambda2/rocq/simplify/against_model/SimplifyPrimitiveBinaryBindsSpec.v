@@ -61,9 +61,9 @@ From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive Name
   Name_mode Simple Simplify_binary_primitive Simplify_primitive_result
   Simplify_simple Variable_.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaSubkindSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel FlambdaPrimitiveSpec.
+From OxCamlFlambda2 Require FlambdaPrimitive FlambdaPrimitiveSpec.
 From OxCamlFlambda2Types Require Import FlambdaBindingTime
   FlambdaTypeGrammar FlambdaTypingEnv FlambdaTypingEnvInvariantSpec
   FlambdaTypingEnvRefinementSpec FlambdaMeetSpec
@@ -171,7 +171,7 @@ Record primitive_checks (kind_of : K.t -> flambda_kind) : Prop := {
      lines 437 to 446. *)
   binary_arg_kinds :
     forall (prim : P.binary_primitive)
-      (prim_m : FlambdaPrimitiveModel.binary_primitive),
+      (prim_m : FlambdaPrimitive.binary_primitive),
       binary_primitive_reads prim = Some prim_m ->
       if_returns (P.args_kind_of_binary_primitive prim)
         (fun kinds =>
@@ -239,7 +239,7 @@ Definition premises_after_cse (R : readings) (X : expr_readings)
             match answer with
             | SP.Applied _ => True
             | SP.Not_applied dacc' =>
-              forall (prim_m : FlambdaPrimitiveModel.binary_primitive)
+              forall (prim_m : FlambdaPrimitive.binary_primitive)
                 (arg1_m arg2_m : simple) (ty1_m ty2_m : flambda_type),
                 binary_primitive_reads prim = Some prim_m ->
                 simple_reads R a1 arg1_m ->

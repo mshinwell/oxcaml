@@ -48,7 +48,7 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaMapSpec.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaContainerTypesSpec.
 From Simplify Require Import Port_monad Kit_laws.
 From SimplifyAgainstModel Require FlambdaModelExitsSpec
   SimplifyLetContRecursiveUpClausesSpec.
@@ -57,16 +57,16 @@ From SimplifyAgainstModel Require Export SimplifyExprCorrectSpec.
 (* [hs] is the group of handlers and [b] the body of the [Let_cont]. *)
 Definition let_cont_rec_answers_ok_inside_statement : Prop :=
   forall
-    (hs : list (FlambdaModel.continuation * FlambdaModel.continuation_handler))
-    (b : FlambdaModel.expr) (after : FlambdaModelExitsSpec.answers),
-    the_answers_ok (FlambdaModel.Let_cont_recursive hs b) after ->
-    (forall k : FlambdaModel.continuation,
-       FlambdaMapSpec.lookup k hs <> None ->
+    (hs : list (FlambdaIdentifiers.continuation * FlambdaTermLanguage.continuation_handler))
+    (b : FlambdaTermLanguage.expr) (after : FlambdaModelExitsSpec.answers),
+    the_answers_ok (FlambdaTermLanguage.Let_cont_recursive hs b) after ->
+    (forall k : FlambdaIdentifiers.continuation,
+       FlambdaContainerTypesSpec.lookup k hs <> None ->
        FlambdaModelExitsSpec.answers_avoid k after)
-    /\ (forall (k : FlambdaModel.continuation)
-       (params : list FlambdaModel.variable)
-       (md : FlambdaModel.handler_metadata) (h : FlambdaModel.expr),
-       In (k, FlambdaModel.Handler params md h) hs ->
+    /\ (forall (k : FlambdaIdentifiers.continuation)
+       (params : list FlambdaIdentifiers.variable)
+       (md : FlambdaTermLanguage.handler_metadata) (h : FlambdaTermLanguage.expr),
+       In (k, FlambdaTermLanguage.Handler params md h) hs ->
        FlambdaModelExitsSpec.answers_stable params after
        /\ the_answers_ok h
             (SimplifyLetContRecursiveUpClausesSpec.rec_answers_inside hs

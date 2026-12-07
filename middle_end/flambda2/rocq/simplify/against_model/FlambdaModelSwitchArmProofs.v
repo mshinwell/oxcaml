@@ -33,7 +33,7 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypeMeaningProofs FlambdaBindingTime

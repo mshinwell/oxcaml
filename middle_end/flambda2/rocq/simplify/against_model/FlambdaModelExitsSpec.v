@@ -53,8 +53,8 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
   FlambdaExitWorldSpec FlambdaBindersSpec FlambdaRunUnderSpec
   FlambdaImportsSpec FlambdaNominalSpec FlambdaUnusedParamsSpec
   FlambdaWellFormedSpec FlambdaRangeSpec FlambdaForwardSpec.
@@ -65,7 +65,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvSpec FlambdaTypingEnvInvariantSpec
   FlambdaTypingEnvKindedSpec FlambdaTypingEnvRefinementSpec
   FlambdaSimplifyPassSpec FlambdaSimplifyPrimitivesSpec FlambdaMeetSpec.
-From OxCamlFlambda2 Require FlambdaApplySpec FlambdaClosuresSpec.
+From OxCamlFlambda2 Require FlambdaInlineSpec FlambdaClosuresSpec.
 From SimplifyAgainstModel Require Import FlambdaModelParamsDroppedSpec
   FlambdaModelTagsSpec.
 Import ListNotations.
@@ -1809,7 +1809,8 @@ Definition rebuilt_answers_at_exits_statement : Prop :=
    [cont_free_in_expr] does not look in the code that a [Let_static] binds,
    and the machine runs called code under its own two continuations only,
    so code that is not closed may leave by a continuation not free in the
-   term. The proof uses [unused_let_cont_statement] (FlambdaNominalSpec.v),
+   term. The proof uses [unused_let_cont_statement]
+   (FlambdaUnusedBindingsSpec.v),
    which needs no premise on code. *)
 Definition leaves_by_free_statement : Prop :=
   ∀ (e : expr) (vars : env) (statics : static_env) (hp : heap)
@@ -1922,7 +1923,7 @@ Definition apply_cont_through_rebuilt_statement : Prop :=
     rebuilt_under good tenv (answers_through k params metadata handler after)
       (Apply_cont (Apply_cont_expr k args action)) e'.
 
-(* A term of the form [let_params] (FlambdaApplySpec.v) over the
+(* A term of the form [let_params] (FlambdaInlineSpec.v) over the
    parameters that a mask keeps: the rebuilt handler under a [Let] of each
    such parameter to its argument, the first outermost, at the kind that
    the handler gives the parameter. The arguments are any that have the
@@ -1945,7 +1946,7 @@ Definition apply_cont_inlined_rebuilt_statement : Prop :=
     (∀ x : variable, x ∈ params -> ~ var_free_in_simples x args') ->
     rebuilt_under good tenv (answers_through k params metadata handler after)
       (Apply_cont (Apply_cont_expr k args action))
-      (FlambdaApplySpec.let_params (keep_all_or mask params)
+      (FlambdaInlineSpec.let_params (keep_all_or mask params)
          (keep_all_or mask (hm_params_kinds metadata))
          (keep_all_or mask args') handler').
 
@@ -1976,7 +1977,7 @@ Definition apply_cont_inlined_id_rebuilt_statement : Prop :=
       x ∈ keep mask params -> ~ var_free_in_simples x (keep mask args')) ->
     rebuilt_under good tenv (answers_through k params metadata handler after)
       (Apply_cont (Apply_cont_expr k args action))
-      (FlambdaApplySpec.let_params (keep mask params)
+      (FlambdaInlineSpec.let_params (keep mask params)
          (keep mask (hm_params_kinds metadata)) (keep mask args') handler').
 
 (* The [Let_cont] gone: the body, rebuilt with its exits by [k] answered
@@ -2031,7 +2032,7 @@ Definition let_cont_through_exits_shown_statement : Prop :=
    run alone on the values of the exit, with its parameters bound over the
    variables of the [Let_cont], and so on until a handler leaves by a
    continuation outside the group. A group of which a handler binds
-   something static goes wrong at once ([step], FlambdaSemanticsSpec.v).
+   something static goes wrong at once ([step], FlambdaSemanticsStepSpec.v).
    Of two handlers of one name the machine and the rules take the first,
    the one that [lookup] finds.
 
@@ -2451,7 +2452,7 @@ Definition let_cont_forwarded_closed_statement : Prop :=
    the rebuilt term leaves by [k] with the values kept. A call that returns
    or raises to [k] leaves with values that it does not choose, and the
    machine lets code raise any number of values ([apply_cont_value],
-   FlambdaControlFlowSpec.v); kept as it is, the call leaves with all of
+   FlambdaSemanticsApplyContSpec.v); kept as it is, the call leaves with all of
    them. Where the handler of [k] does not accept the values of an exit,
    the [Let_cont] goes wrong there, so the answers of the body may permit
    every ending. [answers_kept_at] does, and elsewhere it says what the

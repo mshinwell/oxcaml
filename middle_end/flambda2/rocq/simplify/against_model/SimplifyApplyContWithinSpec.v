@@ -52,7 +52,7 @@
    down keeps of the accumulator that the body hands on. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaValueSpec
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaValueSpec
   FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaBindingTime FlambdaMeetSpec.
@@ -74,18 +74,18 @@ Definition simplify_apply_cont_within_statement : Prop :=
     texts X -> cmaps X -> apply_conts X -> simplified X -> accumulator R ->
     simples R -> library -> environments R name_of (subkind_of X) ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
-                   FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
+                   FlambdaValueSpec.static_env -> FlambdaSemanticsStateSpec.env ->
                    Prop),
       good_meet_valued good -> good_kept_by_meets good ->
       forall (Q : Simplify.decl.Simplified_expr.t * DA.t -> Prop)
         (dacc : DA.t) (ac : Simplify.decl.Apply_cont_expr.t)
-        (ac_m : FlambdaModel.apply_cont)
+        (ac_m : FlambdaApplyContExpr.apply_cont)
         (tenv : FlambdaTypingEnv.Typing_env.t)
         (old : Simplify.decl.Continuation.t ->
                list (FlambdaTypingEnv.Typing_env.t
-                     * list FlambdaModel.simple))
+                     * list FlambdaIdentifiers.simple))
         (metadata_of :
-           Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata)
+           Simplify.decl.Continuation.t -> FlambdaTermLanguage.handler_metadata)
         (down_to_up :
            Simplify.decl.Simplify_common.down_to_up
              Simplify.decl.Simplified_expr.t)
@@ -114,7 +114,7 @@ Definition simplify_apply_cont_within_statement : Prop :=
              FlambdaTypingEnv.Typing_env.mem_simple
                (Some FlambdaBindingTime.Name_mode.normal) tenv arg_m
              = true)
-          (FlambdaModel.ac_args ac_m) ->
+          (FlambdaApplyContExpr.ac_args ac_m) ->
         (forall k, uses_read R X dacc k (old k)) ->
         (* CR-someday mshinwell: Under the intended [subkind_of]
            (SimplifyExprReadingsSpec.v), this premise leaves out a
@@ -123,8 +123,8 @@ Definition simplify_apply_cont_within_statement : Prop :=
            whose fields are not all values): its arity has no reading. *)
         arity_recorded_as X dacc (fst (fst (ac_parts X ac)))
           (metadata_of (fst (fst (ac_parts X ac)))) ->
-        args_of_kinds tenv (FlambdaModel.ac_args ac_m)
-          (FlambdaModel.hm_params_kinds
+        args_of_kinds tenv (FlambdaApplyContExpr.ac_args ac_m)
+          (FlambdaTermLanguage.hm_params_kinds
              (metadata_of (fst (fst (ac_parts X ac))))) ->
         (* CR-someday mshinwell: This premise leaves out runs in which a meet
            of the fold does not keep the environment. No contract gives it:
@@ -136,7 +136,7 @@ Definition simplify_apply_cont_within_statement : Prop :=
               exists new,
                 uses_read R X dacc' k (new ++ old k)
                 /\ FlambdaModelExitsSpec.exits_shown_all good tenv
-                     (FlambdaModel.Apply_cont ac_m) (cont_of X k)
+                     (FlambdaTermLanguage.Apply_cont ac_m) (cont_of X k)
                      (metadata_of k) new
                 /\ SimplifyExprFormsSpec.uses_know tenv new) ->
            kept dacc dacc' ->

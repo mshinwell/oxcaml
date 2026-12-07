@@ -42,7 +42,7 @@
    follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require Import FlambdaModel.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage.
 From OxCamlFlambda2 Require FlambdaBindersSpec FlambdaHeapSpec.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_let_expr Simplify.Expr_builder
@@ -65,9 +65,9 @@ Definition rebuild_let_one_binding_flow_statement : Prop :=
       (xb : Simplify.decl.Bound_var.t)
       (sn : Simplify.decl.Simplified_named.t)
       (original : option Simplify.decl.Flambda.Import_.Named.t)
-      (x : variable) (d' : FlambdaModel.named)
+      (x : variable) (d' : FlambdaTermLanguage.named)
       (re_b : Simplify.decl.Rebuilt_expr.t)
-      (e_b : FlambdaModel.expr) (uacc : Simplify.decl.Upwards_acc.t)
+      (e_b : FlambdaTermLanguage.expr) (uacc : Simplify.decl.Upwards_acc.t)
       (after_rebuild : Simplify.decl.Simplify_common.after_rebuild)
       (n : nat) (s : ocaml_state)
       (out : Simplify.decl.Rebuilt_expr.t

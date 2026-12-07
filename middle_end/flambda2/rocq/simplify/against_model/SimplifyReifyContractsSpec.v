@@ -54,8 +54,8 @@ Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
 From Simplify.decl Require Bound_var Downwards_acc Downwards_env Flambda
   Flambda2_types Flambda_kind Name Simple Simplified_named Target_system
   Variable_.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaValueSpec FlambdaSemanticsSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaValueSpec FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvKindedSpec FlambdaProversSpec

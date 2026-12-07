@@ -36,7 +36,7 @@
    of it. *)
 
 From Stdlib Require Import ZArith List Lia.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaMapSpec
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind FlambdaContainerTypesSpec
   FlambdaAlphaSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaBindingTime FlambdaMeetSpec FlambdaTypingEnvRefinementSpec
@@ -446,14 +446,14 @@ Definition parts_are (St : states) (s : ocaml_state) (a : FApply.t)
   /\ later_same St s a (FApply.call_kind a) (eq ck).
 
 (* The model's call remade with a callee and arguments. *)
-Definition remade (ap_m : FlambdaModel.apply_expr)
-    (c_m : option FlambdaModel.simple) (args_m : list FlambdaModel.simple)
-    : FlambdaModel.apply_expr :=
-  FlambdaModel.Apply_expr c_m (FlambdaModel.ap_call_kind ap_m) args_m
-    (FlambdaModel.ap_continuation ap_m)
-    (FlambdaModel.ap_exn_continuation ap_m)
-    (FlambdaModel.ap_exn_extra_args ap_m) (FlambdaModel.ap_args_arity ap_m)
-    (FlambdaModel.ap_return_arity ap_m).
+Definition remade (ap_m : FlambdaApplyExpr.apply_expr)
+    (c_m : option FlambdaIdentifiers.simple) (args_m : list FlambdaIdentifiers.simple)
+    : FlambdaApplyExpr.apply_expr :=
+  FlambdaApplyExpr.Apply_expr c_m (FlambdaApplyExpr.ap_call_kind ap_m) args_m
+    (FlambdaApplyExpr.ap_continuation ap_m)
+    (FlambdaApplyExpr.ap_exn_continuation ap_m)
+    (FlambdaApplyExpr.ap_exn_extra_args ap_m) (FlambdaApplyExpr.ap_args_arity ap_m)
+    (FlambdaApplyExpr.ap_return_arity ap_m).
 
 (* The parts read at [s] as those of [ap_m] (the callee, the arguments,
    the return continuation [Return k] with [k] held, the handler and
@@ -462,33 +462,33 @@ Definition remade (ap_m : FlambdaModel.apply_expr)
    continuations take what the call gives them ([handler_takes]). *)
 Definition parts_read (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (s : ocaml_state) (v : parts)
-    (ap_m : FlambdaModel.apply_expr) (dacc : DA.t)
-    (md : Kc -> FlambdaModel.handler_metadata) : Prop :=
+    (ap_m : FlambdaApplyExpr.apply_expr) (dacc : DA.t)
+    (md : Kc -> FlambdaTermLanguage.handler_metadata) : Prop :=
   let '(c, args, rc, ec, aa, ra, pr, ck) := v in
-  callee_reads (Rs s) c (FlambdaModel.ap_callee ap_m)
-  /\ Forall2 (simple_reads (Rs s)) args (FlambdaModel.ap_args ap_m)
+  callee_reads (Rs s) c (FlambdaApplyExpr.ap_callee ap_m)
+  /\ Forall2 (simple_reads (Rs s)) args (FlambdaApplyExpr.ap_args ap_m)
   /\ (exists k : Kc,
         rc = Simplify.decl.Apply_expr.Result_continuation.Return k
         /\ held St s k
-        /\ cont_of (Xs s) k = FlambdaModel.ap_continuation ap_m
+        /\ cont_of (Xs s) k = FlambdaApplyExpr.ap_continuation ap_m
         /\ handler_takes (Xs s) dacc k (md k)
-             (FlambdaModel.unarize (FlambdaModel.ap_return_arity ap_m)))
+             (FlambdaArity.unarize (FlambdaApplyExpr.ap_return_arity ap_m)))
   /\ later_ok St s ec (ECd.exn_handler ec)
        (fun _ h s'' =>
-          cont_of (Xs s'') h = FlambdaModel.ap_exn_continuation ap_m
+          cont_of (Xs s'') h = FlambdaApplyExpr.ap_exn_continuation ap_m
           /\ handler_takes (Xs s'') dacc h (md h)
-               (FlambdaKindModel.Value
-                :: map snd (FlambdaModel.ap_exn_extra_args ap_m)))
+               (FlambdaKind.Value
+                :: map snd (FlambdaApplyExpr.ap_exn_extra_args ap_m)))
   /\ later_ok St s ec (ECd.extra_args ec)
        (fun _ xs s'' =>
           Forall2
             (fun x x_m =>
                simple_reads (Rs s'') (fst x) (fst x_m)
                /\ kind_only_reads (Xs s'') (snd x) (snd x_m))
-            xs (FlambdaModel.ap_exn_extra_args ap_m))
-  /\ arity_reads_kinds St Xs s aa (FlambdaModel.ap_args_arity ap_m)
-  /\ arity_reads_kinds St Xs s ra (FlambdaModel.ap_return_arity ap_m)
-  /\ call_kind_reads ck (FlambdaModel.ap_call_kind ap_m).
+            xs (FlambdaApplyExpr.ap_exn_extra_args ap_m))
+  /\ arity_reads_kinds St Xs s aa (FlambdaApplyExpr.ap_args_arity ap_m)
+  /\ arity_reads_kinds St Xs s ra (FlambdaApplyExpr.ap_return_arity ap_m)
+  /\ call_kind_reads ck (FlambdaApplyExpr.ap_call_kind ap_m).
 
 Section Parts.
   Variable starts : run_start -> Prop.
@@ -513,7 +513,7 @@ Section Parts.
   Qed.
 
   Lemma callee_reads_later (s s' : ocaml_state) (c : option Smp)
-      (c_m : option FlambdaModel.simple) :
+      (c_m : option FlambdaIdentifiers.simple) :
     callee_reads (Rs s) c c_m -> SimplifyStatesSpec.stays St s s' ->
     held St s c -> callee_reads (Rs s') c c_m.
   Proof.
@@ -522,7 +522,7 @@ Section Parts.
   Qed.
 
   Lemma args_reads_later (s s' : ocaml_state) (args : list Smp)
-      (args_m : list FlambdaModel.simple) :
+      (args_m : list FlambdaIdentifiers.simple) :
     Forall2 (simple_reads (Rs s)) args args_m ->
     SimplifyStatesSpec.stays St s s' -> held St s args ->
     Forall2 (simple_reads (Rs s')) args args_m.
@@ -535,8 +535,8 @@ Section Parts.
   Qed.
 
   Lemma handler_takes_later (s s' : ocaml_state) (dacc : DA.t) (k : Kc)
-      (md : FlambdaModel.handler_metadata)
-      (kinds : list FlambdaKindModel.flambda_kind) :
+      (md : FlambdaTermLanguage.handler_metadata)
+      (kinds : list FlambdaKind.flambda_kind) :
     ok St s -> held St s dacc -> SimplifyStatesSpec.stays St s s' ->
     handler_takes (Xs s) dacc k md kinds ->
     handler_takes (Xs s') dacc k md kinds.
@@ -547,8 +547,8 @@ Section Parts.
 
   (* The parts read at a later state. *)
   Lemma parts_read_later (s s' : ocaml_state) (v : parts)
-      (ap_m : FlambdaModel.apply_expr) (dacc : DA.t)
-      (md : Kc -> FlambdaModel.handler_metadata) :
+      (ap_m : FlambdaApplyExpr.apply_expr) (dacc : DA.t)
+      (md : Kc -> FlambdaTermLanguage.handler_metadata) :
     ok St s -> held St s dacc -> held St s v ->
     SimplifyStatesSpec.stays St s s' ->
     parts_read St Rs Xs s v ap_m dacc md ->
@@ -668,8 +668,8 @@ Section Reads.
   (* THE CALL HAS AS ITS READING THE MODEL'S CALL whose parts its getters
      answer. *)
   Lemma call_reads_of_parts (s : ocaml_state) (a : FApply.t) (v : parts)
-      (ap_m : FlambdaModel.apply_expr) (dacc : DA.t)
-      (md : Kc -> FlambdaModel.handler_metadata) :
+      (ap_m : FlambdaApplyExpr.apply_expr) (dacc : DA.t)
+      (md : Kc -> FlambdaTermLanguage.handler_metadata) :
     ok St s -> held St s dacc -> held St s v -> parts_are St s a v ->
     parts_read St Rs Xs s v ap_m dacc md -> call_reads St Rs Xs s a ap_m.
   Proof.
@@ -714,7 +714,7 @@ End Reads.
 
 (* The callee and the simple it is simplified to. *)
 Definition callee_as (good : good_type) (tenv : TEm)
-    (c c' : option FlambdaModel.simple) : Prop :=
+    (c c' : option FlambdaIdentifiers.simple) : Prop :=
   match c, c' with
   | Some a, Some b => FlambdaModelExitsSpec.simple_as good tenv a b
   | None, None => True
@@ -731,8 +731,8 @@ Definition callee_as (good : good_type) (tenv : TEm)
    callee only where [ap_m] has a callee. *)
 Definition shared_post (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (good : good_type)
-    (s0 : ocaml_state) (dacc : DA.t) (ap_m : FlambdaModel.apply_expr)
-    (tenv : TEm) (md : Kc -> FlambdaModel.handler_metadata)
+    (s0 : ocaml_state) (dacc : DA.t) (ap_m : FlambdaApplyExpr.apply_expr)
+    (tenv : TEm) (md : Kc -> FlambdaTermLanguage.handler_metadata)
     (r : SAE.simplify_apply_shared_result
            (tuple5 DA.t (option Simplify.decl.Flambda2_types.t) FApply.t
               (list Simplify.decl.Flambda2_types.t)
@@ -744,18 +744,18 @@ Definition shared_post (St : states) (Rs : ocaml_state -> readings)
   | SAE.Ok (T5 d cty a1 _ _) =>
     d = dacc /\ ok St s2 /\ SimplifyStatesSpec.stays St s0 s2
     /\ held St s2 a1 /\ held St s2 cty
-    /\ exists (v : parts) (c'_m : option FlambdaModel.simple)
-         (args'_m : list FlambdaModel.simple),
+    /\ exists (v : parts) (c'_m : option FlambdaIdentifiers.simple)
+         (args'_m : list FlambdaIdentifiers.simple),
          parts_are St s2 a1 v /\ held St s2 v
          /\ parts_read St Rs Xs s2 v (remade ap_m c'_m args'_m) dacc md
-         /\ callee_as good tenv (FlambdaModel.ap_callee ap_m) c'_m
+         /\ callee_as good tenv (FlambdaApplyExpr.ap_callee ap_m) c'_m
          /\ Forall2 (FlambdaModelExitsSpec.simple_as good tenv)
-              (FlambdaModel.ap_args ap_m) args'_m
-         /\ (forall t, cty = Some t -> FlambdaModel.ap_callee ap_m <> None)
+              (FlambdaApplyExpr.ap_args ap_m) args'_m
+         /\ (forall t, cty = Some t -> FlambdaApplyExpr.ap_callee ap_m <> None)
   end.
 
 Lemma canonical_as (good : good_type) (tenv : TEm) :
-  forall (l l' : list FlambdaModel.simple),
+  forall (l l' : list FlambdaIdentifiers.simple),
     Forall2 (FlambdaTypingEnvRefinementSpec.canonical_in_terms tenv) l l' ->
     Forall2 (FlambdaModelExitsSpec.simple_as good tenv) l l'.
 Proof.
@@ -846,8 +846,8 @@ Section Shared_walk.
   Qed.
 
   Lemma shared_wp (dacc : DA.t) (ap : FApply.t)
-      (ap_m : FlambdaModel.apply_expr) (tenv : TEm)
-      (md : Kc -> FlambdaModel.handler_metadata) (s1 s0 : ocaml_state)
+      (ap_m : FlambdaApplyExpr.apply_expr) (tenv : TEm)
+      (md : Kc -> FlambdaTermLanguage.handler_metadata) (s1 s0 : ocaml_state)
       (n : nat) :
     ok St s0 -> SimplifyStatesSpec.stays St s1 s0 -> held St s0 (dacc, ap) ->
     call_reads St Rs Xs s1 ap ap_m ->
@@ -875,11 +875,11 @@ Section Shared_walk.
         assert (Hrest :
           forall (p : option Simplify.decl.Flambda2_types.t
                       * option Simplify.decl.Simple.t)
-            (sx : ocaml_state) (c'_m : option FlambdaModel.simple),
+            (sx : ocaml_state) (c'_m : option FlambdaIdentifiers.simple),
             ok St sx -> SimplifyStatesSpec.stays St s0 sx ->
             held St sx p -> callee_reads (Rs sx) (snd p) c'_m ->
-            callee_as good tenv (FlambdaModel.ap_callee ap_m) c'_m ->
-            (forall t, fst p = Some t -> FlambdaModel.ap_callee ap_m <> None)
+            callee_as good tenv (FlambdaApplyExpr.ap_callee ap_m) c'_m ->
+            (forall t, fst p = Some t -> FlambdaApplyExpr.ap_callee ap_m <> None)
             -> wp (k p) Q any_exn n sx)
     end.
     { intros [cty_o c'_o] sx c'_m Hokx Hstx Hhp Hcr Hca Hcty.
@@ -894,12 +894,12 @@ Section Shared_walk.
                          FlambdaTypingEnv.Typing_env.mem_simple
                            (Some FlambdaBindingTime.Name_mode.normal) tenv s_m
                          = true)
-                      (FlambdaModel.ap_args ap_m))
+                      (FlambdaApplyExpr.ap_args ap_m))
         by exact (proj2 (proj1 (Forall_app _ _ _) Kmem)).
       go L (k_simplify_simples starts dacc args)
         with (ok_wp _ _ _ _ _ _ (ak_simplify_simples _ _ _ AK dacc args))
         as r sd Hr.
-      destruct (Hr tenv (FlambdaModel.ap_args ap_m)
+      destruct (Hr tenv (FlambdaApplyExpr.ap_args ap_m)
                   (Hacc sc ltac:(stays_chain L)) Hargs Hma)
         as (cs_m & Hcs & Hcan).
       assert (Hhs : held St sd (SSd.simples r))
@@ -983,11 +983,11 @@ Section Shared_walk.
         split; [exact Hcp |].
         split; [hs L |].
         split.
-        { unfold parts_read, remade. cbn [FlambdaModel.ap_callee
-            FlambdaModel.ap_args FlambdaModel.ap_continuation
-            FlambdaModel.ap_exn_continuation FlambdaModel.ap_exn_extra_args
-            FlambdaModel.ap_args_arity FlambdaModel.ap_return_arity
-            FlambdaModel.ap_call_kind].
+        { unfold parts_read, remade. cbn [FlambdaApplyExpr.ap_callee
+            FlambdaApplyExpr.ap_args FlambdaApplyExpr.ap_continuation
+            FlambdaApplyExpr.ap_exn_continuation FlambdaApplyExpr.ap_exn_extra_args
+            FlambdaApplyExpr.ap_args_arity FlambdaApplyExpr.ap_return_arity
+            FlambdaApplyExpr.ap_call_kind].
           split.
           { apply (callee_reads_later starts Rs Fo sx tz c'_o c'_m Hcr);
               [stays_chain L | hs L]. }
@@ -1043,12 +1043,12 @@ Section Shared_walk.
       - hs L. }
     destruct c as [callee |].
     - held_unsome.
-      destruct (FlambdaModel.ap_callee ap_m) as [c_m |] eqn:Ecm;
+      destruct (FlambdaApplyExpr.ap_callee ap_m) as [c_m |] eqn:Ecm;
         [ | contradiction].
       assert (Hmc : FlambdaTypingEnv.Typing_env.mem_simple
                       (Some FlambdaBindingTime.Name_mode.normal) tenv c_m
                     = true).
-      { unfold FlambdaModel.callee_simples in Kmem. rewrite Ecm in Kmem.
+      { unfold FlambdaApplyExpr.callee_simples in Kmem. rewrite Ecm in Kmem.
         exact (Forall_inv Kmem). }
       go L (k_simplify_simple starts dacc callee
               Simplify.decl.Name_mode.normal)
@@ -1063,7 +1063,7 @@ Section Shared_walk.
         [ assumption | stays_chain L | hs L | exact Hr1 | | ].
       + cbn. exact (simple_as_canonical good tenv _ _ Hcan).
       + intros t _. discriminate.
-    - destruct (FlambdaModel.ap_callee ap_m) as [c_m |] eqn:Ecm;
+    - destruct (FlambdaApplyExpr.ap_callee ap_m) as [c_m |] eqn:Ecm;
         [ contradiction | ].
       cbv beta iota. apply wp_ret_bind.
       apply (Hrest (None, None) sa None);
@@ -1083,20 +1083,20 @@ End Shared_walk.
    the values of the exits by [c] that the handler accepts have
    ([exits_satisfy]), the use at [typed_params_env] with the variables
    as the arguments. *)
-Definition declared_use (tenv : TEm) (ap_m : FlambdaModel.apply_expr)
-    (c : FlambdaModel.continuation)
-    (metadata : FlambdaModel.handler_metadata)
-    (use : TEm * list FlambdaModel.simple) : Prop :=
-  exists (params : list (FlambdaModel.variable
-                         * FlambdaKindModel.flambda_kind))
+Definition declared_use (tenv : TEm) (ap_m : FlambdaApplyExpr.apply_expr)
+    (c : FlambdaIdentifiers.continuation)
+    (metadata : FlambdaTermLanguage.handler_metadata)
+    (use : TEm * list FlambdaIdentifiers.simple) : Prop :=
+  exists (params : list (FlambdaIdentifiers.variable
+                         * FlambdaKind.flambda_kind))
     (ts : list FlambdaTypeGrammar.flambda_type),
-    FlambdaMapSpec.distinct (map fst params) = true
-    /\ (forall x : FlambdaModel.variable,
+    FlambdaContainerTypesSpec.distinct (map fst params) = true
+    /\ (forall x : FlambdaIdentifiers.variable,
           In x (map fst params) ->
           FlambdaTypingEnv.Typing_env.mem None tenv
             (FlambdaTypeGrammar.Name_var x)
           = false)
-    /\ map snd params = FlambdaModel.hm_params_kinds metadata
+    /\ map snd params = FlambdaTermLanguage.hm_params_kinds metadata
     /\ types_fit ts (map snd params)
     /\ Forall
          (fun t : FlambdaTypeGrammar.flambda_type =>
@@ -1105,7 +1105,7 @@ Definition declared_use (tenv : TEm) (ap_m : FlambdaModel.apply_expr)
     /\ exits_satisfy tenv ap_m c metadata ts
     /\ use
        = (typed_params_env tenv params ts,
-          map FlambdaModel.Var (map fst params)).
+          map FlambdaIdentifiers.Var (map fst params)).
 
 (* WHAT IS HANDED TO [down_to_up], at the state [sF], of the call kept
    walked from [st]: [sF] a state with [ok] that [st] stays to, which
@@ -1116,15 +1116,15 @@ Definition declared_use (tenv : TEm) (ap_m : FlambdaModel.apply_expr)
    two; and [se] has the data [apply_kept_data]. *)
 Definition handed (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (good : good_type)
-    (st : ocaml_state) (dacc : DA.t) (ap_m : FlambdaModel.apply_expr)
-    (tenv : TEm) (md : Kc -> FlambdaModel.handler_metadata)
+    (st : ocaml_state) (dacc : DA.t) (ap_m : FlambdaApplyExpr.apply_expr)
+    (tenv : TEm) (md : Kc -> FlambdaTermLanguage.handler_metadata)
     (d : DA.t) (se : Simplify.decl.Simplified_expr.t) (sF : ocaml_state)
     : Prop :=
   ok St sF /\ SimplifyStatesSpec.stays St st sF /\ held St sF (d, se)
   /\ (exists kr ke : Kc,
         held St sF kr /\ held St sF ke
-        /\ cont_of (Xs sF) kr = FlambdaModel.ap_continuation ap_m
-        /\ cont_of (Xs sF) ke = FlambdaModel.ap_exn_continuation ap_m
+        /\ cont_of (Xs sF) kr = FlambdaApplyExpr.ap_continuation ap_m
+        /\ cont_of (Xs sF) ke = FlambdaApplyExpr.ap_exn_continuation ap_m
         /\ forall (k : Kc) (u : uses_type),
              uses_read_wide (Rs st) (Xs st) dacc k u ->
              exists new : uses_type,
@@ -1166,7 +1166,7 @@ Section Kept_walk.
 
   Lemma types_read_later (s s' : ocaml_state)
       (tys : list Simplify.decl.Flambda2_types.t)
-      (kinds : list FlambdaKindModel.flambda_kind)
+      (kinds : list FlambdaKind.flambda_kind)
       (ts : list FlambdaTypeGrammar.flambda_type) :
     types_read (Rs s) tys kinds ts -> SimplifyStatesSpec.stays St s s' ->
     held St s tys -> types_read (Rs s') tys kinds ts.
@@ -1212,7 +1212,7 @@ Section Tu.
      handler accepts: of values that have the types given and are of
      the subkinds, as many as the types recorded ([meet_kept]). *)
   Lemma meet_kept_values (statics : FlambdaValueSpec.static_env)
-      (valuation : FlambdaStateSpec.env) :
+      (valuation : FlambdaSemanticsStateSpec.env) :
     forall vs tgs sks ts,
       Forall2
         (fun v t => FlambdaTypeMeaningSpec.type_satisfied statics valuation v t)
@@ -1237,24 +1237,24 @@ Section Tu.
         * apply (IH tgs' sks ts' Hvs Hs2 Hts). cbn in Hlen. lia.
   Qed.
 
-  Lemma exits_satisfy_of (tenv : TEm) (ap : FlambdaModel.apply_expr)
-      (k : FlambdaModel.continuation) (md : FlambdaModel.handler_metadata)
+  Lemma exits_satisfy_of (tenv : TEm) (ap : FlambdaApplyExpr.apply_expr)
+      (k : FlambdaIdentifiers.continuation) (md : FlambdaTermLanguage.handler_metadata)
       (tgs ts : list FlambdaTypeGrammar.flambda_type) :
     returns_satisfy tenv ap k tgs ->
-    meet_kept tgs (FlambdaModel.hm_params_subkinds md) ts ->
-    length ts = length (FlambdaModel.hm_params_kinds md) ->
+    meet_kept tgs (FlambdaTermLanguage.hm_params_subkinds md) ts ->
+    length ts = length (FlambdaTermLanguage.hm_params_kinds md) ->
     exits_satisfy tenv ap k md ts.
   Proof.
     intros Hr Hmk Hlen good' vars statics hp rd w valuation Hst Hcl Hrange
       Hex Ek Hkinds Hsub.
-    apply (meet_kept_values _ _ _ tgs (FlambdaModel.hm_params_subkinds md));
+    apply (meet_kept_values _ _ _ tgs (FlambdaTermLanguage.hm_params_subkinds md));
       [exact (Hr good' vars statics hp rd w valuation Hst Hcl Hrange Hex Ek)
       | exact Hsub | exact Hmk | ].
     rewrite Hlen, <- Hkinds, length_map. reflexivity.
   Qed.
 
   Lemma types_fit_length (ts : list FlambdaTypeGrammar.flambda_type)
-      (kinds : list FlambdaKindModel.flambda_kind) :
+      (kinds : list FlambdaKind.flambda_kind) :
     types_fit ts kinds -> length ts = length kinds.
   Proof. intro H. exact (Forall2_length H). Qed.
 
@@ -1336,17 +1336,17 @@ Section Tu.
       (dtu : Simplify.decl.Simplify_common.down_to_up
                Simplify.decl.Simplified_expr.t)
       (Q : Simplify.decl.Simplified_expr.t * DA.t -> ocaml_state -> Prop)
-      (v : parts) (ap_m : FlambdaModel.apply_expr)
-      (c_m c0_m : FlambdaModel.simple)
-      (args'_m : list FlambdaModel.simple) (tenv : TEm)
-      (md : Kc -> FlambdaModel.handler_metadata) (st : ocaml_state)
+      (v : parts) (ap_m : FlambdaApplyExpr.apply_expr)
+      (c_m c0_m : FlambdaIdentifiers.simple)
+      (args'_m : list FlambdaIdentifiers.simple) (tenv : TEm)
+      (md : Kc -> FlambdaTermLanguage.handler_metadata) (st : ocaml_state)
       (n : nat) :
     ok St st -> held St st (dacc, a1) -> held St st v -> parts_are St st a1 v ->
     parts_read St Rs Xs st v (remade ap_m (Some c0_m) args'_m) dacc md ->
-    FlambdaModel.ap_callee ap_m = Some c_m ->
+    FlambdaApplyExpr.ap_callee ap_m = Some c_m ->
     FlambdaModelExitsSpec.simple_as good tenv c_m c0_m ->
     Forall2 (FlambdaModelExitsSpec.simple_as good tenv)
-      (FlambdaModel.ap_args ap_m) args'_m ->
+      (FlambdaApplyExpr.ap_args ap_m) args'_m ->
     accumulator_reads (Rs st) dacc tenv ->
     (let '(_, _, _, _, _, _, _, ck) := v in
      ck = Simplify.decl.Call_kind.Function call) ->
@@ -1426,7 +1426,7 @@ Section Tu.
                           Rra)).
     destruct Htys as [tgs Htys].
     pose proof (Hret tgs (proj1 Htys)) as Hrs.
-    cbn [remade FlambdaModel.ap_return_arity] in Htys, Tkr.
+    cbn [remade FlambdaApplyExpr.ap_return_arity] in Htys, Tkr.
     assert (Hni : held St sj
                     (Simplify.decl.Continuation_use_kind.Non_inlinable
                        true))
@@ -1444,7 +1444,7 @@ Section Tu.
           uses_read_wide (Rs sk) (Xs sk) (fst r1) k (new ++ u)
           /\ (forall use, In use new ->
                 k = kr
-                /\ declared_use tenv ap_m (FlambdaModel.ap_continuation ap_m)
+                /\ declared_use tenv ap_m (FlambdaApplyExpr.ap_continuation ap_m)
                      (md k) use)
           /\ (k = kr -> new <> [])).
     { intros k u Hu.
@@ -1452,8 +1452,8 @@ Section Tu.
                     ltac:(hs L) ltac:(stays_chain L) u Hu) as Hu'.
       destruct (k_dec starts Rs Xs AK sj k kr) as [-> | Hne].
       - destruct (fresh_params_exist tenv
-                    (FlambdaModel.unarize
-                       (FlambdaModel.ap_return_arity ap_m)))
+                    (FlambdaArity.unarize
+                       (FlambdaApplyExpr.ap_return_arity ap_m)))
           as (params & Hsnd & Hdis & Hfr).
         destruct (HR1k tenv (md kr) _ u params tgs
                    (ak_denv_env_follows _ _ _ AK sb sj denv tenv
@@ -1465,7 +1465,7 @@ Section Tu.
                    Hu' Hsnd Hdis Hfr)
           as (ts & Hfit & Hnb & Hmk & Hnu).
         exists [(typed_params_env tenv params ts,
-                 map FlambdaModel.Var (map fst params))].
+                 map FlambdaIdentifiers.Var (map fst params))].
         split; [exact Hnu |].
         split; [ | intros _; discriminate].
         intros use [<- | []]. split; [reflexivity |].
@@ -1490,7 +1490,7 @@ Section Tu.
     go2 L (k_exn_arity starts ec)
       with (ok_wp _ _ _ _ _ _ (ak_exn_arity _ _ _ AK ec))
       and (later_wp _ _ _ _ _ _ _ (RTe ec Pec)) as ea sm Hea Hre1.
-    specialize (Hea (FlambdaModel.ap_exn_extra_args ap_m)
+    specialize (Hea (FlambdaApplyExpr.ap_exn_extra_args ap_m)
                   (later_ok_later' St L st sk ec _ _ ltac:(stays_chain L)
                      Rexa)).
     assert (Hacc1 : accumulator_reads (Rs sk) d1 tenv)
@@ -1515,8 +1515,8 @@ Section Tu.
     go L (k_exn_handler starts ec)
       with (later_wp _ _ _ _ _ _ _ Rexh) as h stt Hh1.
     destruct Hh1 as [Ch Th].
-    cbn [remade FlambdaModel.ap_exn_continuation
-           FlambdaModel.ap_exn_extra_args] in Ch, Th.
+    cbn [remade FlambdaApplyExpr.ap_exn_continuation
+           FlambdaApplyExpr.ap_exn_extra_args] in Ch, Th.
     assert (Hni2 : held St stt
                      (Simplify.decl.Continuation_use_kind.Non_inlinable
                         true))
@@ -1534,11 +1534,11 @@ Section Tu.
           uses_read_wide (Rs su) (Xs su) (fst r2) k (new ++ u)
           /\ (forall use, In use new ->
                 (k = kr
-                 /\ declared_use tenv ap_m (FlambdaModel.ap_continuation ap_m)
+                 /\ declared_use tenv ap_m (FlambdaApplyExpr.ap_continuation ap_m)
                       (md k) use)
                 \/ (k = h
                     /\ declared_use tenv ap_m
-                         (FlambdaModel.ap_exn_continuation ap_m) (md k) use))
+                         (FlambdaApplyExpr.ap_exn_continuation ap_m) (md k) use))
           /\ (k = kr -> new <> [])
           /\ (k = h -> new <> [])).
     { intros k u Hu.
@@ -1547,8 +1547,8 @@ Section Tu.
                     ltac:(hs L) ltac:(stays_chain L) _ Hn1) as Hn1'.
       destruct (k_dec starts Rs Xs AK stt k h) as [-> | Hne].
       - destruct (fresh_params_exist tenv
-                    (FlambdaKindModel.Value
-                     :: map snd (FlambdaModel.ap_exn_extra_args ap_m)))
+                    (FlambdaKind.Value
+                     :: map snd (FlambdaApplyExpr.ap_exn_extra_args ap_m)))
           as (params & Hsnd & Hdis & Hfr).
         destruct (HR2k tenv (md h) _ _ params tge
                    (ak_denv_env_follows _ _ _ AK sr stt denv2 tenv
@@ -1564,7 +1564,7 @@ Section Tu.
                    Hn1' Hsnd Hdis Hfr)
           as (ts & Hfit & Hnb & Hmk & Hnu).
         exists ((typed_params_env tenv params ts,
-                 map FlambdaModel.Var (map fst params)) :: new1).
+                 map FlambdaIdentifiers.Var (map fst params)) :: new1).
         split; [exact Hnu |].
         split; [ | split; intros _; discriminate].
         intros use [<- | Hin].
@@ -1741,8 +1741,8 @@ Section Fc.
   (* What is handed of a walk from a later state is handed of the walk
      from an earlier one. *)
   Lemma handed_earlier (s st : ocaml_state) (dacc : DA.t)
-      (ap_m : FlambdaModel.apply_expr) (tenv : TEm)
-      (md : Kc -> FlambdaModel.handler_metadata) (d : DA.t)
+      (ap_m : FlambdaApplyExpr.apply_expr) (tenv : TEm)
+      (md : Kc -> FlambdaTermLanguage.handler_metadata) (d : DA.t)
       (se : Simplify.decl.Simplified_expr.t) (sF : ocaml_state) :
     ok St s -> held St s dacc -> SimplifyStatesSpec.stays St s st ->
     handed St Rs Xs good st dacc ap_m tenv md d se sF ->
@@ -1772,21 +1772,21 @@ Section Fc.
                Simplify.decl.Simplified_expr.t)
       (iff : option Simplify.decl.Inlined_debuginfo.t)
       (Q : Simplify.decl.Simplified_expr.t * DA.t -> ocaml_state -> Prop)
-      (v : parts) (ap_m : FlambdaModel.apply_expr)
-      (c'_m : option FlambdaModel.simple)
-      (args'_m : list FlambdaModel.simple) (tenv : TEm)
-      (md : Kc -> FlambdaModel.handler_metadata) (st : ocaml_state)
+      (v : parts) (ap_m : FlambdaApplyExpr.apply_expr)
+      (c'_m : option FlambdaIdentifiers.simple)
+      (args'_m : list FlambdaIdentifiers.simple) (tenv : TEm)
+      (md : Kc -> FlambdaTermLanguage.handler_metadata) (st : ocaml_state)
       (n : nat) :
     ok St st -> held St st (dacc, a1, cty_o) -> held St st v ->
     parts_are St st a1 v ->
     parts_read St Rs Xs st v (remade ap_m c'_m args'_m) dacc md ->
-    callee_as good tenv (FlambdaModel.ap_callee ap_m) c'_m ->
+    callee_as good tenv (FlambdaApplyExpr.ap_callee ap_m) c'_m ->
     Forall2 (FlambdaModelExitsSpec.simple_as good tenv)
-      (FlambdaModel.ap_args ap_m) args'_m ->
+      (FlambdaApplyExpr.ap_args ap_m) args'_m ->
     accumulator_reads (Rs st) dacc tenv ->
     (let '(_, _, _, _, _, _, _, ck) := v in
      ck = Simplify.decl.Call_kind.Function call) ->
-    (forall t, cty_o = Some t -> FlambdaModel.ap_callee ap_m <> None) ->
+    (forall t, cty_o = Some t -> FlambdaApplyExpr.ap_callee ap_m <> None) ->
     match cty_o with
     | Some cty =>
       later_ok St st dacc (Simplify.decl.Downwards_acc.denv dacc)
@@ -1799,8 +1799,8 @@ Section Fc.
                      .meet_single_closures_entry te cty)
                   (fun r =>
                      r = Simplify.decl.Flambda2_types.Need_meet)
-                /\ (FlambdaModel.ap_call_kind ap_m
-                    = FlambdaModel.Indirect_unknown_arity ->
+                /\ (FlambdaApplyExpr.ap_call_kind ap_m
+                    = FlambdaApplyExpr.Indirect_unknown_arity ->
                     later_same St s4 (te, cty)
                       (Simplify.decl.Flambda2_types.meet_code_ids te
                          cty)
@@ -1821,7 +1821,7 @@ Section Fc.
     destruct v as [[[[[[[c args] rc] ec] aa] ra] pr] ck].
     cbn in Eck. subst ck.
     destruct Hpr0 as (_ & _ & _ & _ & _ & _ & _ & Rck).
-    cbn [remade FlambdaModel.ap_call_kind] in Rck.
+    cbn [remade FlambdaApplyExpr.ap_call_kind] in Rck.
     unfold SAE.simplify_function_call. cbv beta iota zeta.
     destruct cty_o as [cty |].
     2: { go L (k_da_denv starts dacc) as denv sa.
@@ -1837,7 +1837,7 @@ Section Fc.
     go L (k_meet_closures starts te cty) with (same_wp _ _ _ _ _ _ _ HB1)
       as r sc Hr.
     destruct Hr as [-> ->]. cbv iota.
-    destruct (FlambdaModel.ap_callee ap_m) as [c_m |] eqn:Ecm;
+    destruct (FlambdaApplyExpr.ap_callee ap_m) as [c_m |] eqn:Ecm;
       [ | exfalso; exact (Hcty cty eq_refl eq_refl)].
     destruct c'_m as [c0_m |]; [ | contradiction].
     assert (Htu :
@@ -1882,12 +1882,12 @@ End Fc.
 (* ======================================================================== *)
 
 Lemma exits_declared (good : good_type) (tenv : TEm)
-    (ap_m : FlambdaModel.apply_expr) (k : FlambdaModel.continuation)
-    (md : FlambdaModel.handler_metadata) (new : uses_type) :
+    (ap_m : FlambdaApplyExpr.apply_expr) (k : FlambdaIdentifiers.continuation)
+    (md : FlambdaTermLanguage.handler_metadata) (new : uses_type) :
   good_declares_typed_fresh good -> typed_call_use_statement ->
   FlambdaMeetSpec.typing_env_fits tenv ->
   Forall (declared_use tenv ap_m k md) new -> new <> [] ->
-  FlambdaModelExitsSpec.exits_shown_all good tenv (FlambdaModel.Apply ap_m) k
+  FlambdaModelExitsSpec.exits_shown_all good tenv (FlambdaTermLanguage.Apply ap_m) k
     md new.
 Proof.
   intros Hgood OWE Hfits Hf Hne outers Hout.
@@ -1896,7 +1896,7 @@ Proof.
   destruct Hu as (params & ts & Hdis & Hfr & Hsnd & Hfit & Hnb & Hex & ->).
   apply (exits_shown_included _ _ _ _ _
            [(typed_params_env tenv params ts,
-             map FlambdaModel.Var (map fst params))] _);
+             map FlambdaIdentifiers.Var (map fst params))] _);
     [ intros u [<- | []]; left; reflexivity | ].
   exact (proj1 (OWE good tenv ap_m k md params ts Hfits Hdis Hfr Hsnd Hfit
                   Hnb (Hgood tenv params ts Hfits Hdis Hfr Hfit) Hex)
@@ -1904,8 +1904,8 @@ Proof.
 Qed.
 
 Lemma uses_know_declared (good : good_type) (tenv : TEm)
-    (ap_m : FlambdaModel.apply_expr) (k : FlambdaModel.continuation)
-    (md : FlambdaModel.handler_metadata) (new : uses_type) :
+    (ap_m : FlambdaApplyExpr.apply_expr) (k : FlambdaIdentifiers.continuation)
+    (md : FlambdaTermLanguage.handler_metadata) (new : uses_type) :
   good_declares_typed_fresh good -> typed_call_use_statement ->
   FlambdaMeetSpec.typing_env_fits tenv ->
   Forall (declared_use tenv ap_m k md) new -> uses_know tenv new.
@@ -1981,7 +1981,7 @@ Proof.
     split; [exact HokF |]. split; [exact HstF |].
     split; [ | exact E].
     split; [exact HhF |].
-    exists (FlambdaModel.Apply ap_m). rewrite Heq.
+    exists (FlambdaTermLanguage.Apply ap_m). rewrite Heq.
     split; [exact (FlambdaAlphaSpec.Alpha_refl _) |].
     split.
     - intros k Hk.
@@ -2059,7 +2059,7 @@ Proof.
     go L (k_call_kind starts a1) with (same_wp _ _ _ _ _ _ _ Pck)
       as ck0 s3 Hck0.
     destruct Hck0 as [<- ->].
-    cbn [remade FlambdaModel.ap_call_kind] in Rck.
+    cbn [remade FlambdaApplyExpr.ap_call_kind] in Rck.
     destruct ck as [call | | | ]; cbn in Rck;
       try (destruct call; contradiction); try contradiction.
     cbv iota.
@@ -2086,7 +2086,7 @@ Proof.
     answers_ok asks_up acc_ok AK Fo Hgood RT OWE Hkept Hreads Hasks Hdata.
   apply (SimplifyApplyCasesJoinProofs.down_case_weaken
            _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-           (fun e_m => exists ap_m, e_m = FlambdaModel.Apply ap_m /\ True)).
+           (fun e_m => exists ap_m, e_m = FlambdaTermLanguage.Apply ap_m /\ True)).
   { intros e_m [ap ->]. exists ap. split; [reflexivity | exact I]. }
   exact (apply_down_at (fun _ => True) starts Rs Xs Ss Wks Us Ws Is good
            covered kept reads asks answers_of answers_ok asks_up acc_ok AK Fo
@@ -2120,11 +2120,11 @@ Proof.
               SimplifyExprCorrectProofs.gfp_unfold _ _
                 (SimplifyExprCorrectProofs.reads_step_monotone
                    (record_states starts) Rs Xs Ss Gs)
-                (s, expr, FlambdaModel.Apply ap_m) H)
+                (s, expr, FlambdaTermLanguage.Apply ap_m) H)
            (fun s dacc tenv metadata_of expr ap_m H =>
               SimplifyExprCorrectProofs.gfp_unfold _ _
                 (SimplifyExprCorrectProofs.asks_step_monotone
                    (record_states starts) Rs Xs Ss Gs good)
-                (s, dacc, tenv, metadata_of, expr, FlambdaModel.Apply ap_m) H)
+                (s, dacc, tenv, metadata_of, expr, FlambdaTermLanguage.Apply ap_m) H)
            (fun s tenv ap_m se H => H)).
 Qed.

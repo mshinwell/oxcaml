@@ -57,8 +57,8 @@ Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
 From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda2_types Flambda_kind Name Name_mode Option
   Or_invalid Simple Simplified_named Variable_.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec.
 From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
@@ -196,7 +196,7 @@ Definition reified_binds (R : readings) (X : expr_readings) (x_m : variable)
                  [named_changes_heap] is conservative (FlambdaHeapLawsSpec.v),
                  so [named_as] may hold of some of them. *)
               (named_changes_heap d = false ->
-               named_as good tenv kind d (FlambdaModel.Simple s_m))
+               named_as good tenv kind d (FlambdaTermLanguage.Simple s_m))
               /\ (good_valid good' ->
                   good_kept_by_equation good' tenv1 ->
                   let_starts good good' tenv x_m kind d tenv2)

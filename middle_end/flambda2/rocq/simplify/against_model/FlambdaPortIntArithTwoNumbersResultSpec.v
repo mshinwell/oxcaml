@@ -53,7 +53,7 @@
    remainders, drops the premise on what [op] returns. *)
 
 From Stdlib Require Import ZArith Bool List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvInvariantSpec FlambdaTypingEnvRefinementSpec
@@ -99,7 +99,7 @@ Definition both_of_two_numbers_statement : Prop :=
        numbering -> T.Typing_env.t -> FlambdaTypingEnv.Typing_env.t -> Prop)
     (type_reads :
        numbering -> T.t -> FlambdaTypeGrammar.flambda_type -> Prop)
-    (simple_reads : numbering -> Simple.t -> FlambdaModel.simple -> Prop)
+    (simple_reads : numbering -> Simple.t -> FlambdaIdentifiers.simple -> Prop)
     (n : numbering)
     (machine_width : Target_system.Machine_width.t)
     (value : Num.t -> Z) (compatible : Num.t -> Prop),
@@ -163,7 +163,7 @@ Definition both_of_two_numbers_statement : Prop :=
           type_reads n arg1_ty ty1_m ->
           type_reads n arg2_ty ty2_m ->
           (* The premises of the model. *)
-          forall arg1_m arg2_m : FlambdaModel.simple,
+          forall arg1_m arg2_m : FlambdaIdentifiers.simple,
             FlambdaSimplifyPrimitivesSpec.argument_type tenv arg1_m ty1_m ->
             FlambdaSimplifyPrimitivesSpec.argument_type tenv arg2_m ty2_m ->
             FlambdaTypingEnvInvariantSpec.types_well_formed tenv ->
@@ -176,8 +176,8 @@ Definition both_of_two_numbers_statement : Prop :=
                    (exists s : Simple.t,
                       is_simple_result s r
                       /\ simple_reads n s
-                           (FlambdaModel.Const
-                              (FlambdaModel.Tagged_immediate result)))
+                           (FlambdaIdentifiers.Const
+                              (FlambdaIdentifiers.Tagged_immediate result)))
                    /\ model_let_is_the_constant tenv op arg1_m arg2_m
                         result).
 
@@ -203,7 +203,7 @@ Definition both_of_two_numbers_no_div_statement : Prop :=
        numbering -> T.Typing_env.t -> FlambdaTypingEnv.Typing_env.t -> Prop)
     (type_reads :
        numbering -> T.t -> FlambdaTypeGrammar.flambda_type -> Prop)
-    (simple_reads : numbering -> Simple.t -> FlambdaModel.simple -> Prop)
+    (simple_reads : numbering -> Simple.t -> FlambdaIdentifiers.simple -> Prop)
     (n : numbering)
     (machine_width : Target_system.Machine_width.t)
     (value : Num.t -> Z) (compatible : Num.t -> Prop),
@@ -255,7 +255,7 @@ Definition both_of_two_numbers_no_div_statement : Prop :=
           type_reads n arg1_ty ty1_m ->
           type_reads n arg2_ty ty2_m ->
           (* The premises of the model. *)
-          forall arg1_m arg2_m : FlambdaModel.simple,
+          forall arg1_m arg2_m : FlambdaIdentifiers.simple,
             FlambdaSimplifyPrimitivesSpec.argument_type tenv arg1_m ty1_m ->
             FlambdaSimplifyPrimitivesSpec.argument_type tenv arg2_m ty2_m ->
             FlambdaTypingEnvInvariantSpec.types_well_formed tenv ->
@@ -268,7 +268,7 @@ Definition both_of_two_numbers_no_div_statement : Prop :=
                    (exists s : Simple.t,
                       is_simple_result s r
                       /\ simple_reads n s
-                           (FlambdaModel.Const
-                              (FlambdaModel.Tagged_immediate result)))
+                           (FlambdaIdentifiers.Const
+                              (FlambdaIdentifiers.Tagged_immediate result)))
                    /\ model_let_is_the_constant tenv op arg1_m arg2_m
                         result).

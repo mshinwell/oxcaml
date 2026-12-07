@@ -116,7 +116,7 @@
    of that file; the handler gives back the values that the machine
    bound its parameters to: [eval_params_bound] of the model's
    FlambdaWrapReturnsProofs.v, [bind_params_some] of its
-   FlambdaApplyProofs.v). The environment of parameters: a parameter
+   FlambdaInlineProofs.v). The environment of parameters: a parameter
    given a type is [starts_typed] of FlambdaModelExitsProofs.v at the
    value that the machine bound it to ([eval_simples_nth] of the
    model's FlambdaUnboxParamsProofs.v); the parameters that are
@@ -131,15 +131,15 @@
    of the direct call of that code ([shape_of_call_made_direct], by
    [closure_not_partial] and [shape_of_call_closure] of the model's
    FlambdaSemanticsLawsProofs.v and the cases of
-   FlambdaCallSpec.shape_of_closure_call). The exits shown for
+   FlambdaSemanticsCallSpec.shape_of_closure_call). The exits shown for
    a handler that states less: the premise gives that the other
    handler accepts the exit, and the uses show it
    ([exits_shown_accepted]). *)
 
 From Stdlib Require Import ZArith List Bool Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaMapProofs FlambdaValueSpec FlambdaHeapSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode FlambdaKind
+  FlambdaContainerTypesSpec FlambdaContainerTypesProofs FlambdaValueSpec FlambdaHeapSpec
   FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaSubkindSpec
   FlambdaExitWorldSpec FlambdaExitWorldProofs FlambdaBindersSpec
   FlambdaBindersProofs FlambdaRunUnderSpec FlambdaRunUnderProofs
@@ -151,7 +151,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvInvariantProofs.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnvOperationsProofs
   FlambdaTypingEnvRefinementProofs.
-From OxCamlFlambda2 Require FlambdaApplyProofs FlambdaForwardProofs
+From OxCamlFlambda2 Require FlambdaInlineProofs FlambdaForwardProofs
   FlambdaScopeProofs FlambdaWrapReturnsProofs FlambdaUnboxParamsProofs.
 From OxCamlFlambda2Types Require FlambdaSimplifyApplySpec.
 From SimplifyAgainstModel Require Import FlambdaModelParamsDroppedSpec
@@ -895,10 +895,10 @@ Proof.
   { rewrite length_map, <- (length_map snd params), <- Hvs, length_map.
     reflexivity. }
   destruct
-    (FlambdaApplyProofs.bind_params_some (map fst params) vs vars Hlength)
+    (FlambdaInlineProofs.bind_params_some (map fst params) vs vars Hlength)
     as [vars' Hbind].
   destruct
-    (FlambdaApplyProofs.bind_params_some (map fst params) vs valuation
+    (FlambdaInlineProofs.bind_params_some (map fst params) vs valuation
        Hlength)
     as [valuation' Hbind'].
   exists vars', valuation'. split; [ | split ].
@@ -1387,7 +1387,7 @@ Proof.
         assert (Hlen : length ys = length (exit_values w)).
         { rewrite Hlength, <- Hkinds, length_map. reflexivity. }
         destruct
-          (FlambdaApplyProofs.bind_params_some ys (exit_values w) vars Hlen)
+          (FlambdaInlineProofs.bind_params_some ys (exit_values w) vars Hlen)
           as [handler_vars Hbind].
         assert (Hsome :
           handler_start ys metadata vars (world_by k' w) = Some handler_vars).
@@ -1399,7 +1399,7 @@ Proof.
         assert (Hlen : length ys = length (exit_values w)).
         { rewrite Hlength, <- Hkinds, length_map. reflexivity. }
         destruct
-          (FlambdaApplyProofs.bind_params_some ys (exit_values w) vars Hlen)
+          (FlambdaInlineProofs.bind_params_some ys (exit_values w) vars Hlen)
           as [handler_vars Hbind].
         assert (Hsome :
           handler_start ys metadata vars (world_by k' w) = Some handler_vars).
@@ -1545,7 +1545,7 @@ Proof.
   { rewrite length_map, <- (length_map snd params), <- Hvs, length_map.
     reflexivity. }
   destruct
-    (FlambdaApplyProofs.bind_params_some (map fst params) vs valuation
+    (FlambdaInlineProofs.bind_params_some (map fst params) vs valuation
        Hlength)
     as [valuation' Hbind'].
   exists valuation'.
@@ -1715,7 +1715,7 @@ Proof.
     vars valuation vs Hstart Hvars Hkinds Hsubkinds Hrange.
   assert (Hlen : length params = length vs).
   { rewrite Hlength, <- Hkinds, length_map. reflexivity. }
-  destruct (FlambdaApplyProofs.bind_params_some params vs vars Hlen)
+  destruct (FlambdaInlineProofs.bind_params_some params vs vars Hlen)
     as [handler_vars Hbind].
   destruct
     (Hparams statics vars valuation vs handler_vars Hstart Hkinds Hsubkinds

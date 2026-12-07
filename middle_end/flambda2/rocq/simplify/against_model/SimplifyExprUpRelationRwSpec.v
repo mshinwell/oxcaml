@@ -44,9 +44,9 @@
    README.md explains the common terms. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaSemanticsSpec
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaSemanticsSpec
   FlambdaExitWorldSpec FlambdaUnusedParamsSpec FlambdaNominalSpec
-  FlambdaMapSpec.
+  FlambdaContainerTypesSpec.
 From SimplifyAgainstModel Require FlambdaModelExitsSpec
   FlambdaModelParamsDroppedSpec.
 From SimplifyAgainstModel Require Export SimplifyExprUpRelationSpec.
@@ -56,25 +56,25 @@ Import ListNotations.
    gives [rebuilt_under] under [after]. *)
 Definition relates_dropped_forwarded_statement : Prop :=
   forall R X U W I handler_of uacc after k mask target good tenv
-    (ac_m : FlambdaModel.apply_cont) (e' : FlambdaModel.expr),
+    (ac_m : FlambdaApplyContExpr.apply_cont) (e' : FlambdaTermLanguage.expr),
     uacc_relates R X U W I handler_of uacc after ->
-    cont_of X k = FlambdaModel.ac_continuation ac_m ->
+    cont_of X k = FlambdaApplyContExpr.ac_continuation ac_m ->
     rewrite_mask X W uacc k mask ->
     shortcut_to R X W uacc k
       (FlambdaUnusedParamsSpec.keep mask (handler_params (handler_of k)))
       target ->
-    length (FlambdaModel.ac_args ac_m) = length mask ->
+    length (FlambdaApplyContExpr.ac_args ac_m) = length mask ->
     FlambdaModelExitsSpec.rebuilt_under good tenv
       (FlambdaModelExitsSpec.answers_dropping
-         (FlambdaModel.ac_continuation ac_m) (Some mask)
+         (FlambdaApplyContExpr.ac_continuation ac_m) (Some mask)
          (FlambdaModelExitsSpec.answers_forwarded
-            (FlambdaModel.ac_continuation ac_m)
+            (FlambdaApplyContExpr.ac_continuation ac_m)
             (FlambdaUnusedParamsSpec.keep mask
                (handler_params (handler_of k)))
             target after))
-      (FlambdaModel.Apply_cont ac_m) e' ->
+      (FlambdaTermLanguage.Apply_cont ac_m) e' ->
     FlambdaModelExitsSpec.rebuilt_under good tenv after
-      (FlambdaModel.Apply_cont ac_m) e'.
+      (FlambdaTermLanguage.Apply_cont ac_m) e'.
 
 (* A rewrite and an inlined handler: the judgement of
    [rebuild_ac_dropped_inlined] gives [rebuilt_under] under [after].
@@ -82,16 +82,16 @@ Definition relates_dropped_forwarded_statement : Prop :=
    parameters. *)
 Definition relates_dropped_inlined_statement : Prop :=
   forall R X U W I handler_of uacc after k mask handler'
-    (metadata' : FlambdaModel.handler_metadata) good tenv
-    (ac_m : FlambdaModel.apply_cont) (e' : FlambdaModel.expr),
+    (metadata' : FlambdaTermLanguage.handler_metadata) good tenv
+    (ac_m : FlambdaApplyContExpr.apply_cont) (e' : FlambdaTermLanguage.expr),
     uacc_relates R X U W I handler_of uacc after ->
-    cont_of X k = FlambdaModel.ac_continuation ac_m ->
+    cont_of X k = FlambdaApplyContExpr.ac_continuation ac_m ->
     shortcut_of X uacc k = None ->
     rewrite_mask X W uacc k mask ->
     inlined_to X U I uacc k
       (FlambdaUnusedParamsSpec.keep mask (handler_params (handler_of k)))
       (FlambdaUnusedParamsSpec.keep mask
-         (FlambdaModel.hm_params_kinds (handler_metadata_of (handler_of k))))
+         (FlambdaTermLanguage.hm_params_kinds (handler_metadata_of (handler_of k))))
       handler' ->
     (* CR-someday mshinwell: This premise leaves out metadata whose kind or
        subkind list differs from the one that the mask keeps from the
@@ -101,16 +101,16 @@ Definition relates_dropped_inlined_statement : Prop :=
     (* CR-someday mshinwell: This premise leaves out a [Let_cont] whose
        handler binds one name twice; nothing here proves that such a
        [Let_cont] cannot occur. *)
-    FlambdaMapSpec.distinct (handler_params (handler_of k)) = true ->
-    length (FlambdaModel.ac_args ac_m) = length mask ->
+    FlambdaContainerTypesSpec.distinct (handler_params (handler_of k)) = true ->
+    length (FlambdaApplyContExpr.ac_args ac_m) = length mask ->
     FlambdaModelExitsSpec.rebuilt_under good tenv
       (FlambdaModelExitsSpec.answers_dropping
-         (FlambdaModel.ac_continuation ac_m) (Some mask)
+         (FlambdaApplyContExpr.ac_continuation ac_m) (Some mask)
          (FlambdaModelExitsSpec.answers_through
-            (FlambdaModel.ac_continuation ac_m)
+            (FlambdaApplyContExpr.ac_continuation ac_m)
             (FlambdaUnusedParamsSpec.keep mask
                (handler_params (handler_of k)))
             metadata' (handler_body (handler_of k)) after))
-      (FlambdaModel.Apply_cont ac_m) e' ->
+      (FlambdaTermLanguage.Apply_cont ac_m) e' ->
     FlambdaModelExitsSpec.rebuilt_under good tenv after
-      (FlambdaModel.Apply_cont ac_m) e'.
+      (FlambdaTermLanguage.Apply_cont ac_m) e'.

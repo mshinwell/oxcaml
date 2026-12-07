@@ -57,7 +57,7 @@
    [let_static_starts] at [good]. *)
 
 From Stdlib Require Import ZArith List String.
-From OxCamlFlambda2 Require Import FlambdaModel.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_let_expr Simplify.Expr_builder
   Simplify.env.Upwards_acc.

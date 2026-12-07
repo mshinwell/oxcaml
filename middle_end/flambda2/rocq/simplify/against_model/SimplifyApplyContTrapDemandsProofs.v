@@ -36,7 +36,7 @@
    terms give the fact of each. *)
 
 From Stdlib Require Import ZArith List Setoid.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaValueSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaValueSpec
   FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaExitWorldSpec
   FlambdaBindersSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv FlambdaTypingEnvSpec
@@ -63,16 +63,16 @@ Import ListNotations.
    among those of [ac_m], or, where it has none and [ac_m] has a trap
    action of [h], they are those of [ac_m] with [h] taken out of their
    stacks, under the stack without [h]. *)
-Lemma trap_demands_kept_apply_cont (ac_m : FlambdaModel.apply_cont)
+Lemma trap_demands_kept_apply_cont (ac_m : FlambdaApplyContExpr.apply_cont)
     (args' : list simple) (t2m : option trap_action) :
-  t2m = FlambdaModel.ac_trap_action ac_m \/ t2m = None ->
+  t2m = FlambdaApplyContExpr.ac_trap_action ac_m \/ t2m = None ->
   trap_demands_kept ac_m
     (Apply_cont
-       (Apply_cont_expr (FlambdaModel.ac_continuation ac_m) args' t2m)).
+       (Apply_cont_expr (FlambdaApplyContExpr.ac_continuation ac_m) args' t2m)).
 Proof.
   intros Ht ts ds H.
-  destruct ac_m as [k a t]. cbn [FlambdaModel.ac_trap_action
-                                 FlambdaModel.ac_continuation] in *.
+  destruct ac_m as [k a t]. cbn [FlambdaApplyContExpr.ac_trap_action
+                                 FlambdaApplyContExpr.ac_continuation] in *.
   destruct Ht as [-> | ->].
   - left. exists ds. split; [| apply incl_refl].
     cbn [FlambdaWellFormedSpec.trap_demands]. exact H.
@@ -103,7 +103,7 @@ Proof.
 Qed.
 
 (* [Invalid] demands nothing. *)
-Lemma trap_demands_kept_invalid (ac_m : FlambdaModel.apply_cont) :
+Lemma trap_demands_kept_invalid (ac_m : FlambdaApplyContExpr.apply_cont) :
   trap_demands_kept ac_m Invalid.
 Proof.
   intros ts ds _. left. exists []. split; [reflexivity |].
@@ -190,9 +190,9 @@ Proof.
   assert (Hac2x : exists (t2 : option Simplify.decl.Trap_action.t)
                     (t2m : option trap_action),
              ac_parts X ac2 = (cont, args, t2) /\ trap_reads X t2 t2m
-             /\ (t2m = FlambdaModel.ac_trap_action ac_m \/ t2m = None)).
+             /\ (t2m = FlambdaApplyContExpr.ac_trap_action ac_m \/ t2m = None)).
   { destruct Hac2' as [E | E];
-      [exists trap, (FlambdaModel.ac_trap_action ac_m) | exists None, None];
+      [exists trap, (FlambdaApplyContExpr.ac_trap_action ac_m) | exists None, None];
       (split; [exact E | split; [ | auto]]).
     - exact Htr.
     - exact Logic.I. }

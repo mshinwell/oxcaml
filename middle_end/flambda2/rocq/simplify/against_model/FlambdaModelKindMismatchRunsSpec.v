@@ -53,8 +53,8 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaPrimitiveModel FlambdaPrimitiveSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaPrimitive FlambdaPrimitiveSpec.
 From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From SimplifyAgainstModel Require Import FlambdaModelPrimitiveRunsSpec.

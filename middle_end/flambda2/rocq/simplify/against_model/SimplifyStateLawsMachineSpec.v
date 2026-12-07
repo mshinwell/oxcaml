@@ -52,7 +52,7 @@
 
    This file follows no file of the compiler. *)
 
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv.
 From Simplify Require Import Port_monad Kit_laws.
 From Simplify.decl Require Bound_var Downwards_acc Flambda2_types
@@ -158,9 +158,9 @@ Section Laws.
   Record gstate_laws (St : gstates) {CD VD : Type}
       (Rs : m_state MC -> greadings Dacc Te Ty Smp BVar)
       (Ns : m_state MC -> gnum_readings Num NSet PSet)
-      (tc : gtable_view MC Smp CD) (cr : CD -> FlambdaModel.const -> Prop)
+      (tc : gtable_view MC Smp CD) (cr : CD -> FlambdaIdentifiers.const -> Prop)
       (tn : gtable_view MC Smp VD)
-      (nr : VD -> FlambdaModel.variable -> Prop)
+      (nr : VD -> FlambdaIdentifiers.variable -> Prop)
       (alias_of : K -> Smp -> m_comp MC Ty)
       (elements : NSet -> m_comp MC (list Num))
       (pair_elements : PSet -> m_comp MC (list (Num * Num))) : Prop := {
@@ -200,16 +200,16 @@ Section Laws.
         gstays St s s' -> gheld St s dacc ->
         (r_accumulator (Rs s') dacc tenv <-> r_accumulator (Rs s) dacc tenv);
     g_const_reads_by_table :
-      forall (s : m_state MC) (v : Smp) (c : FlambdaModel.const),
+      forall (s : m_state MC) (v : Smp) (c : FlambdaIdentifiers.const),
         gok St s -> gheld St s v ->
-        (r_simple (Rs s) v = Some (FlambdaModel.Const c)
+        (r_simple (Rs s) v = Some (FlambdaIdentifiers.Const c)
          <-> greads_at tc cr s v c);
     g_consts_follow : gview_follows St tc;
     g_names_follow : gview_follows St tn;
     g_vars_by_table :
-      forall (s : m_state MC) (v : Smp) (x : FlambdaModel.variable),
+      forall (s : m_state MC) (v : Smp) (x : FlambdaIdentifiers.variable),
         gok St s -> gheld St s v ->
-        (r_simple (Rs s) v = Some (FlambdaModel.Var x)
+        (r_simple (Rs s) v = Some (FlambdaIdentifiers.Var x)
          <-> greads_at tn nr s v x);
     g_contents_by_elements :
       forall (s : m_state MC) (nums : NSet),
@@ -228,7 +228,7 @@ Section Laws.
       forall (k : K) (v : Smp),
         gif_returns_ok St (k, v) (alias_of k v)
           (fun _ ty s' =>
-             forall (m : FlambdaModel.simple)
+             forall (m : FlambdaIdentifiers.simple)
                (ty_m : OxCamlFlambda2Types.FlambdaTypeGrammar.flambda_type),
                r_simple (Rs s') v = Some m -> r_type (Rs s') ty = Some ty_m ->
                OxCamlFlambda2Types.FlambdaTypeGrammar.get_alias_opt ty_m
@@ -255,9 +255,9 @@ Definition gstate_laws_readings_follow_statement : Prop :=
           gnum_readings (El El_o El_o1 num_c) (El El_o El_o1 nset_c)
             (El El_o El_o1 pset_c))
     (tc : gtable_view MC (El El_o El_o1 smp_c) CD)
-    (cr : CD -> FlambdaModel.const -> Prop)
+    (cr : CD -> FlambdaIdentifiers.const -> Prop)
     (tn : gtable_view MC (El El_o El_o1 smp_c) VD)
-    (nr : VD -> FlambdaModel.variable -> Prop)
+    (nr : VD -> FlambdaIdentifiers.variable -> Prop)
     (alias_of : El El_o El_o1 k_c -> El El_o El_o1 smp_c ->
                 m_comp MC (El El_o El_o1 ty_c))
     (elements : El El_o El_o1 nset_c ->
@@ -328,10 +328,10 @@ Definition port_num_readings (R : readings)
 Definition port_state_laws (St : states) (Rs : ocaml_state -> readings)
     (tc : table_view Simplify.decl.Simple.t
             Simplify.decl.Int_ids.Const.Descr.t)
-    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
+    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaIdentifiers.const ->
           Prop)
     {N : Type} (tn : table_view Simplify.decl.Simple.t N)
-    (nr : N -> FlambdaModel.variable -> Prop) : Prop :=
+    (nr : N -> FlambdaIdentifiers.variable -> Prop) : Prop :=
   gstate_laws opaque0 El_o0 opaque1 El_o1 port_machine
     (dcode_of Simplify.decl.Downwards_acc.t)
     (dcode_of Simplify.decl.Flambda2_types.Typing_env.t)
@@ -349,9 +349,9 @@ Definition state_laws_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (tc : table_view Simplify.decl.Simple.t
             Simplify.decl.Int_ids.Const.Descr.t)
-    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
+    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaIdentifiers.const ->
           Prop)
     (N : Type) (tn : table_view Simplify.decl.Simple.t N)
-    (nr : N -> FlambdaModel.variable -> Prop),
+    (nr : N -> FlambdaIdentifiers.variable -> Prop),
     state_laws St Rs tc cr tn nr T.alias_type_of
     <-> port_state_laws St Rs tc cr tn nr.

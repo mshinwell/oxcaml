@@ -272,8 +272,8 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import List Arith ZArith Bool Lia.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
   FlambdaClosuresSpec.
 From OxCamlFlambda2Types Require Import FlambdaBindingTime
   FlambdaTypeGrammar FlambdaTypeWellFormedSpec FlambdaTypeWellFormedProofs

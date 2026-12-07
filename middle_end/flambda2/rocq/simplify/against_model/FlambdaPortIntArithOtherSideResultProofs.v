@@ -36,7 +36,7 @@
    theorem rests on does not show them. *)
 
 From Stdlib Require Import ZArith Bool List Permutation.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvInvariantSpec FlambdaTypingEnvRefinementSpec

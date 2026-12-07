@@ -71,9 +71,9 @@ From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Number_adjuncts Or_invalid Reg_width_const Simple Simplified_named
   Simplify_primitive_result Target_system.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaPrimitiveSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require FlambdaPrimitive.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaMeetSpec FlambdaProvers FlambdaProversSpec FlambdaTypingEnvSpec.
 From SimplifyAgainstModel Require Import FlambdaModelPrimitiveRunsSpec.
@@ -106,9 +106,9 @@ Definition arith_kinds_prim_reads (R : readings) (prim : P.t) (d : named)
     exists m1 m2 : simple,
       simple_reads R a1 m1 /\ simple_reads R a2 m2
       /\ d
-         = FlambdaModel.Prim
-             (FlambdaPrimitiveModel.Binary
-                (FlambdaPrimitiveModel.Int_arith (standard_int_of_compiler k)
+         = FlambdaTermLanguage.Prim
+             (FlambdaPrimitive.Binary
+                (FlambdaPrimitive.Int_arith (standard_int_of_compiler k)
                    (int_arith_op_of_port op)))
              [m1; m2]
   | P.Unary (P.Int_arith k P.Not) a =>
@@ -123,7 +123,7 @@ Definition arith_kinds_term_reads (R : readings)
     (t : SN.simplified_named) (d : named) : Prop :=
   match t with
   | SN.Simple v =>
-    exists m : simple, simple_reads R v m /\ d = FlambdaModel.Simple m
+    exists m : simple, simple_reads R v m /\ d = FlambdaTermLanguage.Simple m
   | SN.Prim prim _ => arith_kinds_prim_reads R prim d
   | SN.Set_of_closures _ _ | SN.Rec_info _ => False
   end.
@@ -133,7 +133,7 @@ Definition arith_kinds_named_reads (R : readings) (term : Named.t)
     (d : named) : Prop :=
   match term with
   | Simplify.decl.Flambda.Simple v =>
-    exists m : simple, simple_reads R v m /\ d = FlambdaModel.Simple m
+    exists m : simple, simple_reads R v m /\ d = FlambdaTermLanguage.Simple m
   | Simplify.decl.Flambda.Prim prim _ => arith_kinds_prim_reads R prim d
   | Simplify.decl.Flambda.Set_of_closures _ _
   | Simplify.decl.Flambda.Static_consts _
@@ -377,7 +377,7 @@ Section Claims.
                t = Simplify.decl.Flambda.Simple v
                /\ held St s' v
                /\ simple_reads (Rs s') v
-                    (FlambdaModel.Const (const_of_int km (n_value Nk i))));
+                    (FlambdaIdentifiers.Const (const_of_int km (n_value Nk i))));
     (* The simple of the constant of a number that fits has as a reading
        the model's constant of that number. The premise is on the two calls
        by which the module's [these] makes the simple of the one number of
@@ -389,7 +389,7 @@ Section Claims.
           (fun _ v s' =>
              n_fits Nk i ->
              simple_reads (Rs s') v
-               (FlambdaModel.Const (const_of_int km (n_value Nk i))));
+               (FlambdaIdentifiers.Const (const_of_int km (n_value Nk i))));
     (* The type of a set has as a reading the model's type of the numbers
        of its contents, at the kind. *)
     km_these :
@@ -418,7 +418,7 @@ Section Claims.
           (fun _ v s' =>
              mw = TS.Machine_width.mk_Sixty_four ->
              kind_of_compiler kd = kind_of_standard_int km ->
-             simple_reads (Rs s') v (FlambdaModel.Const (const_of_int km 0)));
+             simple_reads (Rs s') v (FlambdaIdentifiers.Const (const_of_int km 0)));
     (* The alias type of a simple has as a reading the model's alias type,
        at the kind, of any reading of the simple. *)
     km_alias :
@@ -717,9 +717,9 @@ Definition binary_int_arith_kind_correct {cn cs cp : dcode}
       (arg2_m : simple) (ty2_m : flambda_type)
       (Q : ocaml_state -> DA.t -> ocaml_state -> Prop),
       let d :=
-        FlambdaModel.Prim
-          (FlambdaPrimitiveModel.Binary
-             (FlambdaPrimitiveModel.Int_arith km (int_arith_op_of_port op)))
+        FlambdaTermLanguage.Prim
+          (FlambdaPrimitive.Binary
+             (FlambdaPrimitive.Int_arith km (int_arith_op_of_port op)))
           [arg1_m; arg2_m]
       in
       typing_env_fits tenv ->

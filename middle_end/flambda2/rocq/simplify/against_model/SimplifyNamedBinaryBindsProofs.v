@@ -64,9 +64,9 @@ From Simplify.decl Require Bound_pattern Bound_var Debuginfo
   Simple Simplified_named Simplify_common Simplify_named_result
   Simplify_primitive Simplify_primitive_result Specialization_cost
   Variable_.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaSubkindSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel FlambdaPrimitiveSpec.
+From OxCamlFlambda2 Require FlambdaPrimitive FlambdaPrimitiveSpec.
 From OxCamlFlambda2Types Require Import FlambdaBindingTime
   FlambdaTypeGrammar FlambdaTypingEnv FlambdaTypingEnvInvariantSpec
   FlambdaMeetSpec.
@@ -154,7 +154,7 @@ Lemma named0_binds :
     forall (good good' : Typing_env.t -> static_env -> env -> Prop)
       (dacc : DA.t) (pattern : Simplify.decl.Bound_pattern.t)
       (prim : P.binary_primitive)
-      (prim_m : FlambdaPrimitiveModel.binary_primitive) (o1 o2 : Simple.t)
+      (prim_m : FlambdaPrimitive.binary_primitive) (o1 o2 : Simple.t)
       (dbg : Debuginfo.t)
       (simplify_function_body :
          Simplify.decl.Simplify_common.simplify_function_body)

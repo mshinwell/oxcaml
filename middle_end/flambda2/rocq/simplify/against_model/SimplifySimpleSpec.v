@@ -49,7 +49,7 @@
    is bound at the normal name mode in [tenv]; Simplify does not test that. *)
 
 From Stdlib Require Import List.
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaBindingTime
   FlambdaTypingEnv FlambdaTypingEnvRefinementSpec
   FlambdaSimplifyPrimitivesSpec.
@@ -67,7 +67,7 @@ Definition simplify_simple_correct_statement : Prop :=
     accumulator R -> simples R ->
     forall (dacc : DA.t) (simple : Simple.t)
       (mode : Simplify.decl.Name_mode.t)
-      (tenv : FlambdaTypingEnv.Typing_env.t) (arg_m : FlambdaModel.simple),
+      (tenv : FlambdaTypingEnv.Typing_env.t) (arg_m : FlambdaIdentifiers.simple),
       accumulator_reads R dacc tenv ->
       simple_reads R simple arg_m ->
       (* CR-someday mshinwell: This premise leaves out a simple that [tenv]
@@ -78,7 +78,7 @@ Definition simplify_simple_correct_statement : Prop :=
       if_returns (Simplify.Simplify_simple.simplify_simple dacc simple mode)
         (fun answer : T.t * Simple.t =>
            exists (ty_m : FlambdaTypeGrammar.flambda_type)
-             (c_m : FlambdaModel.simple),
+             (c_m : FlambdaIdentifiers.simple),
              type_reads R (fst answer) ty_m
              /\ simple_reads R (snd answer) c_m
              /\ FlambdaTypingEnv.Typing_env.type_simple_in_term_exn tenv
@@ -104,7 +104,7 @@ Definition simplify_simples_correct_statement : Prop :=
     accumulator R -> simples R ->
     forall (dacc : DA.t) (args : list Simple.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (args_m : list FlambdaModel.simple),
+      (args_m : list FlambdaIdentifiers.simple),
       accumulator_reads R dacc tenv ->
       Forall2 (simple_reads R) args args_m ->
       (* CR-someday mshinwell: This premise leaves out lists in which the
@@ -119,7 +119,7 @@ Definition simplify_simples_correct_statement : Prop :=
       if_returns (Simplify.Simplify_simple.simplify_simples dacc args)
         (fun result =>
            exists (tys_m : list FlambdaTypeGrammar.flambda_type)
-             (canonicals_m : list FlambdaModel.simple),
+             (canonicals_m : list FlambdaIdentifiers.simple),
              Forall2 (type_reads R)
                (Simplify.Simplify_simple.simple_tys result) tys_m
              /\ Forall2 (simple_reads R)

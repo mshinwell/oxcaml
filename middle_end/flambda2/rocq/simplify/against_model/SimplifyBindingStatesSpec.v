@@ -58,8 +58,8 @@ Require Simplify.env.Downwards_acc Simplify.env.Downwards_env.
 From Simplify.decl Require Bound_name Bound_var Downwards_acc
   Downwards_env Flambda2_types Flambda_debug_uid Flambda_kind Int_ids Name
   Name_mode Variable_.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvInvariantSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
@@ -371,10 +371,10 @@ Definition binding_machine_statement_iff_statement : Prop :=
 Definition state_laws_give_type_env_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (tc : table_view Simple.t Simplify.decl.Int_ids.Const.Descr.t)
-    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
+    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaIdentifiers.const ->
           Prop)
     (N : Type) (tn : table_view Simple.t N)
-    (nr : N -> FlambdaModel.variable -> Prop)
+    (nr : N -> FlambdaIdentifiers.variable -> Prop)
     (alias_of : K.t -> Simple.t -> M T.t),
     state_laws St Rs tc cr tn nr alias_of -> type_env_follow St Rs.
 
@@ -389,10 +389,10 @@ Definition add_variable_starts_fifteen_statement : Prop :=
     (Vs : ocaml_state -> Simplify.decl.Variable_.t -> variable)
     (kind_of : K.t -> flambda_kind)
     (tc : table_view Simple.t Simplify.decl.Int_ids.Const.Descr.t)
-    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
+    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaIdentifiers.const ->
           Prop)
     (N : Type) (tn : table_view Simple.t N)
-    (nr : N -> FlambdaModel.variable -> Prop),
+    (nr : N -> FlambdaIdentifiers.variable -> Prop),
     state_laws (record_states starts) Rs tc cr tn nr T.alias_type_of ->
     reading_held (record_states starts) (fun s => da_text (Xs s)) ->
     reading_held (record_states starts) (fun s => de_text (Xs s)) ->

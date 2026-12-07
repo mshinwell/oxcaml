@@ -51,7 +51,7 @@
    of its body. This file follows no file of the compiler. *)
 
 From Stdlib Require Import List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaNominalSpec
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaNominalSpec
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaBindersSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnv.
 From Simplify Require Import Port_monad Kit_laws.
@@ -81,16 +81,16 @@ Definition simplify_let_cont_down_correct_statement : Prop :=
     (Ps : ocaml_state -> SimplifyExprExtraUseReadingsSpec.extra_use_readings)
     (PRp :
        ocaml_state -> Simplify.decl.Flambda_primitive.t ->
-       FlambdaModel.named -> Prop)
+       FlambdaTermLanguage.named -> Prop)
     (PRt :
        ocaml_state -> Simplify.decl.Flambda.Named.t ->
-       FlambdaModel.named -> Prop)
+       FlambdaTermLanguage.named -> Prop)
     (good : good_type),
     SimplifyExprStateLawsSpec.reading_follows (record_states starts)
       (fun s => cont_of (Xs s)) ->
     (forall (tenv : FlambdaTypingEnv.Typing_env.t)
        (statics : FlambdaValueSpec.static_env)
-       (valuation : FlambdaStateSpec.env),
+       (valuation : FlambdaSemanticsStateSpec.env),
        SimplifyJoinUseEnvSpec.use_good tenv statics valuation ->
        good tenv statics valuation) ->
     SimplifyLetContDownSpec.let_cont_text (record_states starts) ->
@@ -117,10 +117,10 @@ Definition simplify_let_cont_up_correct_statement : Prop :=
     (Ps : ocaml_state -> SimplifyExprExtraUseReadingsSpec.extra_use_readings)
     (PRp :
        ocaml_state -> Simplify.decl.Flambda_primitive.t ->
-       FlambdaModel.named -> Prop)
+       FlambdaTermLanguage.named -> Prop)
     (PRt :
        ocaml_state -> Simplify.decl.Flambda.Named.t ->
-       FlambdaModel.named -> Prop)
+       FlambdaTermLanguage.named -> Prop)
     (good : good_type),
     (forall s : ocaml_state, simplified_eliminator (Xs s)) ->
     SimplifyLetContRebuildCallsSpec.let_cont_eliminators ->
@@ -132,27 +132,27 @@ Definition simplify_let_cont_up_correct_statement : Prop :=
    the [Let_cont] implies [the_answers_ok] of its handler's term and of its
    body under [answers_inside] (SimplifyLetContUpClausesSpec.v). *)
 Definition let_cont_answers_ok_inside_statement : Prop :=
-  forall (k : FlambdaModel.continuation)
-    (params : list FlambdaModel.variable)
-    (metadata : FlambdaModel.handler_metadata)
-    (handler body : FlambdaModel.expr)
+  forall (k : FlambdaIdentifiers.continuation)
+    (params : list FlambdaIdentifiers.variable)
+    (metadata : FlambdaTermLanguage.handler_metadata)
+    (handler body : FlambdaTermLanguage.expr)
     (after : FlambdaModelExitsSpec.answers),
     the_answers_ok
-      (FlambdaModel.Let_cont_non_recursive k
-         (FlambdaModel.Handler params metadata handler) body)
+      (FlambdaTermLanguage.Let_cont_non_recursive k
+         (FlambdaTermLanguage.Handler params metadata handler) body)
       after ->
-    (forall (l : list FlambdaModel.variable) (x : FlambdaModel.variable),
+    (forall (l : list FlambdaIdentifiers.variable) (x : FlambdaIdentifiers.variable),
        binds_list handler l \/ binds_list body l ->
        In x l ->
-       ~ FlambdaNominalSpec.var_free_in_handler x
-           (FlambdaModel.Handler params metadata handler)) ->
+       ~ FlambdaFreeNamesRelationsSpec.var_free_in_handler x
+           (FlambdaTermLanguage.Handler params metadata handler)) ->
     FlambdaBindersSpec.code_closed handler = true ->
-    (forall k1 : FlambdaModel.continuation,
+    (forall k1 : FlambdaIdentifiers.continuation,
        binds_cont handler k1 \/ binds_cont body k1 ->
-       ~ FlambdaNominalSpec.cont_free_in_expr k1 handler) ->
+       ~ FlambdaFreeNamesRelationsSpec.cont_free_in_expr k1 handler) ->
     the_answers_ok handler
       (SimplifyLetContUpClausesSpec.answers_inside k
-         (FlambdaModel.Handler params metadata handler) after)
+         (FlambdaTermLanguage.Handler params metadata handler) after)
     /\ the_answers_ok body
          (SimplifyLetContUpClausesSpec.answers_inside k
-            (FlambdaModel.Handler params metadata handler) after).
+            (FlambdaTermLanguage.Handler params metadata handler) after).

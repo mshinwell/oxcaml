@@ -58,7 +58,7 @@ Require Simplify.Simplify_binary_primitive.
 From Simplify.decl Require Bound_var Debuginfo Downwards_acc Flambda
   Flambda2_types Flambda_kind Flambda_primitive Name Simple
   Simplified_named Simplify_primitive_result Target_ocaml_int Variable_.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaSubkindSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From SimplifyAgainstModel Require Export

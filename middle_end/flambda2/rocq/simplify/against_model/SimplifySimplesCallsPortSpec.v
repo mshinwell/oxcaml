@@ -62,7 +62,7 @@
    [normal_mode_claim] and [fold_right_text_claim]. *)
 
 From Stdlib Require Import ZArith Bool List.
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaBindingTime
   FlambdaTypingEnv FlambdaTypingEnvRefinementSpec
   FlambdaSimplifyPrimitivesSpec.
@@ -95,12 +95,12 @@ Definition type_simple_calls (St : states) (Rs : ocaml_state -> readings)
     (T.Typing_env.type_simple_in_term_exn te (Some mode) smp)
     (fun s answer s' =>
        forall (tenv : FlambdaTypingEnv.Typing_env.t)
-         (arg_m : FlambdaModel.simple),
+         (arg_m : FlambdaIdentifiers.simple),
          env_reads (Rs s) te tenv ->
          simple_reads (Rs s) smp arg_m ->
          FlambdaTypingEnv.Typing_env.mem_simple None tenv arg_m = true ->
          exists (ty_m : FlambdaTypeGrammar.flambda_type)
-           (c_m : FlambdaModel.simple),
+           (c_m : FlambdaIdentifiers.simple),
            FlambdaTypingEnv.Typing_env.type_simple_in_term_exn tenv
              (Some (name_mode_of mode)) arg_m
            = Some (Some (ty_m, c_m))
@@ -141,7 +141,7 @@ Definition coercion_calls (St : states) (Rs : ocaml_state -> readings)
     (smp : Simple.t) (s0 : ocaml_state) : Prop :=
   later_ok St s0 smp (Simple.coercion smp)
     (fun s coercion s1 =>
-       forall c_m : FlambdaModel.simple,
+       forall c_m : FlambdaIdentifiers.simple,
          simple_reads (Rs s) smp c_m ->
          (* CR-someday mshinwell: This asks that the coercion of a simple
             with a reading be the identity, so the statements that take
@@ -237,13 +237,13 @@ Definition simplify_simple_states_statement : Prop :=
         (dacc, smp, mode)
         (Simplify.Simplify_simple.simplify_simple dacc smp mode)
         (fun s (answer : T.t * Simple.t) s' =>
-           forall arg_m : FlambdaModel.simple,
+           forall arg_m : FlambdaIdentifiers.simple,
              simple_reads (Rs s) smp arg_m ->
              (* CR-someday mshinwell: The conclusion leaves out a simple
                 whose reading [mem_simple None] rejects in [tenv]. *)
              FlambdaTypingEnv.Typing_env.mem_simple None tenv arg_m = true ->
              exists (ty_m : FlambdaTypeGrammar.flambda_type)
-               (c_m : FlambdaModel.simple),
+               (c_m : FlambdaIdentifiers.simple),
                type_reads (Rs s') (fst answer) ty_m
                /\ simple_reads (Rs s') (snd answer) c_m
                /\ FlambdaTypingEnv.Typing_env.type_simple_in_term_exn tenv
@@ -276,7 +276,7 @@ Definition simplify_simples_states_statement : Prop :=
         (dacc, args)
         (Simplify.Simplify_simple.simplify_simples dacc args)
         (fun s result s' =>
-           forall args_m : list FlambdaModel.simple,
+           forall args_m : list FlambdaIdentifiers.simple,
              Forall2 (simple_reads (Rs s)) args args_m ->
              (* CR-someday mshinwell: The conclusion leaves out a list
                 with a reading that [mem_simple] rejects in [tenv] at the
@@ -288,7 +288,7 @@ Definition simplify_simples_states_statement : Prop :=
                   = true)
                args_m ->
              exists (tys_m : list FlambdaTypeGrammar.flambda_type)
-               (canonicals_m : list FlambdaModel.simple),
+               (canonicals_m : list FlambdaIdentifiers.simple),
                Forall2 (type_reads (Rs s'))
                  (Simplify.Simplify_simple.simple_tys result) tys_m
                /\ Forall2 (simple_reads (Rs s'))

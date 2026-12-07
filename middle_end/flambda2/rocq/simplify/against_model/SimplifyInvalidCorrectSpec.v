@@ -98,9 +98,9 @@ Definition simplify_invalid_down_correct_statement : Prop :=
     (Iu : ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
     (Ps : ocaml_state -> SimplifyExprExtraUseReadingsSpec.extra_use_readings)
     (PRp : ocaml_state -> Simplify.decl.Flambda_primitive.t ->
-           FlambdaModel.named -> Prop)
+           FlambdaTermLanguage.named -> Prop)
     (PRt : ocaml_state -> Simplify.decl.Flambda.Named.t ->
-           FlambdaModel.named -> Prop)
+           FlambdaTermLanguage.named -> Prop)
     (good : good_type),
     (forall s : ocaml_state, SimplifyLetDownSpec.let_results (Xs s)) ->
     uses_follow (record_states starts) Rs Xs ->
@@ -120,9 +120,9 @@ Definition simplify_invalid_down_correct_gen_statement : Prop :=
     (Iu : ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
     (Ps : ocaml_state -> SimplifyExprExtraUseReadingsSpec.extra_use_readings)
     (PRp : ocaml_state -> Simplify.decl.Flambda_primitive.t ->
-           FlambdaModel.named -> Prop)
+           FlambdaTermLanguage.named -> Prop)
     (PRt : ocaml_state -> Simplify.decl.Flambda.Named.t ->
-           FlambdaModel.named -> Prop)
+           FlambdaTermLanguage.named -> Prop)
     (good : good_type),
     (forall s : ocaml_state, SimplifyLetDownSpec.let_results (Xs s)) ->
     uses_follow (record_states starts) Rs Xs ->
@@ -151,7 +151,7 @@ Record invalid_up_texts (X : expr_readings) : Prop := {
   re_create_invalid :
     forall reason : Simplify.decl.Flambda.Invalid.t,
       if_returns (Simplify.decl.Rebuilt_expr.create_invalid reason)
-        (fun re => rebuilt_reads X re FlambdaModel.Invalid);
+        (fun re => rebuilt_reads X re FlambdaTermLanguage.Invalid);
   (* [UA.notify_removed] runs as its text. This is the field
      [text_ua_notify_removed] of [switches_up]
      (SimplifySwitchUpContractsSpec.v), word for word. *)
@@ -192,7 +192,7 @@ Definition up_reads_follow (St : states)
        = Simplify.env.Upwards_acc.creation_dacc (ua_text (Xs s) uacc)
     /\ Simplify.env.Upwards_acc.flow_result (ua_text (Xs s') uacc)
        = Simplify.env.Upwards_acc.flow_result (ua_text (Xs s) uacc)
-    /\ (forall names : list FlambdaModel.variable,
+    /\ (forall names : list FlambdaIdentifiers.variable,
           uacc_names (Xs s) (Us s) uacc names ->
           uacc_names (Xs s') (Us s') uacc names)
     /\ (the_acc_ok Xs s uacc -> the_acc_ok Xs s' uacc).
@@ -210,9 +210,9 @@ Definition simplify_invalid_up_correct_statement : Prop :=
     (Iu : ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
     (Ps : ocaml_state -> SimplifyExprExtraUseReadingsSpec.extra_use_readings)
     (PRp : ocaml_state -> Simplify.decl.Flambda_primitive.t ->
-           FlambdaModel.named -> Prop)
+           FlambdaTermLanguage.named -> Prop)
     (PRt : ocaml_state -> Simplify.decl.Flambda.Named.t ->
-           FlambdaModel.named -> Prop)
+           FlambdaTermLanguage.named -> Prop)
     (good : good_type),
     (forall s : ocaml_state, simplified_eliminator (Xs s)) ->
     (forall s : ocaml_state,
@@ -237,9 +237,9 @@ Definition simplify_invalid_up_correct_gen_statement : Prop :=
     (Iu : ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
     (Ps : ocaml_state -> SimplifyExprExtraUseReadingsSpec.extra_use_readings)
     (PRp : ocaml_state -> Simplify.decl.Flambda_primitive.t ->
-           FlambdaModel.named -> Prop)
+           FlambdaTermLanguage.named -> Prop)
     (PRt : ocaml_state -> Simplify.decl.Flambda.Named.t ->
-           FlambdaModel.named -> Prop)
+           FlambdaTermLanguage.named -> Prop)
     (good : good_type),
     (forall s : ocaml_state, simplified_eliminator (Xs s)) ->
     (forall s : ocaml_state,

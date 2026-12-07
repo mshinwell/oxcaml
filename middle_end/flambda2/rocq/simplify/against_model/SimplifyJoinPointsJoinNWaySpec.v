@@ -66,7 +66,7 @@
    the join, and three claims on calls that add nothing. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require Import FlambdaModel.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaJoinEnv FlambdaJoinSpec.
 From Simplify Require Import Port_monad Kit_laws.

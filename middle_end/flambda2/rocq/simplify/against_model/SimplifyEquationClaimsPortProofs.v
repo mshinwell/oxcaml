@@ -37,7 +37,7 @@
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
 From Simplify.decl Require Flambda2_types Name.
-From OxCamlFlambda2 Require Import FlambdaModel.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From SimplifyAgainstModel Require Import SimplifyReadingsSpec
   SimplifyMachineSpec SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec

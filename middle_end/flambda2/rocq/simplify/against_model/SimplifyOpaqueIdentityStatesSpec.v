@@ -55,9 +55,9 @@ From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_unary_primitive.
 From Simplify.decl Require Debuginfo.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaSemanticsSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require FlambdaPrimitive.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From SimplifyAgainstModel Require Export
   SimplifyUnaryArithBindsFullStatesSpec SimplifyOpaqueIdentityMachineSpec.
@@ -209,7 +209,7 @@ Definition opaque_identity_binds_states_statement : Prop :=
       (x_m : variable) (dacc : DA.t) (kind : K.t) (term : Named.t)
       (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : Typing_env.t) (arg_m : simple),
-      let u := FlambdaPrimitiveModel.Opaque_identity (kind_of_compiler kind)
+      let u := FlambdaPrimitive.Opaque_identity (kind_of_compiler kind)
       in
       let d := SimplifyUnaryKindsSpec.unary_term u arg_m in
       opaque_model_premises good good' tenv x_m
@@ -249,7 +249,7 @@ Definition opaque_identity_binds_landed_statement : Prop :=
       (x_m : variable) (dacc : DA.t) (kind : K.t) (term : Named.t)
       (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : Typing_env.t) (arg_m : simple),
-      let u := FlambdaPrimitiveModel.Opaque_identity (kind_of_compiler kind)
+      let u := FlambdaPrimitive.Opaque_identity (kind_of_compiler kind)
       in
       let d := SimplifyUnaryKindsSpec.unary_term u arg_m in
       opaque_model_premises good good' tenv x_m
@@ -280,7 +280,7 @@ Definition opaque_identity_correct_states_statement : Prop :=
       (arg_m : simple),
       let d :=
         SimplifyUnaryKindsSpec.unary_term
-          (FlambdaPrimitiveModel.Opaque_identity (kind_of_compiler kind))
+          (FlambdaPrimitive.Opaque_identity (kind_of_compiler kind))
           arg_m
       in
       (* CR-someday mshinwell: This premise leaves out the calls where the
@@ -392,7 +392,7 @@ Definition opaque_identity_binds_machine_statement : Prop :=
     (x_m : variable) (dacc : DA.t) (kind : K.t) (term : Named.t)
     (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t) (tenv : Typing_env.t)
     (arg_m : simple) (n : nat) (s : ocaml_state),
-    let u := FlambdaPrimitiveModel.Opaque_identity (kind_of_compiler kind) in
+    let u := FlambdaPrimitive.Opaque_identity (kind_of_compiler kind) in
     let d := SimplifyUnaryKindsSpec.unary_term u arg_m in
     port_opaque_identity_binds_premise (record_states starts) Rs Xs tnm nmr
       Vs kind_of good good' dacc kind term x tenv x_m d s ->
@@ -412,7 +412,7 @@ Definition opaque_identity_correct_machine_statement : Prop :=
     (tenv : Typing_env.t) (arg_m : simple) (n : nat) (s : ocaml_state),
     let d :=
       SimplifyUnaryKindsSpec.unary_term
-        (FlambdaPrimitiveModel.Opaque_identity (kind_of_compiler kind)) arg_m
+        (FlambdaPrimitive.Opaque_identity (kind_of_compiler kind)) arg_m
     in
     port_opaque_identity_correct_premise (record_states starts) Rs Xs dacc term
       x tenv s ->
@@ -472,7 +472,7 @@ Definition landed_give_opaque_correct_claims_statement : Prop :=
 Definition opaque_identity_kind_statement : Prop :=
   forall k : flambda_kind,
     SimplifyUnaryBindsSpec.unary_kind
-      (FlambdaPrimitiveModel.Opaque_identity k)
+      (FlambdaPrimitive.Opaque_identity k)
     = k.
 
 (* [opaque_model_premises] gives [binding_model_premises] at the unknown
@@ -484,7 +484,7 @@ Definition opaque_model_premises_give_nine_statement : Prop :=
     (arg_m : simple),
     let d :=
       SimplifyUnaryKindsSpec.unary_term
-        (FlambdaPrimitiveModel.Opaque_identity k) arg_m
+        (FlambdaPrimitive.Opaque_identity k) arg_m
     in
     opaque_model_premises good good' tenv x_m k d ->
     binding_model_premises good good' tenv x_m (FlambdaTypeGrammar.unknown k)

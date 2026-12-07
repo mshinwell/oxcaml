@@ -65,7 +65,7 @@
    [Q s0] holds of the value and the state after. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaMapSpec
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind FlambdaContainerTypesSpec
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaClosuresSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaBindingTime FlambdaTypingEnvRefinementSpec
@@ -145,7 +145,7 @@ Definition apply_cont_down_calls (St : states)
 Definition apply_cont_down_states_statement : Prop :=
   forall (starts : run_start -> Prop) (R : readings) (X : expr_readings)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
-            FlambdaStateSpec.env -> Prop),
+            FlambdaSemanticsStateSpec.env -> Prop),
     texts X -> cmaps X -> apply_conts X -> simplified X -> accumulator R ->
     library ->
     normal_mode_claim -> fold_right_text_claim ->
@@ -160,11 +160,11 @@ Definition apply_cont_down_states_statement : Prop :=
                 ocaml_state -> Prop)
       (dacc : Simplify.decl.Downwards_acc.t)
       (ac : Simplify.decl.Apply_cont_expr.t)
-      (ac_m : FlambdaModel.apply_cont) (tenv : FlambdaTypingEnv.Typing_env.t)
+      (ac_m : FlambdaApplyContExpr.apply_cont) (tenv : FlambdaTypingEnv.Typing_env.t)
       (old : Simplify.decl.Continuation.t ->
-             list (FlambdaTypingEnv.Typing_env.t * list FlambdaModel.simple))
-      (kinds : list (FlambdaKindModel.flambda_kind
-                     * FlambdaKindModel.param_subkind))
+             list (FlambdaTypingEnv.Typing_env.t * list FlambdaIdentifiers.simple))
+      (kinds : list (FlambdaKind.flambda_kind
+                     * FlambdaKind.param_subkind))
       (down_to_up :
          Simplify.decl.Simplify_common.down_to_up
            Simplify.decl.Simplified_expr.t)
@@ -193,10 +193,10 @@ Definition apply_cont_down_states_statement : Prop :=
            FlambdaTypingEnv.Typing_env.mem_simple
              (Some FlambdaBindingTime.Name_mode.normal) tenv arg_m
            = true)
-        (FlambdaModel.ac_args ac_m) ->
+        (FlambdaApplyContExpr.ac_args ac_m) ->
       (forall k, SimplifyApplyClausesSpec.uses_read_wide R X dacc k (old k)) ->
       arity_recorded X dacc (fst (fst (ac_parts X ac))) kinds ->
-      args_of_kinds tenv (FlambdaModel.ac_args ac_m) (map fst kinds) ->
+      args_of_kinds tenv (FlambdaApplyContExpr.ac_args ac_m) (map fst kinds) ->
       forall s0 : ocaml_state,
         ok (record_states starts) s0 ->
         held (record_states starts) s0 (dacc, ac) ->
@@ -219,7 +219,7 @@ Definition apply_cont_down_states_statement : Prop :=
                       /\ Forall2
                            (FlambdaTypingEnvRefinementSpec.canonical_in_terms
                               tenv)
-                           (FlambdaModel.ac_args ac_m) args_m'
+                           (FlambdaApplyContExpr.ac_args ac_m) args_m'
                       /\ meets_chain good tenv tenv_u args_m' kinds)) ->
            kept dacc dacc' ->
            (exists ac' args id,

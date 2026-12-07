@@ -117,7 +117,7 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import List ZArith Bool Arith.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv.
 From Simplify Require Import Port_monad.
 From SimplifyAgainstModel Require Import SimplifyMachineSpec
@@ -150,7 +150,7 @@ Definition jthese_k (set : list nat) : m_comp jm (jEl c_ty) :=
   | [i] =>
     fun _ s =>
       GReturned (TAlias (length s))
-        (s ++ [(length s, EConst (FM.Tagged_immediate (Z.of_nat i)))])
+        (s ++ [(length s, EConst (FMI.Tagged_immediate (Z.of_nat i)))])
   | _ => jret (TModel (TG.these_tagged_immediates (map Z.of_nat set)))
   end.
 
@@ -226,7 +226,7 @@ Proof.
     destruct set as [ | i [ | j l]].
     + reflexivity.
     + cbn [jthese_k]. change (jtype (s ++ [(length s, EConst
-        (FM.Tagged_immediate (Z.of_nat i)))]) (TAlias (length s))
+        (FMI.Tagged_immediate (Z.of_nat i)))]) (TAlias (length s))
         = Some (TG.these_tagged_immediates [Z.of_nat i])).
       cbn [jtype]. rewrite (jsnoc_new s _ Hok). reflexivity.
     + reflexivity.
@@ -326,12 +326,12 @@ Qed.
 
 Theorem joint_new_identifiers_k :
   let t1 := [(0, EEnv); (1, EEnv)] in
-  let t2 := [(0, EEnv); (1, EEnv); (2, EConst (FM.Tagged_immediate 5))] in
+  let t2 := [(0, EEnv); (1, EEnv); (2, EConst (FMI.Tagged_immediate 5))] in
   jtyping_env jdacc0 0 jt0 = GReturned 1 t1
   /\ jprover_k 1 jarg_ty 0 t1 = GReturned JKnown t1
   /\ jthese_k [5] 0 t1 = GReturned (TAlias 2) t2
   /\ jsimple t1 2 = None /\ ~ cheld jSt c_ty t1 (TAlias 2)
-  /\ jsimple t2 2 = Some (FM.Const (FM.Tagged_immediate 5))
+  /\ jsimple t2 2 = Some (FMI.Const (FMI.Tagged_immediate 5))
   /\ cheld jSt c_ty t2 (TAlias 2)
   /\ r_type_of_variable (jRs t2) [(0, TAlias 2)] 0 = Some (TAlias 2)
   /\ r_type (jRs t2) (TAlias 2) = Some (TG.these_tagged_immediates [5%Z])
@@ -347,7 +347,7 @@ Qed.
 (* 6. The inner level of the nest needs its anchor; not vacuous            *)
 (* ======================================================================== *)
 
-Definition jother_k : jstate := [(0, EEnv); (1, EConst (FM.Naked_immediate 1))].
+Definition jother_k : jstate := [(0, EEnv); (1, EConst (FMI.Naked_immediate 1))].
 
 Theorem joint_unscoped_false_k :
   gok jSt jother_k
@@ -360,7 +360,7 @@ Theorem joint_unscoped_false_k :
 Proof.
   assert (Hok : gok jSt jother_k) by reflexivity.
   assert (Hst : jstays jt0 jother_k)
-    by exact (jstays_snoc jt0 (1, EConst (FM.Naked_immediate 1))).
+    by exact (jstays_snoc jt0 (1, EConst (FMI.Naked_immediate 1))).
   assert (H1 : cheld jSt (c_pair c_id c_ty) jother_k (1, jarg_ty))
     by (cbn; split; [discriminate | exact I]).
   split; [exact Hok | split; [exact Hst | split; [exact H1 | split;

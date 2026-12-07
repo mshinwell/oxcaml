@@ -46,7 +46,7 @@
 (* ======================================================================== *)
 
 From Stdlib Require Import ZArith List Sorting Lia.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaValueSpec
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind FlambdaValueSpec
   FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaBindingTime.
@@ -93,7 +93,7 @@ Definition arities (X : expr_readings) (dacc : DA.t)
 
 Lemma uses_read_same (R : readings) (X : expr_readings) (dacc dacc' : DA.t)
     (k : Simplify.decl.Continuation.t)
-    (uses : list (FlambdaTypingEnv.Typing_env.t * list FlambdaModel.simple)) :
+    (uses : list (FlambdaTypingEnv.Typing_env.t * list FlambdaIdentifiers.simple)) :
   cue_of X dacc' = cue_of X dacc ->
   uses_read R X dacc k uses -> uses_read R X dacc' k uses.
 Proof. intros E. unfold uses_read. rewrite E. exact (fun H => H). Qed.
@@ -456,7 +456,7 @@ Qed.
 Lemma arms_read_in (R : readings) (X : expr_readings) (S : switch_readings)
     (l : list (Simplify.decl.Target_ocaml_int.t
                * Simplify.decl.Switch_arm.t))
-    (arms_m : list (Z * FlambdaModel.apply_cont)) :
+    (arms_m : list (Z * FlambdaApplyContExpr.apply_cont)) :
   arms_read R X S l arms_m ->
   forall i a,
     In (i, a) l ->
@@ -476,7 +476,7 @@ Qed.
 Lemma arms_read_from (R : readings) (X : expr_readings) (S : switch_readings)
     (l : list (Simplify.decl.Target_ocaml_int.t
                * Simplify.decl.Switch_arm.t))
-    (arms_m : list (Z * FlambdaModel.apply_cont)) :
+    (arms_m : list (Z * FlambdaApplyContExpr.apply_cont)) :
   arms_read R X S l arms_m ->
   forall d ac,
     In (d, ac) arms_m ->
@@ -496,19 +496,19 @@ Qed.
 Lemma find_arm_of_in (R : readings) (X : expr_readings) (S : switch_readings)
     (l : list (Simplify.decl.Target_ocaml_int.t
                * Simplify.decl.Switch_arm.t))
-    (arms_m : list (Z * FlambdaModel.apply_cont)) :
+    (arms_m : list (Z * FlambdaApplyContExpr.apply_cont)) :
   StronglySorted
     (fun b1 b2 => (ti_value S (fst b1) < ti_value S (fst b2))%Z) l
   ->
   arms_read R X S l arms_m ->
   forall d ac, In (d, ac) arms_m ->
-    FlambdaControlFlowSpec.find_arm d arms_m = Some ac.
+    FlambdaSemanticsSwitchSpec.find_arm d arms_m = Some ac.
 Proof.
   intros Hs H. revert Hs.
   induction H as [ | [i0 a0] [d0 ac0] l arms_m [Hd Hac] H IH];
     intros Hs d ac Hin; [destruct Hin | ].
   cbn [fst snd] in Hd, Hac.
-  inversion Hs as [ | ? ? Hs' Hall]; subst. cbn [FlambdaControlFlowSpec.find_arm].
+  inversion Hs as [ | ? ? Hs' Hall]; subst. cbn [FlambdaSemanticsSwitchSpec.find_arm].
   destruct Hin as [E | Hin].
   - injection E as <- <-. rewrite Z.eqb_refl. reflexivity.
   - destruct (arms_read_from R X S l arms_m H d ac Hin)
@@ -523,7 +523,7 @@ Qed.
 (* Part 3                                                                   *)
 (* ======================================================================== *)
 
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaClosuresSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv

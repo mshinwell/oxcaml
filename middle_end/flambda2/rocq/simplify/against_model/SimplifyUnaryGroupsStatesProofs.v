@@ -131,7 +131,7 @@ Qed.
 
 Lemma port_box_reads_ok_iff (St : states) (Rs : ocaml_state -> readings)
     (box : T.t -> Simplify.decl.Alloc_mode.For_types.t -> M T.t)
-    (k : FlambdaKindModel.boxable_number) :
+    (k : FlambdaKind.boxable_number) :
   box_reads_ok St Rs box k
   <-> gbox_reads_ok opaque0 El_o0 opaque1 El_o1 port_machine St
         (dcode_of T.t) (dcode_of Simplify.decl.Alloc_mode.For_types.t)

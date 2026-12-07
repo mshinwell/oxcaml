@@ -53,7 +53,7 @@
    [simplify], and [types_well_formed tenv]. *)
 
 From Stdlib Require Import ZArith Bool List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvInvariantSpec FlambdaTypingEnvRefinementSpec
@@ -83,20 +83,20 @@ Local Open Scope Z_scope.
    immediate [result] under [tenv] ([expr_refines_under]). *)
 Definition model_let_is_the_constant
     (tenv : FlambdaTypingEnv.Typing_env.t) (op : P.binary_int_arith_op)
-    (arg1_m arg2_m : FlambdaModel.simple) (result : Z) : Prop :=
-  forall (x : FlambdaModel.variable)
-    (declared : FlambdaKindModel.flambda_kind) (body : FlambdaModel.expr),
+    (arg1_m arg2_m : FlambdaIdentifiers.simple) (result : Z) : Prop :=
+  forall (x : FlambdaIdentifiers.variable)
+    (declared : FlambdaKind.flambda_kind) (body : FlambdaTermLanguage.expr),
     FlambdaTypingEnvRefinementSpec.expr_refines_under tenv
-      (FlambdaModel.Let x declared
-         (FlambdaModel.Prim
+      (FlambdaTermLanguage.Let x declared
+         (FlambdaTermLanguage.Prim
             (Model.Binary
-               (Model.Int_arith FlambdaKindModel.Standard_tagged_immediate
+               (Model.Int_arith FlambdaKind.Standard_tagged_immediate
                   (int_arith_op_of_port op)))
             [arg1_m; arg2_m])
          body)
-      (FlambdaModel.Let x declared
-         (FlambdaModel.Simple
-            (FlambdaModel.Const (FlambdaModel.Tagged_immediate result)))
+      (FlambdaTermLanguage.Let x declared
+         (FlambdaTermLanguage.Simple
+            (FlambdaIdentifiers.Const (FlambdaIdentifiers.Tagged_immediate result)))
          body).
 
 (* ======================================================================== *)
@@ -161,7 +161,7 @@ Definition term_exactly_right_known_statement : Prop :=
           type_reads n arg1_ty ty1_m ->
           type_reads n arg2_ty ty2_m ->
           (* The model's premises. *)
-          forall arg1_m arg2_m : FlambdaModel.simple,
+          forall arg1_m arg2_m : FlambdaIdentifiers.simple,
             FlambdaSimplifyPrimitivesSpec.argument_type tenv arg1_m ty1_m ->
             FlambdaSimplifyPrimitivesSpec.argument_type tenv arg2_m ty2_m ->
             FlambdaTypingEnvInvariantSpec.types_well_formed tenv ->
@@ -224,7 +224,7 @@ Definition term_exactly_left_known_statement : Prop :=
           type_reads n arg1_ty ty1_m ->
           type_reads n arg2_ty ty2_m ->
           (* The model's premises. *)
-          forall arg1_m arg2_m : FlambdaModel.simple,
+          forall arg1_m arg2_m : FlambdaIdentifiers.simple,
             FlambdaSimplifyPrimitivesSpec.argument_type tenv arg1_m ty1_m ->
             FlambdaSimplifyPrimitivesSpec.argument_type tenv arg2_m ty2_m ->
             FlambdaTypingEnvInvariantSpec.types_well_formed tenv ->

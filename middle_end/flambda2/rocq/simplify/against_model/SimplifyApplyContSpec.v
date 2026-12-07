@@ -53,7 +53,7 @@
    [good_meet_valued] and [good_kept_by_meets] of [good]. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaValueSpec
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind FlambdaValueSpec
   FlambdaSemanticsSpec FlambdaSubkindSpec FlambdaClosuresSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaBindingTime FlambdaTypingEnvRefinementSpec
@@ -71,7 +71,7 @@ Import ListNotations.
 (* A type of the compiler has a reading that is an alias of the simple
    [s_m]. *)
 Definition alias_read (R : readings) (ty : Simplify.decl.Flambda2_types.t)
-    (s_m : FlambdaModel.simple) : Prop :=
+    (s_m : FlambdaIdentifiers.simple) : Prop :=
   exists ty_m : FlambdaTypeGrammar.flambda_type,
     type_reads R ty ty_m /\ FlambdaTypeGrammar.get_alias_opt ty_m = Some s_m.
 
@@ -81,12 +81,12 @@ Definition alias_read (R : readings) (ty : Simplify.decl.Flambda2_types.t)
    the element is known at that mode. The compiler's meet stops on types
    of different kinds ("Kind mismatch upon meet"). *)
 Definition args_of_kinds (tenv : FlambdaTypingEnv.Typing_env.t)
-    (args : list FlambdaModel.simple)
-    (kinds : list FlambdaKindModel.flambda_kind) : Prop :=
+    (args : list FlambdaIdentifiers.simple)
+    (kinds : list FlambdaKind.flambda_kind) : Prop :=
   Forall2
-    (fun (arg_m : FlambdaModel.simple) (kind_m : FlambdaKindModel.flambda_kind)
+    (fun (arg_m : FlambdaIdentifiers.simple) (kind_m : FlambdaKind.flambda_kind)
      =>
-       forall (ty : FlambdaTypeGrammar.flambda_type) (c : FlambdaModel.simple),
+       forall (ty : FlambdaTypeGrammar.flambda_type) (c : FlambdaIdentifiers.simple),
          FlambdaTypingEnv.Typing_env.type_simple_in_term_exn tenv
            (Some FlambdaBindingTime.Name_mode.normal) arg_m
          = Some (Some (ty, c)) ->
@@ -114,10 +114,10 @@ Definition use_width_is_64 (X : expr_readings) (dacc : DA.t) : Prop :=
    [tags_of_blocks] holds of the valuation and the environment. *)
 Definition good_meet_valued
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
-            FlambdaStateSpec.env -> Prop) : Prop :=
+            FlambdaSemanticsStateSpec.env -> Prop) : Prop :=
   forall (tenv : FlambdaTypingEnv.Typing_env.t)
     (statics : FlambdaValueSpec.static_env)
-    (valuation : FlambdaStateSpec.env),
+    (valuation : FlambdaSemanticsStateSpec.env),
     good tenv statics valuation ->
     FlambdaClosuresSpec.statics_valid statics
     (* CR-someday mshinwell: [tags_of_blocks] leaves out the starts in which a
@@ -130,12 +130,12 @@ Definition good_meet_valued
    satisfies [tags_of_blocks] there. *)
 Definition good_kept_by_meets
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
-            FlambdaStateSpec.env -> Prop) : Prop :=
+            FlambdaSemanticsStateSpec.env -> Prop) : Prop :=
   forall (tenv tenv' : FlambdaTypingEnv.Typing_env.t)
     (statics : FlambdaValueSpec.static_env)
-    (valuation valuation' : FlambdaStateSpec.env),
+    (valuation valuation' : FlambdaSemanticsStateSpec.env),
     FlambdaMeetKeepsSpec.typing_env_kept tenv tenv' ->
-    (forall s : FlambdaModel.simple,
+    (forall s : FlambdaIdentifiers.simple,
        FlambdaTypingEnv.Typing_env.mem_simple
          (Some FlambdaBindingTime.Name_mode.normal) tenv' s
        = FlambdaTypingEnv.Typing_env.mem_simple
@@ -199,7 +199,7 @@ Definition fold_meets_keep (R : readings) (X : expr_readings) (dacc : DA.t)
    [ac_m] under [tenv] ([apply_cont_described],
    SimplifyExprReadingsSpec.v). *)
 Definition apply_cont_data (R : readings) (X : expr_readings)
-    (tenv : FlambdaTypingEnv.Typing_env.t) (ac_m : FlambdaModel.apply_cont)
+    (tenv : FlambdaTypingEnv.Typing_env.t) (ac_m : FlambdaApplyContExpr.apply_cont)
     (se : Simplify.decl.Simplified_expr.t) : Prop :=
   exists (ac : Simplify.decl.Apply_cont_expr.t)
     (args : list Simplify.decl.Simple.t)
@@ -214,18 +214,18 @@ Definition simplify_apply_cont_down_statement : Prop :=
     texts X -> cmaps X -> apply_conts X -> simplified X -> accumulator R ->
     simples R -> library -> environments R name_of (subkind_of X) ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
-                   FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
+                   FlambdaValueSpec.static_env -> FlambdaSemanticsStateSpec.env ->
                    Prop),
       good_meet_valued good -> good_kept_by_meets good ->
       forall (Q : Simplify.decl.Simplified_expr.t * DA.t -> Prop)
         (dacc : DA.t) (ac : Simplify.decl.Apply_cont_expr.t)
-        (ac_m : FlambdaModel.apply_cont)
+        (ac_m : FlambdaApplyContExpr.apply_cont)
         (tenv : FlambdaTypingEnv.Typing_env.t)
         (old : Simplify.decl.Continuation.t ->
                list (FlambdaTypingEnv.Typing_env.t
-                     * list FlambdaModel.simple))
+                     * list FlambdaIdentifiers.simple))
         (metadata_of :
-           Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata)
+           Simplify.decl.Continuation.t -> FlambdaTermLanguage.handler_metadata)
         (down_to_up :
            Simplify.decl.Simplify_common.down_to_up
              Simplify.decl.Simplified_expr.t),
@@ -239,7 +239,7 @@ Definition simplify_apply_cont_down_statement : Prop :=
              FlambdaTypingEnv.Typing_env.mem_simple
                (Some FlambdaBindingTime.Name_mode.normal) tenv arg_m
              = true)
-          (FlambdaModel.ac_args ac_m) ->
+          (FlambdaApplyContExpr.ac_args ac_m) ->
         (forall k, uses_read R X dacc k (old k)) ->
         (* CR-someday mshinwell: Under the intended [subkind_of]
            (SimplifyExprReadingsSpec.v), this premise leaves out a
@@ -248,8 +248,8 @@ Definition simplify_apply_cont_down_statement : Prop :=
            whose fields are not all values): its arity has no reading. *)
         arity_recorded_as X dacc (fst (fst (ac_parts X ac)))
           (metadata_of (fst (fst (ac_parts X ac)))) ->
-        args_of_kinds tenv (FlambdaModel.ac_args ac_m)
-          (FlambdaModel.hm_params_kinds
+        args_of_kinds tenv (FlambdaApplyContExpr.ac_args ac_m)
+          (FlambdaTermLanguage.hm_params_kinds
              (metadata_of (fst (fst (ac_parts X ac))))) ->
         (* CR-someday mshinwell: This premise leaves out runs in which a meet
            of the fold does not keep the environment. No contract gives it:
@@ -261,7 +261,7 @@ Definition simplify_apply_cont_down_statement : Prop :=
               exists new,
                 uses_read R X dacc' k (new ++ old k)
                 /\ FlambdaModelExitsSpec.exits_shown good tenv
-                     (FlambdaModel.Apply_cont ac_m) (cont_of X k)
+                     (FlambdaTermLanguage.Apply_cont ac_m) (cont_of X k)
                      (metadata_of k) new) ->
            apply_cont_data R X tenv ac_m se ->
            if_returns (down_to_up dacc' se) Q) ->

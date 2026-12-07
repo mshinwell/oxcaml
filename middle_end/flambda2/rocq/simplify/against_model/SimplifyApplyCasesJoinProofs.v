@@ -28,14 +28,14 @@
    file follows no file of the compiler. *)
 
 From Simplify Require Import Port_monad Kit_laws.
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From SimplifyAgainstModel Require Import SimplifyExprInductionSpec
   SimplifyExprFormsSpec SimplifyApplyCasesJoinSpec.
 
 Theorem is_apply_split : is_apply_split_statement.
 Proof.
   intros e_m [ap ->].
-  destruct (FlambdaModel.ap_call_kind ap) as [c | |] eqn:Hk.
+  destruct (FlambdaApplyExpr.ap_call_kind ap) as [c | |] eqn:Hk.
   - left. exists ap, c. split; [reflexivity | exact Hk].
   - right. exists ap. split; [reflexivity |]. intros c Hc.
     rewrite Hk in Hc. discriminate Hc.

@@ -35,8 +35,8 @@
    that text, and writes out no function of it. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaPrimitiveModel FlambdaMapSpec FlambdaValueSpec FlambdaSemanticsSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaPrimitive FlambdaContainerTypesSpec FlambdaValueSpec FlambdaSemanticsSpec
   FlambdaHeapSpec.
 From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
@@ -68,7 +68,7 @@ Section Under_the_contracts.
   Context (R : readings) (HM : makers R).
 
   (* The term that a unary primitive reads from is a primitive. *)
-  Lemma unary_term_is_prim (term : Named.t) (d : FlambdaModel.named) :
+  Lemma unary_term_is_prim (term : Named.t) (d : FlambdaTermLanguage.named) :
     unary_term_reads R term d ->
     exists (prim : P.t) (dbg : Debuginfo.t),
       term = Simplify.decl.Flambda.Prim prim dbg.
@@ -80,7 +80,7 @@ Section Under_the_contracts.
   (* [SPR.create] of the term, with an accumulator that has for [x] a
      type whose reading is [ty_m]: a result that is right where every
      value of [d] has [ty_m]. *)
-  Lemma create_stays_correct (term : Named.t) (d : FlambdaModel.named) (b : bool)
+  Lemma create_stays_correct (term : Named.t) (d : FlambdaTermLanguage.named) (b : bool)
       (dacc' : DA.t) (x : Bound_var.t) (tenv : Typing_env.t) (ty' : T.t)
       (ty_m : flambda_type) :
     unary_term_reads R term d ->
@@ -106,7 +106,7 @@ Section Under_the_contracts.
   Qed.
 
   (* [SPR.create] of the term with any accumulator: the term is kept. *)
-  Lemma create_kept (term : Named.t) (d : FlambdaModel.named) (b : bool)
+  Lemma create_kept (term : Named.t) (d : FlambdaTermLanguage.named) (b : bool)
       (dacc' : DA.t) :
     unary_term_reads R term d ->
     if_returns (SPR.create term b dacc') (kept_type_not_read term).
@@ -126,7 +126,7 @@ Section Under_the_contracts.
   (* A type of the model that a primitive's value has, from the fact of
      its pure value. *)
   Lemma stays_correct_of_eval (tenv : Typing_env.t) (u : unary_primitive)
-      (arg_m : FlambdaModel.simple) (ty_m : flambda_type) :
+      (arg_m : FlambdaIdentifiers.simple) (ty_m : flambda_type) :
     named_reads_heap (Prim (Unary u) [arg_m]) = false ->
     (forall (statics : static_env) (vars : env) (v : value),
        env_satisfies tenv statics vars ->
@@ -240,7 +240,7 @@ Qed.
 (* Where the prover does not know: every value of [Is_int] without
    [variant_only] has the unknown type of the naked immediates. *)
 Lemma is_int_unknown_correct (tenv : Typing_env.t)
-    (arg_m : FlambdaModel.simple) :
+    (arg_m : FlambdaIdentifiers.simple) :
   outcome_correct tenv (Prim (Unary (Is_int false)) [arg_m])
     (Stays_with_type (unknown (Naked_number Kind_naked_immediate))).
 Proof.

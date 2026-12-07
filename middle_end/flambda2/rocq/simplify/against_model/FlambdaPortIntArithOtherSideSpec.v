@@ -52,7 +52,7 @@
    of [tenv]; with [argument_type] it gives the model's [well_formed_input]. *)
 
 From Stdlib Require Import ZArith Bool List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvInvariantSpec FlambdaTypingEnvRefinementSpec
@@ -68,7 +68,8 @@ Import ListNotations.
 
 Local Open Scope Z_scope.
 
-(* Names of the model are written with their modules: [FlambdaModel.Simple]
+(* Names of the model are written with their modules:
+   [FlambdaTermLanguage.Simple]
    is the model's constructor, and [Simple.t] the compiler's type
    (decl/Simple.v). The short names [P], [Tagged], [Num], [Model], [DA],
    [DE], [T] and [Named] come from the three files that this file exports. *)
@@ -82,35 +83,35 @@ Local Open Scope Z_scope.
    the [Let] of the first simple under [tenv] ([expr_refines_under]). *)
 Definition model_let_is_its_first_argument
     (tenv : FlambdaTypingEnv.Typing_env.t) (op : P.binary_int_arith_op)
-    (arg1_m arg2_m : FlambdaModel.simple) : Prop :=
-  forall (x : FlambdaModel.variable)
-    (declared : FlambdaKindModel.flambda_kind) (body : FlambdaModel.expr),
+    (arg1_m arg2_m : FlambdaIdentifiers.simple) : Prop :=
+  forall (x : FlambdaIdentifiers.variable)
+    (declared : FlambdaKind.flambda_kind) (body : FlambdaTermLanguage.expr),
     FlambdaTypingEnvRefinementSpec.expr_refines_under tenv
-      (FlambdaModel.Let x declared
-         (FlambdaModel.Prim
+      (FlambdaTermLanguage.Let x declared
+         (FlambdaTermLanguage.Prim
             (Model.Binary
-               (Model.Int_arith FlambdaKindModel.Standard_tagged_immediate
+               (Model.Int_arith FlambdaKind.Standard_tagged_immediate
                   (int_arith_op_of_port op)))
             [arg1_m; arg2_m])
          body)
-      (FlambdaModel.Let x declared (FlambdaModel.Simple arg1_m) body).
+      (FlambdaTermLanguage.Let x declared (FlambdaTermLanguage.Simple arg1_m) body).
 
 (* This is the model's second conclusion: the same, with the [Let] of the
    second simple as the target. *)
 Definition model_let_is_its_second_argument
     (tenv : FlambdaTypingEnv.Typing_env.t) (op : P.binary_int_arith_op)
-    (arg1_m arg2_m : FlambdaModel.simple) : Prop :=
-  forall (x : FlambdaModel.variable)
-    (declared : FlambdaKindModel.flambda_kind) (body : FlambdaModel.expr),
+    (arg1_m arg2_m : FlambdaIdentifiers.simple) : Prop :=
+  forall (x : FlambdaIdentifiers.variable)
+    (declared : FlambdaKind.flambda_kind) (body : FlambdaTermLanguage.expr),
     FlambdaTypingEnvRefinementSpec.expr_refines_under tenv
-      (FlambdaModel.Let x declared
-         (FlambdaModel.Prim
+      (FlambdaTermLanguage.Let x declared
+         (FlambdaTermLanguage.Prim
             (Model.Binary
-               (Model.Int_arith FlambdaKindModel.Standard_tagged_immediate
+               (Model.Int_arith FlambdaKind.Standard_tagged_immediate
                   (int_arith_op_of_port op)))
             [arg1_m; arg2_m])
          body)
-      (FlambdaModel.Let x declared (FlambdaModel.Simple arg2_m) body).
+      (FlambdaTermLanguage.Let x declared (FlambdaTermLanguage.Simple arg2_m) body).
 
 (* ======================================================================== *)
 (* 1. The right argument has known numbers, the left is not known           *)
@@ -168,7 +169,7 @@ Definition term_other_side_right_known_statement : Prop :=
           type_reads n arg1_ty ty1_m ->
           type_reads n arg2_ty ty2_m ->
           (* The model's premises. *)
-          forall arg1_m arg2_m : FlambdaModel.simple,
+          forall arg1_m arg2_m : FlambdaIdentifiers.simple,
             FlambdaSimplifyPrimitivesSpec.argument_type tenv arg1_m ty1_m ->
             FlambdaSimplifyPrimitivesSpec.argument_type tenv arg2_m ty2_m ->
             FlambdaTypingEnvInvariantSpec.types_well_formed tenv ->
@@ -229,7 +230,7 @@ Definition term_other_side_left_known_statement : Prop :=
           type_reads n arg1_ty ty1_m ->
           type_reads n arg2_ty ty2_m ->
           (* The model's premises. *)
-          forall arg1_m arg2_m : FlambdaModel.simple,
+          forall arg1_m arg2_m : FlambdaIdentifiers.simple,
             FlambdaSimplifyPrimitivesSpec.argument_type tenv arg1_m ty1_m ->
             FlambdaSimplifyPrimitivesSpec.argument_type tenv arg2_m ty2_m ->
             FlambdaTypingEnvInvariantSpec.types_well_formed tenv ->

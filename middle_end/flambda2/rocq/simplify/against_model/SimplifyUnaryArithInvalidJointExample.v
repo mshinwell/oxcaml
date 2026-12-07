@@ -155,7 +155,7 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import List ZArith Bool Arith.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProvers FlambdaProversSpec.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
@@ -200,7 +200,7 @@ Definition jret {A : Type} (a : A) : m_comp jm A := fun _ s => GReturned a s.
 Definition jadd_tagged (z : Z) : m_comp jm (jEl c_id) :=
   fun _ s =>
     GReturned (length s)
-      (s ++ [(length s, EConst (FM.Tagged_immediate z))]).
+      (s ++ [(length s, EConst (FMI.Tagged_immediate z))]).
 
 Definition jcreate_simple (v : jEl c_id) : m_comp jm (jEl c_nat) := jret v.
 Definition jcreate_prim (p d : jEl c_nat) : m_comp jm (jEl c_nat) := jret p.
@@ -265,7 +265,7 @@ Lemma jadd_tagged_reads (z : Z) (n : nat) (s : jstate) :
   match jadd_tagged z n s with
   | GReturned v s' =>
     jwf s' /\ jstays s s'
-    /\ jsimple s' v = Some (FM.Const (FM.Tagged_immediate z))
+    /\ jsimple s' v = Some (FMI.Const (FMI.Tagged_immediate z))
   | _ => False
   end.
 Proof.
@@ -475,7 +475,7 @@ Qed.
 (* ======================================================================== *)
 
 (* THE TABLE THAT HOLDS THE IDENTIFIER 0 WITHOUT THE MARK. *)
-Definition jother : jstate := [(0, EConst (FM.Naked_immediate 1))].
+Definition jother : jstate := [(0, EConst (FMI.Naked_immediate 1))].
 
 Theorem joint_unscoped_false :
   gok jSt jother
@@ -511,17 +511,17 @@ Qed.
 
 Theorem joint_new_identifiers_inv :
   let t1 := [(0, EEnv)] in
-  let t2 := [(0, EEnv); (1, EConst (FM.Tagged_immediate 1))] in
+  let t2 := [(0, EEnv); (1, EConst (FMI.Tagged_immediate 1))] in
   jtyping_env jdacc0 0 js0 = GReturned 0 t1
   /\ ~ r_env (jRs js0) 0 tenv0 /\ r_env (jRs t1) 0 tenv0
   /\ jterm_unboxed 1 0 t1 = GReturned 1 t2
   /\ jsimple t1 1 = None /\ ~ cheld jSt c_ty t1 (TAlias 1)
-  /\ jsimple t2 1 = Some (FM.Const (FM.Tagged_immediate 1))
+  /\ jsimple t2 1 = Some (FMI.Const (FMI.Tagged_immediate 1))
   /\ cheld jSt c_ty t2 (TAlias 1)
   /\ r_type_of_variable (jRs t2) [(0, TAlias 1)] 0 = Some (TAlias 1)
   /\ r_type (jRs t2) (TAlias 1)
-     = Some (TG.alias_type_of (FM.kind_of_const (FM.Tagged_immediate 1))
-               (FM.Const (FM.Tagged_immediate 1)))
+     = Some (TG.alias_type_of (FMI.kind_of_const (FMI.Tagged_immediate 1))
+               (FMI.Const (FMI.Tagged_immediate 1)))
   /\ cheld jSt c_dacc t2 [(0, TAlias 1)]
   /\ ~ cheld jSt c_dacc t1 [(0, TAlias 1)]
   /\ r_env (jRs t2) 0 tenv0

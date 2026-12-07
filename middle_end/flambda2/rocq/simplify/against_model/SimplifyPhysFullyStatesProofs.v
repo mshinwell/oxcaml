@@ -119,8 +119,8 @@ From Simplify.decl Require Bound_name Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Int_ids Name Name_mode Or_invalid Simple Simplified_named
   Simplify_primitive_result Target_ocaml_int Target_system Variable_.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvInvariantSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
@@ -292,10 +292,10 @@ From Simplify.decl Require Bound_name Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Int_ids Name Name_mode Or_invalid Simple Simplified_named
   Simplify_primitive_result Target_ocaml_int Target_system Variable_.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
   FlambdaPrimitiveSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel FlambdaBindersSpec.
+From OxCamlFlambda2 Require FlambdaPrimitive FlambdaBindersSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvInvariantSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
@@ -596,7 +596,7 @@ Section The_bound_in_full.
     port_result_is r (Simplify.decl.Flambda.Simple v) dacc'
     /\ result_flag_is r false /\ result_names_fit (Rs s') (Us s') r ->
     simple_reads (Rs s') v s_m ->
-    runs_as tenv d (FlambdaModel.Simple s_m) ->
+    runs_as tenv d (FlambdaTermLanguage.Simple s_m) ->
     kept s0 dacc s' dacc' ->
     typing_env_kept tenv tenv' ->
     terms_kept tenv tenv' ->
@@ -621,13 +621,13 @@ Section The_bound_in_full.
       (Hterm_reads :
          exists s_m0 : simple,
            simple_reads (Rs s') v s_m0
-           /\ FlambdaModel.Simple s_m = FlambdaModel.Simple s_m0).
+           /\ FlambdaTermLanguage.Simple s_m = FlambdaTermLanguage.Simple s_m0).
     { exists s_m. split; [exact Hreads | reflexivity]. }
     split.
     - unfold result_binds_fully_text. rewrite Hsn. cbv beta iota.
       rewrite Hnamed, Hdacc.
       split; [ | split; [exact Hk | ]].
-      + exists (FlambdaModel.Simple s_m).
+      + exists (FlambdaTermLanguage.Simple s_m).
         split; [exact Hterm_reads | ].
         split; [exact Hruns | exact (Hnames _ Hterm_reads)].
       + exists tenv'.
@@ -677,7 +677,7 @@ Section The_bound_in_full.
         split; [ | split].
         * cbn [result_term_reads]. right. left.
           exists (P.Phys_equal op), a1, a2,
-            (FlambdaPrimitiveModel.Phys_equal (equality_of_compiler op)),
+            (FlambdaPrimitive.Phys_equal (equality_of_compiler op)),
             arg1_m, arg2_m.
           split; [reflexivity | ].
           split; [reflexivity | ].
@@ -685,7 +685,7 @@ Section The_bound_in_full.
         * intros statics hp hp' rd rd' vars v _ Hrun. exact Hrun.
         * apply Hnames. cbn [binary_result_reads]. right.
           exists (P.Phys_equal op), a1, a2,
-            (FlambdaPrimitiveModel.Phys_equal (equality_of_compiler op)),
+            (FlambdaPrimitive.Phys_equal (equality_of_compiler op)),
             arg1_m, arg2_m.
           split; [reflexivity | ].
           split; [reflexivity | ].

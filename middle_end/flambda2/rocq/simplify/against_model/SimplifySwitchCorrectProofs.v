@@ -38,7 +38,7 @@
    the compiler. *)
 
 From Stdlib Require Import ZArith List Sorting Lia.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaValueSpec
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind FlambdaValueSpec
   FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaBindingTime.
@@ -54,7 +54,7 @@ From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyApplyContProofs SimplifySwitchReadingsSpec
   SimplifySwitchContractsSpec.
 Import ListNotations.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaClosuresSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
@@ -86,7 +86,7 @@ Local Abbreviation URW := SimplifyApplyClausesSpec.uses_read_wide.
 
 Lemma uses_read_same_wide (R : readings) (X : expr_readings)
     (dacc dacc' : DA.t) (k : Simplify.decl.Continuation.t)
-    (uses : list (FlambdaTypingEnv.Typing_env.t * list FlambdaModel.simple)) :
+    (uses : list (FlambdaTypingEnv.Typing_env.t * list FlambdaIdentifiers.simple)) :
   cue_of X dacc' = cue_of X dacc ->
   URW R X dacc k uses -> URW R X dacc' k uses.
 Proof.
@@ -405,19 +405,19 @@ Lemma simplify_switch_down_within_wide :
     forall name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name,
       environments R name_of (subkind_of X) ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
-                   FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
+                   FlambdaValueSpec.static_env -> FlambdaSemanticsStateSpec.env ->
                    Prop),
       good_meet_valued good -> good_kept_by_meets good ->
       forall (Q : Simplify.decl.Simplified_expr.t * DA.t -> Prop)
         (dacc : DA.t) (sw : Simplify.decl.Flambda.Switch.t)
-        (s_m : FlambdaModel.simple)
-        (arms_m : list (Z * FlambdaModel.apply_cont))
+        (s_m : FlambdaIdentifiers.simple)
+        (arms_m : list (Z * FlambdaApplyContExpr.apply_cont))
         (tenv : FlambdaTypingEnv.Typing_env.t)
         (old : Simplify.decl.Continuation.t ->
                list (FlambdaTypingEnv.Typing_env.t
-                     * list FlambdaModel.simple))
+                     * list FlambdaIdentifiers.simple))
         (metadata_of :
-           Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata)
+           Simplify.decl.Continuation.t -> FlambdaTermLanguage.handler_metadata)
         (down_to_up :
            Simplify.decl.Simplify_common.down_to_up
              Simplify.decl.Simplified_expr.t)
@@ -447,16 +447,16 @@ Lemma simplify_switch_down_within_wide :
           (Some FlambdaBindingTime.Name_mode.normal) tenv s_m
         = true ->
         FlambdaTypingEnvKindedSpec.simple_of_kind tenv s_m
-          (FlambdaKindModel.Naked_number FlambdaKindModel.Kind_naked_immediate)
+          (FlambdaKind.Naked_number FlambdaKind.Kind_naked_immediate)
         ->
-        (forall (d : Z) (ac_m : FlambdaModel.apply_cont),
+        (forall (d : Z) (ac_m : FlambdaApplyContExpr.apply_cont),
            In (d, ac_m) arms_m ->
            Forall
              (fun arg_m =>
                 FlambdaTypingEnv.Typing_env.mem_simple
                   (Some FlambdaBindingTime.Name_mode.normal) tenv arg_m
                 = true)
-             (FlambdaModel.ac_args ac_m)) ->
+             (FlambdaApplyContExpr.ac_args ac_m)) ->
         (forall k, URW R X dacc k (old k)) ->
         (forall arm,
            In arm (ti_bindings S _ (snd (switch_parts S sw))) ->
@@ -468,7 +468,7 @@ Lemma simplify_switch_down_within_wide :
               exists new,
                 URW R X dacc' k (new ++ old k)
                 /\ FlambdaModelExitsSpec.exits_shown_all good tenv
-                     (FlambdaModel.Switch s_m arms_m) (cont_of X k)
+                     (FlambdaTermLanguage.Switch s_m arms_m) (cont_of X k)
                      (metadata_of k) new
                 /\ SimplifyExprFormsSpec.uses_know tenv new) ->
            kept dacc dacc' ->
@@ -958,7 +958,7 @@ Proof.
              exists new,
                URW R X (snd p) k0 (new ++ dw_old w k0)
                /\ FlambdaModelExitsSpec.exits_shown_all good (dw_tenv w)
-                    (FlambdaModel.Switch s_m arms_m) (cont_of X k0)
+                    (FlambdaTermLanguage.Switch s_m arms_m) (cont_of X k0)
                     (dw_metadata_of w k0) new
                /\ SimplifyExprFormsSpec.uses_know (dw_tenv w) new)
           /\ switch_described R X S good (dw_tenv w) s_m arms_m (fst p))
@@ -971,7 +971,7 @@ Proof.
                  exists new,
                    URW R X dacc' k0 (new ++ dw_old w k0)
                    /\ FlambdaModelExitsSpec.exits_shown_all good (dw_tenv w)
-                        (FlambdaModel.Switch s_m arms_m) (cont_of X k0)
+                        (FlambdaTermLanguage.Switch s_m arms_m) (cont_of X k0)
                         (dw_metadata_of w k0) new
                    /\ SimplifyExprFormsSpec.uses_know (dw_tenv w) new) ->
               True ->
@@ -982,7 +982,7 @@ Proof.
                       exists new,
                         URW R X (snd p) k0 (new ++ dw_old w k0)
                         /\ FlambdaModelExitsSpec.exits_shown_all good
-                             (dw_tenv w) (FlambdaModel.Switch s_m arms_m)
+                             (dw_tenv w) (FlambdaTermLanguage.Switch s_m arms_m)
                              (cont_of X k0) (dw_metadata_of w k0) new
                         /\ SimplifyExprFormsSpec.uses_know (dw_tenv w) new)
                    /\ switch_described R X S good (dw_tenv w) s_m arms_m
@@ -1002,7 +1002,7 @@ Proof.
   split; [exact (stays_trans _ Lr s s1 s2 St1 St12) |].
   split; [| exact Hrun].
   unfold down_post. split; [exact Hh2 |].
-  exists (FlambdaModel.Switch s_m arms_m). rewrite Hem.
+  exists (FlambdaTermLanguage.Switch s_m arms_m). rewrite Hem.
   split; [exact (FlambdaAlphaSpec.Alpha_refl _) |].
   split; [| split; [exact I | exact Hcd]].
   intros k0 _. exact (Hcu k0).

@@ -52,7 +52,7 @@
    functions of the Rocq text of Simplify and writes out none of them. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaValueSpec
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaValueSpec
   FlambdaSemanticsSpec FlambdaBindersSpec FlambdaAlphaSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnv FlambdaMeetSpec
   FlambdaTypeGrammar FlambdaMeetKeepsSpec FlambdaBindingTime.
@@ -81,28 +81,28 @@ Definition is_simplified_invalid (X : expr_readings)
        is_cold).
 
 (* The terms of each constructor. *)
-Definition is_let (e_m : FlambdaModel.expr) : Prop :=
-  exists x kind d body, e_m = FlambdaModel.Let x kind d body.
+Definition is_let (e_m : FlambdaTermLanguage.expr) : Prop :=
+  exists x kind d body, e_m = FlambdaTermLanguage.Let x kind d body.
 
-Definition is_let_cont (e_m : FlambdaModel.expr) : Prop :=
-  exists k h body, e_m = FlambdaModel.Let_cont_non_recursive k h body.
+Definition is_let_cont (e_m : FlambdaTermLanguage.expr) : Prop :=
+  exists k h body, e_m = FlambdaTermLanguage.Let_cont_non_recursive k h body.
 
-Definition is_let_cont_recursive (e_m : FlambdaModel.expr) : Prop :=
-  exists handlers body, e_m = FlambdaModel.Let_cont_recursive handlers body.
+Definition is_let_cont_recursive (e_m : FlambdaTermLanguage.expr) : Prop :=
+  exists handlers body, e_m = FlambdaTermLanguage.Let_cont_recursive handlers body.
 
-Definition is_apply (e_m : FlambdaModel.expr) : Prop :=
-  exists ap, e_m = FlambdaModel.Apply ap.
+Definition is_apply (e_m : FlambdaTermLanguage.expr) : Prop :=
+  exists ap, e_m = FlambdaTermLanguage.Apply ap.
 
-Definition is_apply_cont (e_m : FlambdaModel.expr) : Prop :=
-  exists ac_m : FlambdaModel.apply_cont, e_m = FlambdaModel.Apply_cont ac_m.
+Definition is_apply_cont (e_m : FlambdaTermLanguage.expr) : Prop :=
+  exists ac_m : FlambdaApplyContExpr.apply_cont, e_m = FlambdaTermLanguage.Apply_cont ac_m.
 
-Definition is_switch (e_m : FlambdaModel.expr) : Prop :=
-  exists (s_m : FlambdaModel.simple)
-    (arms_m : list (Z * FlambdaModel.apply_cont)),
-    e_m = FlambdaModel.Switch s_m arms_m.
+Definition is_switch (e_m : FlambdaTermLanguage.expr) : Prop :=
+  exists (s_m : FlambdaIdentifiers.simple)
+    (arms_m : list (Z * FlambdaApplyContExpr.apply_cont)),
+    e_m = FlambdaTermLanguage.Switch s_m arms_m.
 
-Definition is_invalid (e_m : FlambdaModel.expr) : Prop :=
-  e_m = FlambdaModel.Invalid.
+Definition is_invalid (e_m : FlambdaTermLanguage.expr) : Prop :=
+  e_m = FlambdaTermLanguage.Invalid.
 
 (* What the data of a term inside says of a simplified expression, under
    a typing environment. *)
@@ -116,37 +116,37 @@ Definition inner_data : Type :=
 Record in_work : Type := {
   (* [Let x kind named body], given the data of [body]. *)
   let_data :
-    inner_data -> FlambdaTypingEnv.Typing_env.t -> FlambdaModel.variable ->
-    FlambdaKindModel.flambda_kind -> FlambdaModel.named ->
-    FlambdaModel.expr -> Simplify.decl.Simplified_expr.t -> Prop;
+    inner_data -> FlambdaTypingEnv.Typing_env.t -> FlambdaIdentifiers.variable ->
+    FlambdaKind.flambda_kind -> FlambdaTermLanguage.named ->
+    FlambdaTermLanguage.expr -> Simplify.decl.Simplified_expr.t -> Prop;
   (* [Let_cont_non_recursive k handler body], given the data of the
      handler's term and of [body]. *)
   let_cont_data :
     inner_data -> inner_data -> FlambdaTypingEnv.Typing_env.t ->
-    FlambdaModel.continuation -> FlambdaModel.continuation_handler ->
-    FlambdaModel.expr -> Simplify.decl.Simplified_expr.t -> Prop;
+    FlambdaIdentifiers.continuation -> FlambdaTermLanguage.continuation_handler ->
+    FlambdaTermLanguage.expr -> Simplify.decl.Simplified_expr.t -> Prop;
   (* [Let_cont_recursive handlers body], given the data of the term of
      each handler (by its continuation) and of [body]. *)
   let_cont_recursive_data :
-    (FlambdaModel.continuation -> inner_data) -> inner_data ->
+    (FlambdaIdentifiers.continuation -> inner_data) -> inner_data ->
     FlambdaTypingEnv.Typing_env.t ->
-    list (FlambdaModel.continuation * FlambdaModel.continuation_handler) ->
-    FlambdaModel.expr -> Simplify.decl.Simplified_expr.t -> Prop;
+    list (FlambdaIdentifiers.continuation * FlambdaTermLanguage.continuation_handler) ->
+    FlambdaTermLanguage.expr -> Simplify.decl.Simplified_expr.t -> Prop;
   (* [Apply ap]. *)
   apply_data :
-    FlambdaTypingEnv.Typing_env.t -> FlambdaModel.apply_expr ->
+    FlambdaTypingEnv.Typing_env.t -> FlambdaApplyExpr.apply_expr ->
     Simplify.decl.Simplified_expr.t -> Prop;
   (* [Let_static bindings body], given the data of [body]. *)
   let_static_data :
     inner_data -> FlambdaTypingEnv.Typing_env.t ->
-    list FlambdaModel.static_binding ->
+    list FlambdaTermLanguage.static_binding ->
     Simplify.decl.Simplified_expr.t -> Prop
 }.
 
 (* The term of a handler. *)
-Definition handler_term (h : FlambdaModel.continuation_handler)
-    : FlambdaModel.expr :=
-  match h with FlambdaModel.Handler _ _ e => e end.
+Definition handler_term (h : FlambdaTermLanguage.continuation_handler)
+    : FlambdaTermLanguage.expr :=
+  match h with FlambdaTermLanguage.Handler _ _ e => e end.
 
 (* The data of a term, by its constructor: for an [Apply_cont],
    [apply_cont_data] (SimplifyApplyContSpec.v); for a [Switch],
@@ -156,41 +156,41 @@ Definition handler_term (h : FlambdaModel.continuation_handler)
 Fixpoint term_data (R : readings) (X : expr_readings)
     (S : switch_readings) (W : in_work)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
-            FlambdaStateSpec.env -> Prop)
-    (e_m : FlambdaModel.expr) {struct e_m} : inner_data :=
+            FlambdaSemanticsStateSpec.env -> Prop)
+    (e_m : FlambdaTermLanguage.expr) {struct e_m} : inner_data :=
   fun tenv se =>
     match e_m with
-    | FlambdaModel.Let x kind named body =>
+    | FlambdaTermLanguage.Let x kind named body =>
       let_data W (term_data R X S W good body) tenv x kind named body se
-    | FlambdaModel.Let_cont_non_recursive k h body =>
+    | FlambdaTermLanguage.Let_cont_non_recursive k h body =>
       let_cont_data W
         (match h with
-         | FlambdaModel.Handler _ _ e => term_data R X S W good e
+         | FlambdaTermLanguage.Handler _ _ e => term_data R X S W good e
          end)
         (term_data R X S W good body) tenv k h body se
-    | FlambdaModel.Let_cont_recursive handlers body =>
+    | FlambdaTermLanguage.Let_cont_recursive handlers body =>
       let_cont_recursive_data W
         ((fix of_handlers
-              (l : list (FlambdaModel.continuation
-                         * FlambdaModel.continuation_handler))
-              : FlambdaModel.continuation -> inner_data :=
+              (l : list (FlambdaIdentifiers.continuation
+                         * FlambdaTermLanguage.continuation_handler))
+              : FlambdaIdentifiers.continuation -> inner_data :=
             match l with
             | [] => fun _ _ _ => False
-            | (k', FlambdaModel.Handler _ _ e) :: l' =>
+            | (k', FlambdaTermLanguage.Handler _ _ e) :: l' =>
               fun k tenv' se' =>
                 (k = k' /\ term_data R X S W good e tenv' se')
                 \/ (k <> k' /\ of_handlers l' k tenv' se')
             end) handlers)
         (term_data R X S W good body) tenv handlers body se
-    | FlambdaModel.Apply ap => apply_data W tenv ap se
-    | FlambdaModel.Apply_cont ac_m => apply_cont_data R X tenv ac_m se
-    | FlambdaModel.Switch s_m arms_m =>
+    | FlambdaTermLanguage.Apply ap => apply_data W tenv ap se
+    | FlambdaTermLanguage.Apply_cont ac_m => apply_cont_data R X tenv ac_m se
+    | FlambdaTermLanguage.Switch s_m arms_m =>
       switch_described R X S good tenv s_m arms_m se
-    | FlambdaModel.Invalid => is_simplified_invalid X se
+    | FlambdaTermLanguage.Invalid => is_simplified_invalid X se
     (* CR-someday mshinwell: [term_data] gives no description of a
        [Let_set_of_closures]. *)
-    | FlambdaModel.Let_set_of_closures _ _ _ _ => False
-    | FlambdaModel.Let_static bindings body =>
+    | FlambdaTermLanguage.Let_set_of_closures _ _ _ _ => False
+    | FlambdaTermLanguage.Let_static bindings body =>
       let_static_data W (term_data R X S W good body) tenv bindings se
     end.
 
@@ -203,7 +203,7 @@ Fixpoint term_data (R : readings) (X : expr_readings)
    variable, and the parameters of a handler are opened fresh too. At the
    top, the soundness of alpha-equivalence and the model's refinement of
    equivalent terms carry the refinement of the variant to the term. *)
-Definition variant : FlambdaModel.expr -> FlambdaModel.expr -> Prop :=
+Definition variant : FlambdaTermLanguage.expr -> FlambdaTermLanguage.expr -> Prop :=
   FlambdaAlphaSpec.alpha_equivalent.
 
 (* The typing environment of each use keeps [tenv] ([typing_env_kept],
@@ -212,12 +212,12 @@ Definition variant : FlambdaModel.expr -> FlambdaModel.expr -> Prop :=
    it. The name-membership test in [typing_env_kept] does not specify a
    name mode. *)
 Definition uses_know (tenv : FlambdaTypingEnv.Typing_env.t)
-    (uses : list (FlambdaTypingEnv.Typing_env.t * list FlambdaModel.simple))
+    (uses : list (FlambdaTypingEnv.Typing_env.t * list FlambdaIdentifiers.simple))
     : Prop :=
   Forall
     (fun use =>
        FlambdaMeetKeepsSpec.typing_env_kept tenv (fst use)
-       /\ (forall s : FlambdaModel.simple,
+       /\ (forall s : FlambdaIdentifiers.simple,
              FlambdaTypingEnv.Typing_env.mem_simple
                (Some FlambdaBindingTime.Name_mode.normal) tenv s = true ->
              FlambdaTypingEnv.Typing_env.mem_simple
@@ -271,27 +271,27 @@ Definition down_function : Type :=
    or aliases of variables bound only in types. *)
 Definition down (R : readings) (X : expr_readings)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
-            FlambdaStateSpec.env -> Prop)
-    (covered : FlambdaModel.expr -> Prop)
+            FlambdaSemanticsStateSpec.env -> Prop)
+    (covered : FlambdaTermLanguage.expr -> Prop)
     (uses_of :
        DA.t -> Simplify.decl.Continuation.t ->
-       list (FlambdaTypingEnv.Typing_env.t * list FlambdaModel.simple) ->
+       list (FlambdaTypingEnv.Typing_env.t * list FlambdaIdentifiers.simple) ->
        Prop)
     (kept : DA.t -> DA.t -> Prop)
-    (reads : Simplify.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
+    (reads : Simplify.decl.Flambda.Expr.t -> FlambdaTermLanguage.expr -> Prop)
     (asks : DA.t -> FlambdaTypingEnv.Typing_env.t ->
             (Simplify.decl.Continuation.t ->
-             FlambdaModel.handler_metadata) ->
-            Simplify.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
-    (data : FlambdaModel.expr -> inner_data) (simplify : down_function)
+             FlambdaTermLanguage.handler_metadata) ->
+            Simplify.decl.Flambda.Expr.t -> FlambdaTermLanguage.expr -> Prop)
+    (data : FlambdaTermLanguage.expr -> inner_data) (simplify : down_function)
     : Prop :=
   forall (Q : Simplify.decl.Simplified_expr.t * DA.t -> Prop)
     (dacc : DA.t) (expr : Simplify.decl.Flambda.Expr.t)
-    (e_m : FlambdaModel.expr) (tenv : FlambdaTypingEnv.Typing_env.t)
+    (e_m : FlambdaTermLanguage.expr) (tenv : FlambdaTypingEnv.Typing_env.t)
     (old : Simplify.decl.Continuation.t ->
-           list (FlambdaTypingEnv.Typing_env.t * list FlambdaModel.simple))
+           list (FlambdaTypingEnv.Typing_env.t * list FlambdaIdentifiers.simple))
     (metadata_of :
-       Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata)
+       Simplify.decl.Continuation.t -> FlambdaTermLanguage.handler_metadata)
     (down_to_up :
        Simplify.decl.Simplify_common.down_to_up
          Simplify.decl.Simplified_expr.t),
@@ -302,7 +302,7 @@ Definition down (R : readings) (X : expr_readings)
     (forall k, uses_of dacc k (old k)) ->
     asks dacc tenv metadata_of expr e_m ->
     (forall (dacc' : DA.t) (se : Simplify.decl.Simplified_expr.t)
-       (e_m' : FlambdaModel.expr),
+       (e_m' : FlambdaTermLanguage.expr),
        variant e_m e_m' ->
        (forall k : Simplify.decl.Continuation.t,
           exists new,
@@ -371,24 +371,24 @@ Definition up_function : Type :=
    the calls making [uacc'] keep. *)
 Definition up (X : expr_readings) (U : up_readings)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
-            FlambdaStateSpec.env -> Prop)
+            FlambdaSemanticsStateSpec.env -> Prop)
     (answers_of :
        Simplify.decl.Upwards_acc.t -> FlambdaModelExitsSpec.answers ->
        Prop)
-    (answers_ok : FlambdaModel.expr -> FlambdaModelExitsSpec.answers -> Prop)
-    (covered : FlambdaModel.expr -> Prop)
+    (answers_ok : FlambdaTermLanguage.expr -> FlambdaModelExitsSpec.answers -> Prop)
+    (covered : FlambdaTermLanguage.expr -> Prop)
     (asks_up : Simplify.decl.Upwards_acc.t ->
                FlambdaTypingEnv.Typing_env.t ->
-               Simplify.decl.Simplified_expr.t -> FlambdaModel.expr ->
+               Simplify.decl.Simplified_expr.t -> FlambdaTermLanguage.expr ->
                Prop)
     (acc_ok : Simplify.decl.Upwards_acc.t -> Prop)
-    (data : FlambdaModel.expr -> inner_data) (rebuild : up_function)
+    (data : FlambdaTermLanguage.expr -> inner_data) (rebuild : up_function)
     : Prop :=
   forall (Q : Simplify.decl.Rebuilt_expr.t
               * Simplify.decl.Upwards_acc.t -> Prop)
     (tenv : FlambdaTypingEnv.Typing_env.t)
     (after : FlambdaModelExitsSpec.answers)
-    (names : list FlambdaModel.variable) (e_m : FlambdaModel.expr)
+    (names : list FlambdaIdentifiers.variable) (e_m : FlambdaTermLanguage.expr)
     (se : Simplify.decl.Simplified_expr.t)
     (uacc : Simplify.decl.Upwards_acc.t)
     (after_rebuild : Simplify.decl.Simplify_common.after_rebuild),
@@ -400,7 +400,7 @@ Definition up (X : expr_readings) (U : up_readings)
     answers_ok e_m after ->
     uacc_names X U uacc names ->
     (forall (re : Simplify.decl.Rebuilt_expr.t)
-       (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
+       (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaTermLanguage.expr),
        rebuilt_reads X re e' ->
        FlambdaModelExitsSpec.rebuilt_under good tenv after e_m e' ->
        ue_of X uacc' = ue_of X uacc ->
@@ -427,19 +427,19 @@ Inductive below (f' : fuel) : fuel -> Prop :=
    them that are of the constructor. *)
 Definition down_step (R : readings) (X : expr_readings)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
-            FlambdaStateSpec.env -> Prop)
-    (covered is_c : FlambdaModel.expr -> Prop)
+            FlambdaSemanticsStateSpec.env -> Prop)
+    (covered is_c : FlambdaTermLanguage.expr -> Prop)
     (uses_of :
        DA.t -> Simplify.decl.Continuation.t ->
-       list (FlambdaTypingEnv.Typing_env.t * list FlambdaModel.simple) ->
+       list (FlambdaTypingEnv.Typing_env.t * list FlambdaIdentifiers.simple) ->
        Prop)
     (kept : DA.t -> DA.t -> Prop)
-    (reads : Simplify.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
+    (reads : Simplify.decl.Flambda.Expr.t -> FlambdaTermLanguage.expr -> Prop)
     (asks : DA.t -> FlambdaTypingEnv.Typing_env.t ->
             (Simplify.decl.Continuation.t ->
-             FlambdaModel.handler_metadata) ->
-            Simplify.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
-    (data : FlambdaModel.expr -> inner_data) : Prop :=
+             FlambdaTermLanguage.handler_metadata) ->
+            Simplify.decl.Flambda.Expr.t -> FlambdaTermLanguage.expr -> Prop)
+    (data : FlambdaTermLanguage.expr -> inner_data) : Prop :=
   forall f : fuel,
     (forall f' : fuel,
        below f' f ->
@@ -451,18 +451,18 @@ Definition down_step (R : readings) (X : expr_readings)
 (* The way up at one constructor, in the same form, of [rebuild_expr]. *)
 Definition up_step (X : expr_readings) (U : up_readings)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
-            FlambdaStateSpec.env -> Prop)
+            FlambdaSemanticsStateSpec.env -> Prop)
     (answers_of :
        Simplify.decl.Upwards_acc.t -> FlambdaModelExitsSpec.answers ->
        Prop)
-    (answers_ok : FlambdaModel.expr -> FlambdaModelExitsSpec.answers -> Prop)
-    (covered is_c : FlambdaModel.expr -> Prop)
+    (answers_ok : FlambdaTermLanguage.expr -> FlambdaModelExitsSpec.answers -> Prop)
+    (covered is_c : FlambdaTermLanguage.expr -> Prop)
     (asks_up : Simplify.decl.Upwards_acc.t ->
                FlambdaTypingEnv.Typing_env.t ->
-               Simplify.decl.Simplified_expr.t -> FlambdaModel.expr ->
+               Simplify.decl.Simplified_expr.t -> FlambdaTermLanguage.expr ->
                Prop)
     (acc_ok : Simplify.decl.Upwards_acc.t -> Prop)
-    (data : FlambdaModel.expr -> inner_data) : Prop :=
+    (data : FlambdaTermLanguage.expr -> inner_data) : Prop :=
   forall f : fuel,
     (forall f' : fuel,
        below f' f ->

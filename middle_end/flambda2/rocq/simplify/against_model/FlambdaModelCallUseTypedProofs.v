@@ -40,8 +40,8 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaMapProofs FlambdaValueSpec FlambdaPrimitiveSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaContainerTypesProofs FlambdaValueSpec FlambdaPrimitiveSpec
   FlambdaHeapSpec FlambdaSemanticsSpec FlambdaSubkindSpec
   FlambdaExitWorldSpec FlambdaRunUnderSpec FlambdaRangeSpec FlambdaRangeProofs.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
@@ -49,7 +49,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaBindingTime FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvInvariantSpec FlambdaTypingEnvKindedSpec
   FlambdaTypingEnvRefinementProofs FlambdaMeetSpec FlambdaMeetKeepsSpec.
-From OxCamlFlambda2 Require FlambdaApplyProofs FlambdaWrapReturnsProofs.
+From OxCamlFlambda2 Require FlambdaInlineProofs FlambdaWrapReturnsProofs.
 From SimplifyAgainstModel Require Import FlambdaModelTagsSpec
   FlambdaModelExitsSpec FlambdaModelExitsProofs FlambdaModelCallsSpec
   FlambdaModelCallsProofs FlambdaModelParamsKeptSpec
@@ -256,11 +256,11 @@ Proof.
   { rewrite length_map, <- (length_map snd params), <- Hvs, length_map.
     reflexivity. }
   destruct
-    (FlambdaApplyProofs.bind_params_some (map fst params) (exit_values w)
+    (FlambdaInlineProofs.bind_params_some (map fst params) (exit_values w)
        vars Hlength)
     as [vars' Hbind].
   destruct
-    (FlambdaApplyProofs.bind_params_some (map fst params) (exit_values w)
+    (FlambdaInlineProofs.bind_params_some (map fst params) (exit_values w)
        valuation Hlength)
     as [valuation' Hbind'].
   exists (typed_use_env tenv params ts, map Var (map fst params)), vars',

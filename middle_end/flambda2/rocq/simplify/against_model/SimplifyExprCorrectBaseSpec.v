@@ -41,7 +41,7 @@
    induction over a term and choice. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From OxCamlFlambda2Types Require FlambdaTypingEnv.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.env.Upwards_acc.
@@ -55,7 +55,7 @@ From SimplifyAgainstModel Require Export SimplifyExprInductionSpec.
 Import ListNotations.
 
 Definition reads_type : Type :=
-  ocaml_state -> Simplify.decl.Flambda.Expr.t -> FlambdaModel.expr ->
+  ocaml_state -> Simplify.decl.Flambda.Expr.t -> FlambdaTermLanguage.expr ->
   Prop.
 
 (* Wherever [Expr.descr expr] returns from a state with [ok] that comes
@@ -69,13 +69,13 @@ Definition descr_then (St : states) (s : ocaml_state)
 
 Definition asks_type : Type :=
   ocaml_state -> DA.t -> FlambdaTypingEnv.Typing_env.t ->
-  (Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata) ->
-  Simplify.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop.
+  (Simplify.decl.Continuation.t -> FlambdaTermLanguage.handler_metadata) ->
+  Simplify.decl.Flambda.Expr.t -> FlambdaTermLanguage.expr -> Prop.
 
 Definition asks_up_type : Type :=
   ocaml_state -> Simplify.decl.Upwards_acc.t ->
   FlambdaTypingEnv.Typing_env.t -> Simplify.decl.Simplified_expr.t ->
-  FlambdaModel.expr -> Prop.
+  FlambdaTermLanguage.expr -> Prop.
 
 (* [uses] are readings of the uses that [dacc] records for [k], at the
    readings of [s] ([uses_read_wide], SimplifyApplyClausesSpec.v): each by
@@ -109,70 +109,70 @@ Definition the_acc_ok (Xs : ocaml_state -> expr_readings) (s : ocaml_state)
 (* [binds_list e l]: [l] is the singleton of the variable of a [Let], the
    parameters of a handler or the variables of a set of closures, in [e] or
    in a body or handler inside it; at a [Let_static] only the body counts. *)
-Inductive binds_list : FlambdaModel.expr -> list FlambdaModel.variable ->
+Inductive binds_list : FlambdaTermLanguage.expr -> list FlambdaIdentifiers.variable ->
     Prop :=
-| Binds_let x kind d b : binds_list (FlambdaModel.Let x kind d b) [x]
+| Binds_let x kind d b : binds_list (FlambdaTermLanguage.Let x kind d b) [x]
 | Binds_let_body x kind d b l :
-    binds_list b l -> binds_list (FlambdaModel.Let x kind d b) l
+    binds_list b l -> binds_list (FlambdaTermLanguage.Let x kind d b) l
 | Binds_handler_params k params md h b :
     binds_list
-      (FlambdaModel.Let_cont_non_recursive k
-         (FlambdaModel.Handler params md h) b)
+      (FlambdaTermLanguage.Let_cont_non_recursive k
+         (FlambdaTermLanguage.Handler params md h) b)
       params
 | Binds_handler k params md h b l :
     binds_list h l ->
     binds_list
-      (FlambdaModel.Let_cont_non_recursive k
-         (FlambdaModel.Handler params md h) b)
+      (FlambdaTermLanguage.Let_cont_non_recursive k
+         (FlambdaTermLanguage.Handler params md h) b)
       l
 | Binds_let_cont_body k hd b l :
     binds_list b l ->
-    binds_list (FlambdaModel.Let_cont_non_recursive k hd b) l
+    binds_list (FlambdaTermLanguage.Let_cont_non_recursive k hd b) l
 | Binds_recursive_params hs b k params md h :
-    In (k, FlambdaModel.Handler params md h) hs ->
-    binds_list (FlambdaModel.Let_cont_recursive hs b) params
+    In (k, FlambdaTermLanguage.Handler params md h) hs ->
+    binds_list (FlambdaTermLanguage.Let_cont_recursive hs b) params
 | Binds_recursive_handler hs b k params md h l :
-    In (k, FlambdaModel.Handler params md h) hs -> binds_list h l ->
-    binds_list (FlambdaModel.Let_cont_recursive hs b) l
+    In (k, FlambdaTermLanguage.Handler params md h) hs -> binds_list h l ->
+    binds_list (FlambdaTermLanguage.Let_cont_recursive hs b) l
 | Binds_recursive_body hs b l :
-    binds_list b l -> binds_list (FlambdaModel.Let_cont_recursive hs b) l
+    binds_list b l -> binds_list (FlambdaTermLanguage.Let_cont_recursive hs b) l
 | Binds_closures vars fds vss b :
-    binds_list (FlambdaModel.Let_set_of_closures vars fds vss b) vars
+    binds_list (FlambdaTermLanguage.Let_set_of_closures vars fds vss b) vars
 | Binds_closures_body vars fds vss b l :
     binds_list b l ->
-    binds_list (FlambdaModel.Let_set_of_closures vars fds vss b) l
+    binds_list (FlambdaTermLanguage.Let_set_of_closures vars fds vss b) l
 | Binds_static_body bs b l :
-    binds_list b l -> binds_list (FlambdaModel.Let_static bs b) l.
+    binds_list b l -> binds_list (FlambdaTermLanguage.Let_static bs b) l.
 
 (* [binds_cont e k]: a [Let_cont] in [e] binds [k], at the top of [e] or
    in a body or handler that [binds_list] goes through. *)
-Inductive binds_cont : FlambdaModel.expr -> FlambdaModel.continuation ->
+Inductive binds_cont : FlambdaTermLanguage.expr -> FlambdaIdentifiers.continuation ->
     Prop :=
 | Binds_cont_let_body x kind d b k :
-    binds_cont b k -> binds_cont (FlambdaModel.Let x kind d b) k
+    binds_cont b k -> binds_cont (FlambdaTermLanguage.Let x kind d b) k
 | Binds_cont_non_recursive k hd b :
-    binds_cont (FlambdaModel.Let_cont_non_recursive k hd b) k
+    binds_cont (FlambdaTermLanguage.Let_cont_non_recursive k hd b) k
 | Binds_cont_handler k params md h b k' :
     binds_cont h k' ->
     binds_cont
-      (FlambdaModel.Let_cont_non_recursive k
-         (FlambdaModel.Handler params md h) b)
+      (FlambdaTermLanguage.Let_cont_non_recursive k
+         (FlambdaTermLanguage.Handler params md h) b)
       k'
 | Binds_cont_let_cont_body k hd b k' :
     binds_cont b k' ->
-    binds_cont (FlambdaModel.Let_cont_non_recursive k hd b) k'
+    binds_cont (FlambdaTermLanguage.Let_cont_non_recursive k hd b) k'
 | Binds_cont_recursive hs b k h :
-    In (k, h) hs -> binds_cont (FlambdaModel.Let_cont_recursive hs b) k
+    In (k, h) hs -> binds_cont (FlambdaTermLanguage.Let_cont_recursive hs b) k
 | Binds_cont_recursive_handler hs b k params md h k' :
-    In (k, FlambdaModel.Handler params md h) hs -> binds_cont h k' ->
-    binds_cont (FlambdaModel.Let_cont_recursive hs b) k'
+    In (k, FlambdaTermLanguage.Handler params md h) hs -> binds_cont h k' ->
+    binds_cont (FlambdaTermLanguage.Let_cont_recursive hs b) k'
 | Binds_cont_recursive_body hs b k' :
-    binds_cont b k' -> binds_cont (FlambdaModel.Let_cont_recursive hs b) k'
+    binds_cont b k' -> binds_cont (FlambdaTermLanguage.Let_cont_recursive hs b) k'
 | Binds_cont_closures_body vars fds vss b k' :
     binds_cont b k' ->
-    binds_cont (FlambdaModel.Let_set_of_closures vars fds vss b) k'
+    binds_cont (FlambdaTermLanguage.Let_set_of_closures vars fds vss b) k'
 | Binds_cont_static_body bs b k' :
-    binds_cont b k' -> binds_cont (FlambdaModel.Let_static bs b) k'.
+    binds_cont b k' -> binds_cont (FlambdaTermLanguage.Let_static bs b) k'.
 
 (* What the rules of the model ask of the answers [after] around [e_m], the
    ways in which the rebuilt term may end after an exit. Where [after]
@@ -180,12 +180,12 @@ Inductive binds_cont : FlambdaModel.expr -> FlambdaModel.continuation ->
    of variables that [e_m] binds does not change what it permits. Where it
    permits, at an exit by another continuation, to leave by one that [e_m]
    binds, it permits every ending there. *)
-Definition the_answers_ok (e_m : FlambdaModel.expr)
+Definition the_answers_ok (e_m : FlambdaTermLanguage.expr)
     (after : FlambdaModelExitsSpec.answers) : Prop :=
   FlambdaModelExitsSpec.answers_fail_any after
-  /\ (forall l : list FlambdaModel.variable,
+  /\ (forall l : list FlambdaIdentifiers.variable,
         binds_list e_m l -> FlambdaModelExitsSpec.answers_stable l after)
-  /\ (forall k : FlambdaModel.continuation,
+  /\ (forall k : FlambdaIdentifiers.continuation,
         binds_cont e_m k -> FlambdaModelExitsSpec.answers_avoid k after).
 
 (* Eight laws of the readings, each saying that a reading is the same at

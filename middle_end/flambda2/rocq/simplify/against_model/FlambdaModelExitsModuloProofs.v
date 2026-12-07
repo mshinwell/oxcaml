@@ -45,7 +45,7 @@
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
   FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec FlambdaExitWorldSpec
   FlambdaExitWorldProofs FlambdaImportsSpec FlambdaRunUnderSpec
   FlambdaBindersSpec FlambdaWellFormedSpec FlambdaRangeSpec

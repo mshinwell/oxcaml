@@ -30,7 +30,7 @@
    this file. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind
   FlambdaSemanticsSpec FlambdaExitWorldSpec.
 From SimplifyAgainstModel Require SimplifyExprContractsSpec
   FlambdaModelExitsSpec FlambdaModelExitsProofs.
@@ -65,7 +65,7 @@ Proof.
     [| right; intros [_ H]; discriminate H].
   lazymatch goal with
   | |- (?a = ?b /\ _) \/ _ =>
-      destruct (list_eq_dec FlambdaKindModel.kind_eq_dec a b) as [Hk | Hk]
+      destruct (list_eq_dec FlambdaKind.kind_eq_dec a b) as [Hk | Hk]
   end.
   - left. split; [exact Hk | reflexivity].
   - right. intros [H _]. exact (Hk H).

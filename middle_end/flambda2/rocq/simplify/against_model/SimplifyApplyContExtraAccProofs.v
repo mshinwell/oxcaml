@@ -36,7 +36,7 @@
    names functions of Simplify's Rocq text and writes out none. *)
 
 From Stdlib Require Import ZArith List Bool Lia.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaExitWorldSpec
   FlambdaBindersSpec FlambdaNominalSpec FlambdaUnusedParamsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv
@@ -64,8 +64,8 @@ Import ListNotations.
 Local Abbreviation EAt :=
   Simplify.decl.Continuation_extra_params_and_args.Extra_arg.t.
 Local Abbreviation Lt :=
-  (FlambdaModel.variable * FlambdaKindModel.flambda_kind
-   * FlambdaModel.named)%type.
+  (FlambdaIdentifiers.variable * FlambdaKind.flambda_kind
+   * FlambdaTermLanguage.named)%type.
 
 Theorem rebuild_apply_cont_extra_lets_acc : rebuild_apply_cont_extra_lets_acc_statement.
 Proof.

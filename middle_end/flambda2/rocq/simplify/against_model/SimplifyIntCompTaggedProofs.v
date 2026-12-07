@@ -42,9 +42,9 @@
    cannot simplify. *)
 
 From Stdlib Require Import ZArith Bool List Lia.
-From OxCamlFlambda2 Require Import FlambdaPrimitiveModel
+From OxCamlFlambda2 Require Import FlambdaPrimitive
   FlambdaPrimitiveSpec.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvRefinementSpec FlambdaProversSpec
@@ -131,8 +131,8 @@ Definition named_for (R : readings) (Q : result_readings) (term : Named.t)
     exists s0 : Simple.t,
       named = Simplify.decl.Flambda.Simple s0
       /\ simple_reads R s0
-           (FlambdaModel.Const
-              (FlambdaModel.Naked_immediate (result_value Q i)))
+           (FlambdaIdentifiers.Const
+              (FlambdaIdentifiers.Naked_immediate (result_value Q i)))
   | _ => named = term
   end.
 
@@ -147,8 +147,8 @@ Definition type_for (R : readings) (Q : result_readings)
   | Some s0 =>
     exists c : Imm.t,
       simple_reads R s0
-        (FlambdaModel.Const
-           (FlambdaModel.Naked_immediate (result_value Q c)))
+        (FlambdaIdentifiers.Const
+           (FlambdaIdentifiers.Naked_immediate (result_value Q c)))
       /\ forall pr : Comp_result.t,
            In pr s ->
            exists e : Imm.t,
@@ -395,9 +395,9 @@ Section Under_the_contracts.
       (arg1 : Simple.t) (arg1_ty : T.t) (arg2 : Simple.t)
       (arg2_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg1_m : FlambdaModel.simple)
+      (arg1_m : FlambdaIdentifiers.simple)
       (ty1_m : FlambdaTypeGrammar.flambda_type)
-      (arg2_m : FlambdaModel.simple)
+      (arg2_m : FlambdaIdentifiers.simple)
       (ty2_m : FlambdaTypeGrammar.flambda_type).
     Context
       (Hin :
@@ -461,7 +461,7 @@ Section Under_the_contracts.
          eval_int_comp tagged_width b_m i1 i2 = c) ->
       outcome_correct tenv d
         (FlambdaSimplifyPassSpec.Becomes_simple
-           (FlambdaModel.Const (FlambdaModel.Naked_immediate c))).
+           (FlambdaIdentifiers.Const (FlambdaIdentifiers.Naked_immediate c))).
     Proof.
       intros H.
       exact
@@ -491,7 +491,7 @@ Section Under_the_contracts.
 
     (* A result made of the term of a simple. *)
     Lemma created_simple (dacc' : DA.t) (s0 : Simple.t)
-        (s_m : FlambdaModel.simple) :
+        (s_m : FlambdaIdentifiers.simple) :
       simple_reads R s0 s_m ->
       outcome_correct tenv d (FlambdaSimplifyPassSpec.Becomes_simple s_m) ->
       if_returns
@@ -660,8 +660,8 @@ Section Under_the_contracts.
                   exists c : Imm.t,
                     result_contents Q set = [c]
                     /\ simple_reads R s0
-                         (FlambdaModel.Const
-                            (FlambdaModel.Naked_immediate
+                         (FlambdaIdentifiers.Const
+                            (FlambdaIdentifiers.Naked_immediate
                                (result_value Q c)))
                 | None => forall c : Imm.t, result_contents Q set <> [c]
                 end)).

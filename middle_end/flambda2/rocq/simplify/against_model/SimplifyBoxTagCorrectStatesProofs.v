@@ -170,9 +170,9 @@
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_unary_primitive.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaSemanticsSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require FlambdaPrimitive.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From SimplifyAgainstModel Require Import SimplifyBoxTagCorrectStatesSpec.
 Import ListNotations.
@@ -236,9 +236,9 @@ From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_unary_primitive.
 From Simplify.decl Require Alloc_mode.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec.
+From OxCamlFlambda2 Require FlambdaPrimitive.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypeMeaningProofs FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaSimplifyPrimitivesSpec
@@ -461,11 +461,11 @@ End The_correct.
    [ty_m] has the type of the boxed numbers of that kind with those
    contents, at any mode. *)
 Lemma box_number_correct (tenv : Typing_env.t)
-    (k : FlambdaKindModel.boxable_number) (arg_m : simple)
+    (k : FlambdaKind.boxable_number) (arg_m : simple)
     (ty_m : flambda_type) (mode_m : FlambdaTypeGrammar.Alloc_mode.t) :
   argument_type tenv arg_m ty_m ->
   outcome_correct tenv
-    (Prim (FlambdaPrimitiveModel.Unary (FlambdaPrimitiveModel.Box_number k))
+    (Prim (FlambdaPrimitive.Unary (FlambdaPrimitive.Box_number k))
        [arg_m])
     (Stays_with_type (FlambdaTypeGrammar.box_number k ty_m mode_m)).
 Proof.

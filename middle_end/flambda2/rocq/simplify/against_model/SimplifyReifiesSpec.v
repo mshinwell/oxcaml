@@ -46,7 +46,7 @@ From Simplify Require Import Port_monad Kit_laws.
 From Simplify.decl Require Bound_var Downwards_acc Downwards_env
   Flambda_kind Flambda_primitive Name_mode Or_invalid Simplified_named
   Simplify_primitive_result Variable_.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec.
 From OxCamlFlambda2 Require Import FlambdaHeapLawsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar

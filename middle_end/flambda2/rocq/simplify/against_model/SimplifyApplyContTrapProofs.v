@@ -35,7 +35,7 @@
    SimplifyApplyContUpProofs.v. *)
 
 From Stdlib Require Import ZArith List Setoid.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaValueSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaValueSpec
   FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaExitWorldSpec
   FlambdaBindersSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv FlambdaTypingEnvSpec
@@ -166,7 +166,7 @@ Proof.
                     (t2m : option trap_action),
              ac_parts X ac2 = (cont, args, t2) /\ trap_reads X t2 t2m).
   { destruct Hac2' as [E | E];
-      [exists trap, (FlambdaModel.ac_trap_action ac_m) | exists None, None];
+      [exists trap, (FlambdaApplyContExpr.ac_trap_action ac_m) | exists None, None];
       split; auto.
     exact Logic.I. }
   destruct Hac2x as (t2 & t2m & Hac2 & Htr2). clear Hac2'.

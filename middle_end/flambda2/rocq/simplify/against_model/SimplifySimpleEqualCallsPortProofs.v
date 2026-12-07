@@ -45,7 +45,7 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From Simplify Require Import Port_monad Kit_laws.
 From Simplify.decl Require Simple Variable_.
 From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
@@ -75,7 +75,7 @@ Proof.
   - rewrite (H1 eq_refl). cbn. symmetry. apply Pos.eqb_refl.
   - destruct (is_own x a) eqn:E; [ | reflexivity].
     exfalso.
-    assert (Ha' : a = FlambdaModel.Var x).
+    assert (Ha' : a = FlambdaIdentifiers.Var x).
     { destruct a; cbn in E; try discriminate E.
       apply Pos.eqb_eq in E. subst. reflexivity. }
     discriminate (H2 Ha').

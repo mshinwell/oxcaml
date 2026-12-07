@@ -75,7 +75,7 @@
    the cost metrics only. *)
 
 From Stdlib Require Import ZArith List String.
-From OxCamlFlambda2 Require Import FlambdaModel.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage.
 From OxCamlFlambda2 Require FlambdaBindersSpec FlambdaHeapSpec.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_let_expr Simplify.Expr_builder
@@ -618,7 +618,7 @@ Ltac no_heap H :=
          end ]).
 
 Lemma reads_no_heap (R : readings) (snn : SNd.simplified_named)
-    (d' : FlambdaModel.named) :
+    (d' : FlambdaTermLanguage.named) :
   result_term_reads R snn d' -> FlambdaHeapLawsSpec.named_changes_heap d' = false.
 Proof.
   destruct snn as [sv | prim dbg | ? ? | ?]; cbn [result_term_reads];
@@ -635,7 +635,7 @@ Qed.
    the heap. *)
 Lemma kept_named_facts (R : readings) (X : expr_readings) (U : up_readings)
     (I : inline_readings) (snn : SNd.simplified_named)
-    (d' : FlambdaModel.named) (nm : Fd.Named.t) (n : nat)
+    (d' : FlambdaTermLanguage.named) (nm : Fd.Named.t) (n : nat)
     (s s' : ocaml_state) :
   let_rebuild_claims R X U I -> inline_terms R X U I ->
   result_term_reads R snn d' ->

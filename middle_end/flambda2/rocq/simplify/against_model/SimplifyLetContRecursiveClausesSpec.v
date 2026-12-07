@@ -73,8 +73,8 @@
    input, the clause of [asks] at [A] implies the clause at [A']. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaValueSpec FlambdaSemanticsSpec FlambdaAlphaSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaValueSpec FlambdaSemanticsSpec FlambdaAlphaSpec
   FlambdaNominalSpec FlambdaBindersSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaBindingTime FlambdaTypingEnv FlambdaTypingEnvSpec
@@ -112,10 +112,10 @@ Local Abbreviation uses_of_type :=
 Local Abbreviation kept_type :=
   (ocaml_state -> DAt -> ocaml_state -> DAt -> Prop).
 Local Abbreviation reads_type :=
-  (ocaml_state -> FlE -> FlambdaModel.expr -> Prop).
+  (ocaml_state -> FlE -> FlambdaTermLanguage.expr -> Prop).
 Local Abbreviation asks_type :=
   (ocaml_state -> DAt -> Typing_env.t -> (Kc -> handler_metadata) -> FlE ->
-   FlambdaModel.expr -> Prop).
+   FlambdaTermLanguage.expr -> Prop).
 
 (* ======================================================================== *)
 (* 1. The clause of [reads]                                                 *)
@@ -141,7 +141,7 @@ Definition let_cont_rec_reads_clause (St : states) (s : ocaml_state)
    handlers, the body, and the metadata under which the body is simplified. *)
 Record rec_opening : Type := {
   ro_handlers : group_type;
-  ro_body : FlambdaModel.expr;
+  ro_body : FlambdaTermLanguage.expr;
   ro_metadata_of : Kc -> handler_metadata
 }.
 
@@ -160,7 +160,7 @@ Record rec_turn : Type := {
   rt_cont : Kc;
   rt_k : continuation;
   rt_expr : FlE;
-  rt_term : FlambdaModel.expr;
+  rt_term : FlambdaTermLanguage.expr;
   rt_target : Typing_env.t;
   rt_metadata_of : Kc -> handler_metadata;
   rt_x2 : ocaml_state;
@@ -168,7 +168,7 @@ Record rec_turn : Type := {
   rt_y0 : ocaml_state;
   rt_dacc_ah : DAt;
   rt_se_h : SEt;
-  rt_variant : FlambdaModel.expr
+  rt_variant : FlambdaTermLanguage.expr
 }.
 
 (* What the way down of the handler of a turn is given. *)
@@ -183,7 +183,7 @@ Definition down_post_at (St : states) (Rs : ocaml_state -> readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
     (good : good_type) (uses_of : uses_of_type) (kept : kept_type)
     (w : down_world) (s : ocaml_state) (dacc : DAt) (s1 : ocaml_state)
-    (dacc1 : DAt) (se : SEt) (e_m' : FlambdaModel.expr) : Prop :=
+    (dacc1 : DAt) (se : SEt) (e_m' : FlambdaTermLanguage.expr) : Prop :=
   held St s1 (dacc1, se)
   /\ variant (dw_term w) e_m'
   /\ (forall k : Kc,
@@ -274,7 +274,7 @@ Definition rec_end_asks (St : states) (Rs : ocaml_state -> readings)
     (good : good_type) (uses_of : uses_of_type) (kept : kept_type)
     (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t) (o : rec_opening)
     (s0 : ocaml_state) (dacc0 : DAt) (se0 : SEt)
-    (body'' : FlambdaModel.expr) (hist : list rec_turn)
+    (body'' : FlambdaTermLanguage.expr) (hist : list rec_turn)
     (xl x : ocaml_state) (dacc_e : DAt) (se_e : SEt) : Prop :=
   ok St x
   /\ stays St xl x
@@ -308,7 +308,7 @@ Definition rec_end_asks (St : states) (Rs : ocaml_state -> readings)
 Definition rec_turn_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
-    (good : good_type) (covered : FlambdaModel.expr -> Prop)
+    (good : good_type) (covered : FlambdaTermLanguage.expr -> Prop)
     (uses_of : uses_of_type) (kept : kept_type) (reads : reads_type)
     (A : asks_type) (s : ocaml_state) (tenv : Typing_env.t)
     (metadata_of : Kc -> handler_metadata) (n : nat) (o : rec_opening)
@@ -326,9 +326,9 @@ Definition rec_turn_asks (St : states) (Rs : ocaml_state -> readings)
     rec_enter_station (rc_common cx) c dacc_l (rc_ip cx) cont hp hc n x1 cold
       decisions dacc_h x2 ->
     exists (params : list variable) (metadata : handler_metadata)
-      (h_m : FlambdaModel.expr) (target : Typing_env.t)
+      (h_m : FlambdaTermLanguage.expr) (target : Typing_env.t)
       (metadata_h : Kc -> handler_metadata),
-      FlambdaMapSpec.lookup (cont_of (Xs x2) cont) (ro_handlers o)
+      FlambdaContainerTypesSpec.lookup (cont_of (Xs x2) cont) (ro_handlers o)
       = Some (Handler params metadata h_m)
       /\ ok St x2
       /\ stays St xl x2
@@ -350,7 +350,7 @@ Definition rec_turn_asks (St : states) (Rs : ocaml_state -> readings)
               target sm
             = true)
       /\ forall (y0 : ocaml_state) (dacc_ah : DAt) (se_h : SEt)
-           (h'' : FlambdaModel.expr),
+           (h'' : FlambdaTermLanguage.expr),
            let t :=
              {| rt_cont := cont; rt_k := cont_of (Xs x2) cont;
                 rt_expr := hh; rt_term := h_m; rt_target := target;
@@ -379,12 +379,12 @@ Definition rec_turn_asks (St : states) (Rs : ocaml_state -> readings)
 Fixpoint rec_loop_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
-    (good : good_type) (covered : FlambdaModel.expr -> Prop)
+    (good : good_type) (covered : FlambdaTermLanguage.expr -> Prop)
     (uses_of : uses_of_type) (kept : kept_type) (reads : reads_type)
     (A : asks_type) (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t)
     (metadata_of : Kc -> handler_metadata) (n : nat) (o : rec_opening)
     (s0 : ocaml_state) (dacc0 : DAt) (se0 : SEt)
-    (body'' : FlambdaModel.expr) (cx : rec_context)
+    (body'' : FlambdaTermLanguage.expr) (cx : rec_context)
     (fl : fuel) (hist : list rec_turn) (c : LCSt) (cue : CUEt)
     (reach done : KSx.t) (hs : KMx.t HADT) (dacc_l : DAt) (xl : ocaml_state)
     {struct fl} : Prop :=
@@ -421,14 +421,14 @@ Fixpoint rec_loop_asks (St : states) (Rs : ocaml_state -> readings)
 Definition rec_after_body_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
-    (good : good_type) (covered : FlambdaModel.expr -> Prop)
+    (good : good_type) (covered : FlambdaTermLanguage.expr -> Prop)
     (uses_of : uses_of_type) (kept : kept_type) (reads : reads_type)
     (A : asks_type) (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t)
     (metadata_of : Kc -> handler_metadata) (n : nat) (o : rec_opening)
     (ip : BPs) (chs : ORHs) (dj : DEt) (plc : LCSt) (dacc_b : DAt)
     (body : FlE) (vb : ocaml_state) : Prop :=
   forall (s0 : ocaml_state) (dacc0 : DAt) (se0 : SEt)
-    (body'' : FlambdaModel.expr),
+    (body'' : FlambdaTermLanguage.expr),
     ok St s0 ->
     stays St vb s0 ->
     down_post_at St Rs Xs Ss Wks good uses_of kept (rec_body_world tenv o) vb
@@ -457,10 +457,10 @@ Definition rec_after_body_asks (St : states) (Rs : ocaml_state -> readings)
    accumulator [dacc_b] and the term [body] of the text. *)
 Definition rec_body_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (covered : FlambdaModel.expr -> Prop) (uses_of : uses_of_type)
+    (covered : FlambdaTermLanguage.expr -> Prop) (uses_of : uses_of_type)
     (reads : reads_type) (A : asks_type) (s : ocaml_state)
     (tenv : Typing_env.t) (metadata_of : Kc -> handler_metadata)
-    (e_m : FlambdaModel.expr) (o : rec_opening) (dacc_b : DAt) (body : FlE)
+    (e_m : FlambdaTermLanguage.expr) (o : rec_opening) (dacc_b : DAt) (body : FlE)
     (vb : ocaml_state) : Prop :=
   variant e_m (Let_cont_recursive (ro_handlers o) (ro_body o))
   /\ NoDup (map fst (ro_handlers o))
@@ -491,11 +491,11 @@ Definition rec_body_asks (St : states) (Rs : ocaml_state -> readings)
 Definition let_cont_rec_asks_clause (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
-    (good : good_type) (covered : FlambdaModel.expr -> Prop)
+    (good : good_type) (covered : FlambdaTermLanguage.expr -> Prop)
     (uses_of : uses_of_type) (kept : kept_type) (reads : reads_type)
     (A : asks_type) (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t)
     (metadata_of : Kc -> handler_metadata) (expr : FlE)
-    (handlers_m : group_type) (body_m : FlambdaModel.expr) : Prop :=
+    (handlers_m : group_type) (body_m : FlambdaTermLanguage.expr) : Prop :=
   (* CR-someday mshinwell: The clause leaves out an outer call at which
      [uses_of] gives a nonempty list of uses for a continuation held at
      [s]. *)
@@ -532,17 +532,17 @@ Definition let_cont_rec_asks_monotone_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
-    (good : good_type) (covered : FlambdaModel.expr -> Prop)
+    (good : good_type) (covered : FlambdaTermLanguage.expr -> Prop)
     (uses_of : uses_of_type) (kept : kept_type) (reads : reads_type)
     (A A' : asks_type),
     (forall (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t)
        (metadata_of : Kc -> handler_metadata) (expr : FlE)
-       (e_m : FlambdaModel.expr),
+       (e_m : FlambdaTermLanguage.expr),
        A s dacc tenv metadata_of expr e_m ->
        A' s dacc tenv metadata_of expr e_m) ->
     forall (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t)
       (metadata_of : Kc -> handler_metadata) (expr : FlE)
-      (handlers_m : group_type) (body_m : FlambdaModel.expr),
+      (handlers_m : group_type) (body_m : FlambdaTermLanguage.expr),
       let_cont_rec_asks_clause St Rs Xs Ss Wks good covered uses_of kept
         reads A s dacc tenv metadata_of expr handlers_m body_m ->
       let_cont_rec_asks_clause St Rs Xs Ss Wks good covered uses_of kept

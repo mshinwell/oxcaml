@@ -52,7 +52,7 @@
    [e']. Then [rebuild_switch] gives [Q] on return. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaBindersSpec FlambdaValueSpec
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaBindersSpec FlambdaValueSpec
   FlambdaSemanticsSpec FlambdaUnusedParamsSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnv.
 From Simplify Require Import Port_monad Kit_laws.
@@ -213,14 +213,14 @@ Definition rebuild_switch_kept_statement : Prop :=
     switches R X S -> switches_up R X S U SU -> merges_up R X U ->
     rewrites R X W -> kepts W ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
-                   FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
+                   FlambdaValueSpec.static_env -> FlambdaSemanticsStateSpec.env ->
                    Prop)
       (tenv : FlambdaTypingEnv.Typing_env.t)
       (after : FlambdaModelExitsSpec.answers)
       (handler_of :
-         Simplify.decl.Continuation.t -> FlambdaModel.continuation_handler)
-      (names : list FlambdaModel.variable) (s_m : FlambdaModel.simple)
-      (arms_m : list (Z * FlambdaModel.apply_cont))
+         Simplify.decl.Continuation.t -> FlambdaTermLanguage.continuation_handler)
+      (names : list FlambdaIdentifiers.variable) (s_m : FlambdaIdentifiers.simple)
+      (arms_m : list (Z * FlambdaApplyContExpr.apply_cont))
       (data : Simplify.decl.Simplified_expr.simplified_switch_)
       (uacc : Simplify.decl.Upwards_acc.t)
       (after_rebuild : Simplify.decl.Simplify_common.after_rebuild)
@@ -229,8 +229,8 @@ Definition rebuild_switch_kept_statement : Prop :=
       switch_data_described R X S good tenv s_m arms_m data ->
       (* CR-someday mshinwell: This leaves out a [Switch] with a trap action
          on an arm. *)
-      (forall (d : Z) (ac_m : FlambdaModel.apply_cont),
-         In (d, ac_m) arms_m -> FlambdaModel.ac_trap_action ac_m = None) ->
+      (forall (d : Z) (ac_m : FlambdaApplyContExpr.apply_cont),
+         In (d, ac_m) arms_m -> FlambdaApplyContExpr.ac_trap_action ac_m = None) ->
       (forall arm,
          In arm (ti_bindings S _ (Simplify.decl.Simplified_expr.arms data))
          -> arm_up_kept_ok X U W uacc (snd arm)) ->
@@ -242,10 +242,10 @@ Definition rebuild_switch_kept_statement : Prop :=
       uacc_relates R X U W I handler_of uacc after ->
       uacc_names X U uacc names ->
       (forall (re : Simplify.decl.Rebuilt_expr.t)
-         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
+         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaTermLanguage.expr),
          rebuilt_reads X re e' ->
          FlambdaModelExitsSpec.rebuilt_under good tenv after
-           (FlambdaModel.Switch s_m arms_m) e' ->
+           (FlambdaTermLanguage.Switch s_m arms_m) e' ->
          ue_of X uacc' = ue_of X uacc ->
          Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc')
          = Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc) ->

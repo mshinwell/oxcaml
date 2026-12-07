@@ -54,7 +54,7 @@ From Stdlib Require Import ZArith List.
 From Simplify Require Import Port_monad Kit_laws.
 From Simplify.decl Require Bound_var Downwards_acc Flambda2_types
   Variable_.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaClosuresSpec
   FlambdaImportsSpec.
 From OxCamlFlambda2Types Require Import FlambdaBindingTime

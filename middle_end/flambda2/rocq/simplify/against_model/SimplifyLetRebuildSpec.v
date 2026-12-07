@@ -63,7 +63,7 @@
    greatest mode of the bound variable is absent or normal. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require Import FlambdaModel.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage.
 From OxCamlFlambda2 Require FlambdaBindersSpec FlambdaHeapSpec.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_let_expr Simplify.Expr_builder
@@ -249,7 +249,7 @@ Record let_rebuild_claims (R : readings) (X : expr_readings)
      [a] is its start. From terms/flambda.ml. *)
   named_fold_no_code :
     forall (A : Type) (sn : Simplify.decl.Simplified_named.t)
-      (d : FlambdaModel.named)
+      (d : FlambdaTermLanguage.named)
       (nm : Simplify.decl.Flambda.Import_.Named.t) (a : A)
       f g,
       result_term_reads R (SNd.named sn) d ->
@@ -270,7 +270,7 @@ Record let_rebuild_claims (R : readings) (X : expr_readings)
   sn_create_prim :
     forall (mw : Simplify.decl.Target_system.Machine_width.t)
       (prim : Simplify.decl.Flambda_primitive.t)
-      (dbg : Simplify.decl.Debuginfo.t) (d : FlambdaModel.named),
+      (dbg : Simplify.decl.Debuginfo.t) (d : FlambdaTermLanguage.named),
       result_term_reads R (SNd.Prim prim dbg) d ->
       if_returns
         (SNd.create mw (Simplify.decl.Flambda.Prim prim dbg))
@@ -289,7 +289,7 @@ Record let_rebuild_claims (R : readings) (X : expr_readings)
      returns. From terms/flambda_primitive.ml. *)
   end_region_read :
     forall (prim : Simplify.decl.Flambda_primitive.t)
-      (dbg : Simplify.decl.Debuginfo.t) (d : FlambdaModel.named),
+      (dbg : Simplify.decl.Debuginfo.t) (d : FlambdaTermLanguage.named),
       result_term_reads R (SNd.Prim prim dbg) d ->
       if_returns (Simplify.decl.Flambda_primitive.is_end_region prim)
         (fun o => o = None);
@@ -304,7 +304,7 @@ Record let_rebuild_claims (R : readings) (X : expr_readings)
       (nm : Simplify.decl.Flambda.Import_.Named.t)
       (body : Simplify.decl.Rebuilt_expr.t)
       (fnb : Simplify.decl.Name_occurrences.t) (x : variable)
-      (d : FlambdaModel.named) (b : FlambdaModel.expr),
+      (d : FlambdaTermLanguage.named) (b : FlambdaTermLanguage.expr),
       art_rebuilds I art ->
       var_of I (bv_var I bv) = Some x ->
       result_term_reads R (SNd.named sn) d ->
@@ -334,9 +334,9 @@ Definition rebuild_let_one_binding_statement : Prop :=
       (xb : Simplify.decl.Bound_var.t)
       (sn : Simplify.decl.Simplified_named.t)
       (original : option Simplify.decl.Flambda.Import_.Named.t)
-      (x : variable) (d' : FlambdaModel.named)
+      (x : variable) (d' : FlambdaTermLanguage.named)
       (re_b : Simplify.decl.Rebuilt_expr.t)
-      (e_b : FlambdaModel.expr) (uacc : Simplify.decl.Upwards_acc.t)
+      (e_b : FlambdaTermLanguage.expr) (uacc : Simplify.decl.Upwards_acc.t)
       (after_rebuild : Simplify.decl.Simplify_common.after_rebuild)
       (n : nat) (s : ocaml_state)
       (out : Simplify.decl.Rebuilt_expr.t

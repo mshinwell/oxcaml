@@ -51,9 +51,9 @@ From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Name Or_invalid Simple Simplified_named Simplify_primitive_result
   Target_ocaml_int Target_system Variable_.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaSubkindSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require FlambdaPrimitive.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypeMeaningProofs FlambdaTypeCreatorsProofs
   FlambdaTypingEnv FlambdaTypingEnvInvariantSpec FlambdaMeetSpec.
@@ -155,7 +155,7 @@ Section Under_the_contracts.
     FlambdaProvers.Provers.prove_physical_equality tenv ty1_m ty2_m
     = Some (FlambdaProvers.Proof_of_property.Proved b) ->
     runs_as tenv d
-      (FlambdaModel.Simple
+      (FlambdaTermLanguage.Simple
          (FlambdaSimplifyPassSpec.naked_bool_const
             match op with P.Eq_ => b | P.Neq_ => negb b end)).
   Proof.
@@ -169,14 +169,14 @@ Section Under_the_contracts.
   (* A term that runs as a constant has, at every value, the type of
      that constant. *)
   Lemma constant_typed (c : const) :
-    runs_as tenv d (FlambdaModel.Simple (FlambdaModel.Const c)) ->
+    runs_as tenv d (FlambdaTermLanguage.Simple (FlambdaIdentifiers.Const c)) ->
     runs_typed tenv d (this_const c).
   Proof.
     intros Hruns statics hp hp' rd rd' vars v Hsat Hrun.
     apply (proj2 (this_const_satisfied statics vars v c)).
     pose proof
       (proj1
-         (proj1 (runs_as_simple tenv d (FlambdaModel.Const c)) Hruns statics
+         (proj1 (runs_as_simple tenv d (FlambdaIdentifiers.Const c)) Hruns statics
             hp hp' rd rd' vars v Hsat Hrun))
       as Hvalue.
     cbn in Hvalue. injection Hvalue as <-. reflexivity.
@@ -253,7 +253,7 @@ Section Under_the_contracts.
       apply
         (created_fully R U HM HF HNm kept good good' x_m the_kind tenv d dacc
            (Simplify.decl.Flambda.Simple s)
-           (FlambdaModel.Simple
+           (FlambdaTermLanguage.Simple
               (FlambdaSimplifyPassSpec.naked_bool_const result))
            dacc').
       + intros sn Hsn. cbn [is_the_term] in Hsn. rewrite Hsn.
@@ -275,7 +275,7 @@ Section Under_the_contracts.
       + intros sn Hsn. rewrite Hterm in Hsn. cbn [is_the_term] in Hsn.
         rewrite Hsn. cbn [binary_result_reads]. right.
         exists (P.Phys_equal op), a1, a2,
-          (FlambdaPrimitiveModel.Phys_equal (equality_of_compiler op)),
+          (FlambdaPrimitive.Phys_equal (equality_of_compiler op)),
           arg1_m, arg2_m.
         split; [reflexivity | ].
         split; [reflexivity | ].

@@ -32,7 +32,7 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaBindersSpec.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaBindersSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnv.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_apply_expr Simplify.Simplify_expr.
@@ -263,7 +263,7 @@ Proof.
              /\ grows (record_states starts) s4 s5
              /\ held (record_states starts) s5 re'
              /\ SimplifyExprUpReadingsSpec.rebuilt_reads X re'
-                  (FlambdaModel.Apply ap'_m)
+                  (FlambdaTermLanguage.Apply ap'_m)
              /\ run (ar re' u4) n s5 = Returned out s').
   { destruct cold.
     - pose proof (up_keeps_mark_as_cold starts re3 n s4 Hok4
@@ -299,7 +299,7 @@ Proof.
   { rewrite Hcm. cbn. exact Hcr3. }
   split.
   { rewrite Hcm. cbn. exact (proj2 Hsame3). }
-  exists (FlambdaModel.Apply ap'_m).
+  exists (FlambdaTermLanguage.Apply ap'_m).
   split; [exact Hrd5 |].
   split.
   { rewrite Hem.
@@ -332,7 +332,7 @@ Proof.
     answers_of answers_ok asks_up acc_ok AU SE Hd Ha Hans Hacc.
   apply (SimplifyApplyCasesJoinProofs.up_case_weaken
            _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-           (fun e_m => exists ap_m, e_m = FlambdaModel.Apply ap_m /\ True)).
+           (fun e_m => exists ap_m, e_m = FlambdaTermLanguage.Apply ap_m /\ True)).
   { intros e_m [ap ->]. exists ap. split; [reflexivity | exact Logic.I]. }
   exact (apply_up_at (fun _ => True) starts R X S Wks U W I good covered
            uses_of kept reads asks answers_of answers_ok asks_up acc_ok AU SE
@@ -368,7 +368,7 @@ Proof.
     exact (SimplifyExprCorrectProofs.gfp_unfold _ _
              (SimplifyExprCorrectProofs.asks_up_step_monotone _ _ _ _ _ _ _
                 _ _ _ _ _ _)
-             (s, uacc, tenv, se, FlambdaModel.Apply ap_m) H).
+             (s, uacc, tenv, se, FlambdaTermLanguage.Apply ap_m) H).
   - intros s uacc tenv after H.
     unfold SimplifyExprCorrectSpec.the_answers_of in H.
     apply SimplifyLetContAnswersExtraProofs.answers_related_extra_gives

@@ -53,8 +53,8 @@
    the machine of the text take all these premises as one definition. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaValueSpec FlambdaSemanticsSpec FlambdaClosuresSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaValueSpec FlambdaSemanticsSpec FlambdaClosuresSpec
   FlambdaSubkindSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
@@ -77,10 +77,10 @@ Definition laws_give_type_env_follow_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (tc : table_view Simplify.decl.Simple.t
             Simplify.decl.Int_ids.Const.Descr.t)
-    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
+    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaIdentifiers.const ->
           Prop)
     (N : Type) (tn : table_view Simplify.decl.Simple.t N)
-    (nr : N -> FlambdaModel.variable -> Prop)
+    (nr : N -> FlambdaIdentifiers.variable -> Prop)
     (alias_of : Simplify.decl.Flambda_kind.t ->
                 Simplify.decl.Simple.t ->
                 M Simplify.decl.Flambda2_types.t),

@@ -37,7 +37,7 @@
    This file follows no file of the compiler. *)
 
 From Simplify Require Import Port_monad Kit_laws.
-From OxCamlFlambda2 Require Import FlambdaKindModel.
+From OxCamlFlambda2 Require Import FlambdaKind.
 From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyCodesDecl SimplifyStatesSpec
   SimplifyUnaryArithBindsFullStatesProofs

@@ -57,9 +57,9 @@ Require Simplify.Simplify_unary_primitive.
 From Simplify.decl Require Bound_var Debuginfo Downwards_acc Flambda
   Flambda2_types Flambda_kind Flambda_primitive Mutability Name Simple
   Simplified_named Simplify_primitive_result Target_ocaml_int Variable_.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaSubkindSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require FlambdaPrimitive.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From SimplifyAgainstModel Require Export
   SimplifyBlockAccessContractsSpec.
@@ -71,7 +71,7 @@ Import ListNotations.
 Definition block_load_inputs_read (R : readings) (B : block_readings)
     (dacc : DA.t) (term : Named.t) (original_prim : P.t) (arg : Simple.t)
     (tenv : Typing_env.t)
-    (kind_m : FlambdaPrimitiveModel.block_access_kind)
+    (kind_m : FlambdaPrimitive.block_access_kind)
     (mut : Simplify.decl.Mutability.t) (field_m : Z) (arg_m : simple)
     : Prop :=
   accumulator_reads R dacc tenv
@@ -111,7 +111,7 @@ Definition simplify_mutable_load_binds_statement : Prop :=
       (field : Simplify.decl.Target_ocaml_int.t) (original_prim : P.t)
       (dacc : DA.t) (term : Named.t) (dbg : Debuginfo.t) (arg : Simple.t)
       (arg_ty : T.t) (x : Bound_var.t) (tenv : Typing_env.t)
-      (kind_m : FlambdaPrimitiveModel.block_access_kind)
+      (kind_m : FlambdaPrimitive.block_access_kind)
       (mut : Simplify.decl.Mutability.t) (field_m : Z) (arg_m : simple)
       (x_m : variable),
       let d :=

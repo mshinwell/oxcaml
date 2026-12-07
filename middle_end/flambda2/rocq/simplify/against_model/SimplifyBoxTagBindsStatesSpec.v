@@ -55,9 +55,9 @@ From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_unary_primitive.
 From Simplify.decl Require Alloc_mode Debuginfo.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaSemanticsSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require FlambdaPrimitive.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From SimplifyAgainstModel Require Export SimplifyBoxTagCorrectStatesSpec.
 From SimplifyAgainstModel Require SimplifyUnaryBindsSpec
@@ -101,24 +101,24 @@ Record box_binds_claims (St : states) (Rs : ocaml_state -> readings)
      type returned has the reading [box_number k ty_m mode_m] at the state
      after, for the maker's kind [k] and some mode [mode_m] ([box_reads_ok]). *)
   bb_box_float32 :
-    box_reads_ok St Rs T.box_float32 FlambdaKindModel.Boxable_naked_float32;
+    box_reads_ok St Rs T.box_float32 FlambdaKind.Boxable_naked_float32;
   bb_box_float :
-    box_reads_ok St Rs T.box_float FlambdaKindModel.Boxable_naked_float;
+    box_reads_ok St Rs T.box_float FlambdaKind.Boxable_naked_float;
   bb_box_int32 :
-    box_reads_ok St Rs T.box_int32 FlambdaKindModel.Boxable_naked_int32;
+    box_reads_ok St Rs T.box_int32 FlambdaKind.Boxable_naked_int32;
   bb_box_int64 :
-    box_reads_ok St Rs T.box_int64 FlambdaKindModel.Boxable_naked_int64;
+    box_reads_ok St Rs T.box_int64 FlambdaKind.Boxable_naked_int64;
   bb_box_nativeint :
     box_reads_ok St Rs T.box_nativeint
-      FlambdaKindModel.Boxable_naked_nativeint;
+      FlambdaKind.Boxable_naked_nativeint;
   bb_box_vec128 :
-    box_reads_ok St Rs T.box_vec128 FlambdaKindModel.Boxable_naked_vec128;
+    box_reads_ok St Rs T.box_vec128 FlambdaKind.Boxable_naked_vec128;
   bb_box_vec256 :
-    box_reads_ok St Rs T.box_vec256 FlambdaKindModel.Boxable_naked_vec256;
+    box_reads_ok St Rs T.box_vec256 FlambdaKind.Boxable_naked_vec256;
   bb_box_vec512 :
-    box_reads_ok St Rs T.box_vec512 FlambdaKindModel.Boxable_naked_vec512;
+    box_reads_ok St Rs T.box_vec512 FlambdaKind.Boxable_naked_vec512;
   bb_box_mask :
-    box_reads_ok St Rs T.box_mask FlambdaKindModel.Boxable_naked_mask;
+    box_reads_ok St Rs T.box_mask FlambdaKind.Boxable_naked_mask;
   (* This is the claim of [tb_make_result]. *)
   bb_make_result :
     forall (term : Named.t) (try_reify : bool) (dacc : DA.t),
@@ -170,11 +170,11 @@ Definition simplify_tag_immediate_binds_states_statement : Prop :=
       (dacc : DA.t) (term : Named.t) (arg : Simple.t) (arg_ty : T.t)
       (x : Bound_var.t) (tenv : Typing_env.t) (x_m : variable)
       (arg_m : simple) (ty_m : flambda_type),
-      let u := FlambdaPrimitiveModel.Tag_immediate in
+      let u := FlambdaPrimitive.Tag_immediate in
       let d := SimplifyUnaryKindsSpec.unary_term u arg_m in
       FlambdaModelPrimitiveRunsSpec.argument_typed tenv arg_m ty_m ->
       FlambdaTypeGrammar.kind ty_m
-      = FlambdaKindModel.Naked_number FlambdaKindModel.Kind_naked_immediate ->
+      = FlambdaKind.Naked_number FlambdaKind.Kind_naked_immediate ->
       binds_premises_states good good' tenv x_m d
         (SimplifyUnaryBindsSpec.unary_kind u) ->
       if_returns_okp (record_states starts)
@@ -211,7 +211,7 @@ Definition simplify_box_number_binds_states_statement : Prop :=
       (x : Bound_var.t) (tenv : Typing_env.t) (x_m : variable)
       (arg_m : simple) (ty_m : flambda_type),
       let u :=
-        FlambdaPrimitiveModel.Box_number (boxable_of_compiler kind) in
+        FlambdaPrimitive.Box_number (boxable_of_compiler kind) in
       let d := SimplifyUnaryKindsSpec.unary_term u arg_m in
       FlambdaModelPrimitiveRunsSpec.argument_typed tenv arg_m ty_m ->
       FlambdaTypeGrammar.kind ty_m
@@ -235,22 +235,22 @@ Definition simplify_box_number_binds_states_statement : Prop :=
    [box_number_term] (SimplifyBoxTagCorrectStatesSpec.v). *)
 Definition box_tag_binds_terms_statement : Prop :=
   (forall arg_m : simple,
-     SimplifyUnaryKindsSpec.unary_term FlambdaPrimitiveModel.Tag_immediate
+     SimplifyUnaryKindsSpec.unary_term FlambdaPrimitive.Tag_immediate
        arg_m
      = tag_immediate_term arg_m)
   /\ (forall (kind : K.Boxable_number.t) (arg_m : simple),
         SimplifyUnaryKindsSpec.unary_term
-          (FlambdaPrimitiveModel.Box_number (boxable_of_compiler kind)) arg_m
+          (FlambdaPrimitive.Box_number (boxable_of_compiler kind)) arg_m
         = box_number_term kind arg_m).
 
 (* The kind of both [Let]s, [unary_kind] of the primitive, is [Value]. *)
 Definition box_tag_binds_kinds_statement : Prop :=
-  SimplifyUnaryBindsSpec.unary_kind FlambdaPrimitiveModel.Tag_immediate
-  = FlambdaKindModel.Value
-  /\ (forall k : FlambdaKindModel.boxable_number,
+  SimplifyUnaryBindsSpec.unary_kind FlambdaPrimitive.Tag_immediate
+  = FlambdaKind.Value
+  /\ (forall k : FlambdaKind.boxable_number,
         SimplifyUnaryBindsSpec.unary_kind
-          (FlambdaPrimitiveModel.Box_number k)
-        = FlambdaKindModel.Value).
+          (FlambdaPrimitive.Box_number k)
+        = FlambdaKind.Value).
 
 (* [unary_makers_ok] and [makers_claims] give [tag_binds_claims]. *)
 Definition groups_give_tag_binds_claims_statement : Prop :=

@@ -60,7 +60,7 @@
    call, so other calls may run between the two. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProversSpec.
@@ -115,7 +115,7 @@ Record gmakers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
             (El El_o El_o1 smp_c) (El El_o El_o1 bvar_c))
     (Ns : m_state MC ->
           gnumber_readings (El El_o El_o1 num_c) (El El_o El_o1 numset_c))
-    (Ps : m_state MC -> El El_o El_o1 prim_c -> FlambdaModel.named -> Prop)
+    (Ps : m_state MC -> El El_o El_o1 prim_c -> FlambdaTermLanguage.named -> Prop)
     (acc_te : m_state MC -> El El_o El_o1 dacc_c -> Te)
     (named_simple : El El_o El_o1 smp_c -> El El_o El_o1 named_c)
     (named_prim :
@@ -170,7 +170,7 @@ Record gmakers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
       gif_returns_ok St (p1, p2) (prim_compare p1 p2)
         (fun s c _ =>
            c = 0%Z ->
-           forall d : FlambdaModel.named, Ps s p1 d -> Ps s p2 d);
+           forall d : FlambdaTermLanguage.named, Ps s p1 d -> Ps s p2 d);
   (* As [make_term_of_number]: [term_unboxed] returns the term of a simple
      whose reading at the state after is the model's tagged immediate of the
      integer of the number. *)
@@ -182,8 +182,8 @@ Record gmakers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
              named = named_simple v
              /\ r_simple (Rs s') v
                 = Some
-                    (FlambdaModel.Const
-                       (FlambdaModel.Tagged_immediate (n_value (Ns s') i))));
+                    (FlambdaIdentifiers.Const
+                       (FlambdaIdentifiers.Tagged_immediate (n_value (Ns s') i))));
   (* As [make_constant_of_number], for [to_const] and then [const]: the
      simple returned has, at the state after, the reading of the model's
      tagged immediate of the integer of the number at that state. *)
@@ -195,8 +195,8 @@ Record gmakers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
              (fun _ v s2 =>
                 r_simple (Rs s2) v
                 = Some
-                    (FlambdaModel.Const
-                       (FlambdaModel.Tagged_immediate (n_value (Ns s2) i)))));
+                    (FlambdaIdentifiers.Const
+                       (FlambdaIdentifiers.Tagged_immediate (n_value (Ns s2) i)))));
   (* As [make_zero], for [to_kind] and then [const_int_of_kind] at 0: the
      simple returned has, at the state after, the reading of the model's
      tagged immediate 0. *)
@@ -207,7 +207,7 @@ Record gmakers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
            glater_ok St s1 (mw, kind) (const_int_of_kind mw kind 0%Z)
              (fun _ v s2 =>
                 r_simple (Rs s2) v
-                = Some (FlambdaModel.Const (FlambdaModel.Tagged_immediate 0))));
+                = Some (FlambdaIdentifiers.Const (FlambdaIdentifiers.Tagged_immediate 0))));
   (* As [make_result]: [spr_create] returns a result made of the term and
      the accumulator given. *)
   g_make_result :
@@ -245,7 +245,7 @@ Record gmakers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
   g_make_variable_of_one_constant :
     forall (dacc : El El_o El_o1 dacc_c) (x : El El_o El_o1 bvar_c)
       (ty : El El_o El_o1 ty_c) (tenv : FlambdaTypingEnv.Typing_env.t)
-      (ty_m : FlambdaTypeGrammar.flambda_type) (c : FlambdaModel.const),
+      (ty_m : FlambdaTypeGrammar.flambda_type) (c : FlambdaIdentifiers.const),
       gif_returns_ok St (dacc, x, ty) (add_variable dacc x ty)
         (fun s dacc' s' =>
            r_env (Rs s) (acc_te s dacc) tenv ->
@@ -320,8 +320,8 @@ Record gresult_makers_claims (O : Type) (El_o : O -> Type) (O1 : Type)
              (fun _ v s2 =>
                 r_simple (Rs s2) v
                 = Some
-                    (FlambdaModel.Const
-                       (FlambdaModel.Naked_immediate (q_value Q i)))))
+                    (FlambdaIdentifiers.Const
+                       (FlambdaIdentifiers.Naked_immediate (q_value Q i)))))
 }.
 
 (* ======================================================================== *)

@@ -30,9 +30,9 @@
    this file. *)
 
 From Stdlib Require Import ZArith List Bool.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaExitWorldSpec
-  FlambdaUnusedParamsSpec FlambdaNominalSpec FlambdaMapSpec
+  FlambdaUnusedParamsSpec FlambdaNominalSpec FlambdaContainerTypesSpec
   FlambdaSubkindSpec.
 From SimplifyAgainstModel Require Import FlambdaModelExitsSpec
   FlambdaModelExitsProofs FlambdaModelParamsDroppedSpec

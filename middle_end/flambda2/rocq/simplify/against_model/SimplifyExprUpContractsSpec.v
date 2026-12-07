@@ -49,7 +49,7 @@
      on [Apply_cont], the builders of rebuilt terms, and name occurrences. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaBindersSpec.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaBindersSpec.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Expr_builder.
 Require Simplify.env.Downwards_acc Simplify.env.Upwards_acc
@@ -264,7 +264,7 @@ Record up_terms (R : readings) (X : expr_readings) (U : up_readings)
      asked at every state. *)
   ac_free_names :
     forall (ac : Simplify.decl.Apply_cont_expr.t)
-      (ac_m : FlambdaModel.apply_cont),
+      (ac_m : FlambdaApplyContExpr.apply_cont),
       apply_cont_reads R X ac ac_m ->
       if_returns (Simplify.decl.Flambda.Apply_cont.free_names ac)
         (fun no =>
@@ -276,17 +276,17 @@ Record up_terms (R : readings) (X : expr_readings) (U : up_readings)
      is Rebuilt_expr.v line 293. *)
   re_create_apply_cont :
     forall (is_cold : bool) (ac : Simplify.decl.Apply_cont_expr.t)
-      (ac_m : FlambdaModel.apply_cont),
+      (ac_m : FlambdaApplyContExpr.apply_cont),
       apply_cont_reads R X ac ac_m ->
       if_returns (Simplify.decl.Rebuilt_expr.create_apply_cont is_cold ac)
-        (fun re => rebuilt_reads X re (FlambdaModel.Apply_cont ac_m));
+        (fun re => rebuilt_reads X re (FlambdaTermLanguage.Apply_cont ac_m));
   (* If [RE.create_invalid] returns, the rebuilt term has the reading
      [Invalid]. Read: simplify/rebuilt_expr.ml, function create_invalid;
      its Rocq text is Rebuilt_expr.v lines 520 to 522. *)
   re_create_invalid :
     forall reason : Simplify.decl.Flambda.Invalid.t,
       if_returns (Simplify.decl.Rebuilt_expr.create_invalid reason)
-        (fun re => rebuilt_reads X re FlambdaModel.Invalid);
+        (fun re => rebuilt_reads X re FlambdaTermLanguage.Invalid);
   (* If [union] returns, by [names_of] its result has the variables of
      both sets of name occurrences and no other. Read:
      nominal/name_occurrences.ml, function union. *)
@@ -294,7 +294,7 @@ Record up_terms (R : readings) (X : expr_readings) (U : up_readings)
     forall a b : Simplify.decl.Name_occurrences.t,
       if_returns (Simplify.decl.Name_occurrences.union a b)
         (fun c =>
-           forall x : FlambdaModel.variable,
+           forall x : FlambdaIdentifiers.variable,
              In x (names_of U c)
              <-> In x (names_of U a) \/ In x (names_of U b));
   (* By [names_of], the empty set of name occurrences has no variable.

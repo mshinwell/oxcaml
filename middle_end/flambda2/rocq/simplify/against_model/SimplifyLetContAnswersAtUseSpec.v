@@ -52,10 +52,10 @@
    bridges [relates_through] and [relates_dropped_inlined]. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaBindersSpec
   FlambdaUnusedParamsSpec.
-From OxCamlFlambda2 Require FlambdaMapSpec.
+From OxCamlFlambda2 Require FlambdaContainerTypesSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv.
 From Simplify Require Import Port_monad Kit_laws.
 From Simplify.decl Require Apply_cont_rewrite_id Continuation
@@ -89,7 +89,7 @@ Definition answers_related_at_use (Rs : ocaml_state -> readings)
     uacc_relates_unchanged (Rs s) (Xs s) (Us s) (Ws s) (Is s) handler_of
       uacc after
     /\ forall (k : Kc) (kept_params : list variable)
-         (kept_kinds : list flambda_kind) (handler' : FlambdaModel.expr),
+         (kept_kinds : list flambda_kind) (handler' : FlambdaTermLanguage.expr),
          inlined_to (Xs s) (Us s) (Is s) uacc k kept_params kept_kinds
            handler' ->
          exists (target tenv_use : Typing_env.t) (args : list simple),
@@ -133,7 +133,7 @@ Definition answers_related_at_use (Rs : ocaml_state -> readings)
                 exists (md_k : handler_metadata) (target_k : Typing_env.t),
                   FlambdaModelParamsDroppedSpec.metadata_kept (Some mask)
                     (handler_metadata_of (handler_of k)) md_k
-                  /\ FlambdaMapSpec.distinct (handler_params (handler_of k))
+                  /\ FlambdaContainerTypesSpec.distinct (handler_params (handler_of k))
                      = true
                   /\ answers_stable kept_params after
                   /\ rebuilt_under good target_k after

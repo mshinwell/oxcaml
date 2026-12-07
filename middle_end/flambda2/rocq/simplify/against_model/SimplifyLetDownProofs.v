@@ -104,10 +104,10 @@ From Simplify.decl Require Bound_pattern Bound_var Closure_info
   Removed_operations Simple Simplified_expr Simplified_named
   Simplify_common Simplify_let_expr Simplify_named Simplify_named_result
   Variable_.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec.
 From OxCamlFlambda2 Require FlambdaAlphaSpec FlambdaContextSpec
-  FlambdaPrimitiveModel FlambdaPrimitiveSpec.
+  FlambdaPrimitive FlambdaPrimitiveSpec.
 From OxCamlFlambda2Types Require Import FlambdaBindingTime
   FlambdaTypeGrammar FlambdaTypingEnv FlambdaTypingEnvInvariantSpec
   FlambdaMeetSpec FlambdaMeetKeepsSpec.

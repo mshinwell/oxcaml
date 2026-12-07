@@ -54,7 +54,7 @@
    is [is_own], whether the first reading is the variable. *)
 
 From Stdlib Require Import ZArith Bool List.
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From Simplify Require Import Port_monad Kit_laws.
 From Simplify.decl Require Simple Variable_.
 From SimplifyAgainstModel Require Export SimplifyExprInlineReadingsSpec
@@ -77,10 +77,10 @@ Definition simple_equal_var_calls (St : states)
     (s0 : ocaml_state) : Prop :=
   later_ok St s0 (s1, s2) (Simplify.decl.Simple.equal s1 s2)
     (fun s e _ =>
-       forall (a : FlambdaModel.simple) (x : FlambdaModel.variable),
+       forall (a : FlambdaIdentifiers.simple) (x : FlambdaIdentifiers.variable),
          simple_reads (Rs s) s1 a ->
-         simple_reads (Rs s) s2 (FlambdaModel.Var x) ->
-         (e = true <-> a = FlambdaModel.Var x)).
+         simple_reads (Rs s) s2 (FlambdaIdentifiers.Var x) ->
+         (e = true <-> a = FlambdaIdentifiers.Var x)).
 
 (* [gsimple_equal_var_calls] at the machine of the text and the declared
    [Simple.equal]. *)
@@ -124,9 +124,9 @@ Definition simple_equal_var_gives_own_statement : Prop :=
     simple_equal_var_calls St Rs s1 s2 s0 ->
     later_ok St s0 (s1, s2) (Simplify.decl.Simple.equal s1 s2)
       (fun s e _ =>
-         forall (a : FlambdaModel.simple) (x : FlambdaModel.variable),
+         forall (a : FlambdaIdentifiers.simple) (x : FlambdaIdentifiers.variable),
            simple_reads (Rs s) s1 a ->
-           simple_reads (Rs s) s2 (FlambdaModel.Var x) ->
+           simple_reads (Rs s) s2 (FlambdaIdentifiers.Var x) ->
            e = is_own x a).
 
 (* ======================================================================== *)

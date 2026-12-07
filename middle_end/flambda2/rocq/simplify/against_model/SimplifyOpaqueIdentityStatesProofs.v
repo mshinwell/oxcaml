@@ -169,9 +169,9 @@
 From Stdlib Require Import ZArith List.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_unary_primitive.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaSemanticsSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require FlambdaPrimitive.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From OxCamlFlambda2Types Require FlambdaTypeCreatorsProofs.
 From SimplifyAgainstModel Require Import SimplifyMachineSpec
@@ -342,8 +342,8 @@ Proof.
   split.
   { exact
       (SimplifyUnaryKindsProofs.unknown_kind_correct tenv
-         (FlambdaPrimitiveModel.Unary
-            (FlambdaPrimitiveModel.Opaque_identity k))
+         (FlambdaPrimitive.Unary
+            (FlambdaPrimitive.Opaque_identity k))
          [arg_m]). }
   split; [exact Hgv | ].
   split.
@@ -498,9 +498,9 @@ Qed.
 From Stdlib Require Import ZArith List.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_unary_primitive.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaSemanticsSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require FlambdaPrimitive.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaSimplifyPassSpec.
 From OxCamlFlambda2Types Require FlambdaTypeCreatorsProofs.
@@ -597,8 +597,8 @@ Proof.
     split; [exact Hx | split; [exact Hty | left; split; reflexivity]].
   - exact
       (SimplifyUnaryKindsProofs.unknown_kind_correct tenv
-         (FlambdaPrimitiveModel.Unary
-            (FlambdaPrimitiveModel.Opaque_identity (kind_of_compiler kind)))
+         (FlambdaPrimitive.Unary
+            (FlambdaPrimitive.Opaque_identity (kind_of_compiler kind)))
          [arg_m]).
 Qed.
 

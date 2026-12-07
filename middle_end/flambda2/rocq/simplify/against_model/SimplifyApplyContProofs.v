@@ -45,7 +45,7 @@
 (* ======================================================================== *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaValueSpec
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind FlambdaValueSpec
   FlambdaSemanticsSpec FlambdaSubkindSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypeMeaningSpec FlambdaBindingTime.
@@ -122,8 +122,8 @@ Qed.
 (* ======================================================================== *)
 
 From Stdlib Require Import ZArith List Bool.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaValueSpec FlambdaSemanticsSpec FlambdaSubkindSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaValueSpec FlambdaSemanticsSpec FlambdaSubkindSpec
   FlambdaClosuresSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeGrammarProofs FlambdaTypeMeaningSpec FlambdaTypingEnv
@@ -484,7 +484,7 @@ Qed.
 (* ======================================================================== *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaValueSpec
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind FlambdaValueSpec
   FlambdaSemanticsSpec FlambdaSubkindSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypeMeaningSpec FlambdaBindingTime.
@@ -560,9 +560,9 @@ Definition fold_inv (R : readings) (X : expr_readings) (good : good_type)
     (pb : list Simplify.decl.Flambda_kind.With_subkind.t)
     (te : Simplify.decl.Flambda2_types.Typing_env.t)
     (rs : list Simplify.decl.Flambda2_types.t) : Prop :=
-  exists (am : list FlambdaModel.simple)
-    (km : list (FlambdaKindModel.flambda_kind
-                * FlambdaKindModel.param_subkind))
+  exists (am : list FlambdaIdentifiers.simple)
+    (km : list (FlambdaKind.flambda_kind
+                * FlambdaKind.param_subkind))
     (tenv_i : FlambdaTypingEnv.Typing_env.t),
     Forall2 (alias_read R) pa am
     /\ Forall2 (fun ks k_m => subkind_of X ks = Some k_m) pb km
@@ -603,10 +603,10 @@ Lemma text_add_continuation_use (R : readings) (X : expr_readings)
     (denv : Simplify.decl.Downwards_env.t)
     (tys : list Simplify.decl.Flambda2_types.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
-    (args_m : list FlambdaModel.simple)
+    (args_m : list FlambdaIdentifiers.simple)
     (arity : Simplify.decl.Flambda_arity.t_Unarized)
-    (kinds : list (FlambdaKindModel.flambda_kind
-                   * FlambdaKindModel.param_subkind)),
+    (kinds : list (FlambdaKind.flambda_kind
+                   * FlambdaKind.param_subkind)),
     env_reads R (denv_typing_env X denv) tenv ->
     if_returns (T.Typing_env.machine_width (denv_typing_env X denv))
       (fun w =>
@@ -801,7 +801,7 @@ Qed.
 (* ======================================================================== *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaValueSpec
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind FlambdaValueSpec
   FlambdaSemanticsSpec FlambdaSubkindSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypeMeaningSpec FlambdaBindingTime
@@ -818,7 +818,7 @@ From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
 Import ListNotations.
 
 Lemma type_simple_in_term_alias (tenv : FlambdaTypingEnv.Typing_env.t)
-    (nm : option FlambdaBindingTime.Name_mode.t) (s c : FlambdaModel.simple)
+    (nm : option FlambdaBindingTime.Name_mode.t) (s c : FlambdaIdentifiers.simple)
     (ty : FlambdaTypeGrammar.flambda_type) :
   FlambdaTypingEnv.Typing_env.type_simple_in_term_exn tenv nm s
   = Some (Some (ty, c)) ->
@@ -870,11 +870,11 @@ Proof. intros H n s. exact (H s n s). Qed.
 (* Of each argument at the kind of its parameter: its type fits, and is
    of the kind; its canonical element may occur in terms. *)
 Lemma kinds_of_args (R : readings) (tenv : FlambdaTypingEnv.Typing_env.t) :
-  forall (args_m : list FlambdaModel.simple)
+  forall (args_m : list FlambdaIdentifiers.simple)
     (tys : list Simplify.decl.Flambda2_types.t)
     (tys_m : list FlambdaTypeGrammar.flambda_type)
-    (cs_m : list FlambdaModel.simple)
-    (ks_m : list FlambdaKindModel.flambda_kind),
+    (cs_m : list FlambdaIdentifiers.simple)
+    (ks_m : list FlambdaKind.flambda_kind),
     Forall2 (type_reads R) tys tys_m ->
     Forall2 (FlambdaSimplifyPrimitivesSpec.argument_type tenv) args_m tys_m ->
     Forall2 (FlambdaTypingEnvRefinementSpec.canonical_in_terms tenv) args_m
@@ -919,8 +919,8 @@ Lemma simplify_simples_read (R : readings) (X : expr_readings) :
   forall (dacc : Simplify.decl.Downwards_acc.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
     (args : list Simplify.decl.Simple.t)
-    (args_m : list FlambdaModel.simple)
-    (ks_m : list FlambdaKindModel.flambda_kind),
+    (args_m : list FlambdaIdentifiers.simple)
+    (ks_m : list FlambdaKind.flambda_kind),
     accumulator_reads R dacc tenv ->
     Forall2 (simple_reads R) args args_m ->
     Forall
@@ -933,7 +933,7 @@ Lemma simplify_simples_read (R : readings) (X : expr_readings) :
     if_returns
       (Simplify.decl.Simplify_simple.simplify_simples dacc args)
       (fun r =>
-         exists args_m' : list FlambdaModel.simple,
+         exists args_m' : list FlambdaIdentifiers.simple,
            Forall2 (simple_reads R)
              (Simplify.decl.Simplify_simple.simples r) args_m'
            /\ Forall2 (FlambdaTypingEnvRefinementSpec.canonical_in_terms tenv)
@@ -955,7 +955,7 @@ Proof.
   intros T A S dacc tenv args args_m ks_m Hacc Hargs Hmem Hks.
   refine (rat_if_returns _ _ _
             (fun r =>
-               exists args_m' : list FlambdaModel.simple,
+               exists args_m' : list FlambdaIdentifiers.simple,
                  Forall2 (simple_reads R)
                    (Simplify.Simplify_simple.simples r) args_m'
                  /\ Forall2
@@ -1004,7 +1004,7 @@ Qed.
 (* ======================================================================== *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaValueSpec
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind FlambdaValueSpec
   FlambdaSemanticsSpec FlambdaSubkindSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypeMeaningSpec FlambdaBindingTime
@@ -1035,9 +1035,9 @@ Lemma da_record_continuation_use (R : readings) (X : expr_readings)
     (denv : Simplify.decl.Downwards_env.t)
     (tys : list Simplify.decl.Flambda2_types.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
-    (args_m : list FlambdaModel.simple)
-    (kinds : list (FlambdaKindModel.flambda_kind
-                   * FlambdaKindModel.param_subkind)),
+    (args_m : list FlambdaIdentifiers.simple)
+    (kinds : list (FlambdaKind.flambda_kind
+                   * FlambdaKind.param_subkind)),
     env_reads R (denv_typing_env X denv) tenv ->
     if_returns (T.Typing_env.machine_width (denv_typing_env X denv))
       (fun w =>
@@ -1137,9 +1137,9 @@ Lemma uses_after (R : readings) (X : expr_readings) (C : cmaps X)
     (cont : Simplify.decl.Continuation.t)
     (cu' : Simplify.decl.Continuation_uses.t)
     (u : Simplify.decl.One_continuation_use.t)
-    (use_m : FlambdaTypingEnv.Typing_env.t * list FlambdaModel.simple)
+    (use_m : FlambdaTypingEnv.Typing_env.t * list FlambdaIdentifiers.simple)
     (old : Simplify.decl.Continuation.t ->
-           list (FlambdaTypingEnv.Typing_env.t * list FlambdaModel.simple)) :
+           list (FlambdaTypingEnv.Typing_env.t * list FlambdaIdentifiers.simple)) :
   (forall k, k <> cont ->
      cmap_find X _ (cuses X dacc') k = cmap_find X _ (cuses X dacc) k) ->
   cmap_find X _ (cuses X dacc') cont = Some cu' ->
@@ -1173,7 +1173,7 @@ Qed.
 (* ======================================================================== *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaValueSpec
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind FlambdaValueSpec
   FlambdaSemanticsSpec FlambdaSubkindSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypeMeaningSpec FlambdaBindingTime
@@ -1217,11 +1217,11 @@ Lemma simplify_apply_cont_core (R : readings) (X : expr_readings)
   simples R -> library -> environments R name_of (subkind_of X) ->
   good_meet_valued good -> good_kept_by_meets good ->
   forall (dacc : DA.t) (ac : Simplify.decl.Apply_cont_expr.t)
-    (ac_m : FlambdaModel.apply_cont) (tenv : FlambdaTypingEnv.Typing_env.t)
+    (ac_m : FlambdaApplyContExpr.apply_cont) (tenv : FlambdaTypingEnv.Typing_env.t)
     (old : Simplify.decl.Continuation.t ->
-           list (FlambdaTypingEnv.Typing_env.t * list FlambdaModel.simple))
-    (kinds : list (FlambdaKindModel.flambda_kind
-                   * FlambdaKindModel.param_subkind))
+           list (FlambdaTypingEnv.Typing_env.t * list FlambdaIdentifiers.simple))
+    (kinds : list (FlambdaKind.flambda_kind
+                   * FlambdaKind.param_subkind))
     (down_to_up :
        Simplify.decl.Simplify_common.down_to_up
          Simplify.decl.Simplified_expr.t),
@@ -1234,10 +1234,10 @@ Lemma simplify_apply_cont_core (R : readings) (X : expr_readings)
          FlambdaTypingEnv.Typing_env.mem_simple
            (Some FlambdaBindingTime.Name_mode.normal) tenv arg_m
          = true)
-      (FlambdaModel.ac_args ac_m) ->
+      (FlambdaApplyContExpr.ac_args ac_m) ->
     (forall k, uses_read R X dacc k (old k)) ->
     arity_recorded X dacc (fst (fst (ac_parts X ac))) kinds ->
-    args_of_kinds tenv (FlambdaModel.ac_args ac_m) (map fst kinds) ->
+    args_of_kinds tenv (FlambdaApplyContExpr.ac_args ac_m) (map fst kinds) ->
     fold_meets_keep R X dacc ac ->
     (forall (dacc' : DA.t) (se : Simplify.decl.Simplified_expr.t),
        (forall k,
@@ -1249,7 +1249,7 @@ Lemma simplify_apply_cont_core (R : readings) (X : expr_readings)
                   new = [(tenv_u, args_m')]
                   /\ Forall2
                        (FlambdaTypingEnvRefinementSpec.canonical_in_terms tenv)
-                       (FlambdaModel.ac_args ac_m) args_m'
+                       (FlambdaApplyContExpr.ac_args ac_m) args_m'
                   /\ met_chain good tenv tenv_u args_m' kinds)) ->
        (exists ac' args id,
           is_simplified_apply_cont X se ac' args id
@@ -1344,8 +1344,8 @@ Qed.
 (* ======================================================================== *)
 
 From Stdlib Require Import ZArith List Bool.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaValueSpec FlambdaSemanticsSpec FlambdaExitWorldSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaValueSpec FlambdaSemanticsSpec FlambdaExitWorldSpec
   FlambdaSubkindSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypingEnv FlambdaTypingEnvSpec
@@ -1431,7 +1431,7 @@ Qed.
 (* ======================================================================== *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From Simplify Require Import Port_monad Kit_laws.
 From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaPortIntArithInvalidProofs SimplifyTactics SimplifyExprReadingsSpec
@@ -1453,7 +1453,7 @@ Proof.
   intros k. destruct (Huses k) as (new & Hnew & Hne & Heq).
   exists new. split; [exact Hnew | ].
   assert (Hk : cont_of X (fst (fst (ac_parts X ac)))
-               = FlambdaModel.ac_continuation ac_m).
+               = FlambdaApplyContExpr.ac_continuation ac_m).
   { unfold apply_cont_reads in Hac.
     destruct (ac_parts X ac) as [[c a] t]. exact (proj1 Hac). }
   destruct (cont_eq_dec X C k (fst (fst (ac_parts X ac)))) as [E | E].

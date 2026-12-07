@@ -52,7 +52,7 @@
    [answers_related_unchanged] implies [answers_related]. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaBindersSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv.
 From Simplify Require Import Port_monad Kit_laws.
@@ -81,7 +81,7 @@ Definition answers_related_unchanged (Rs : ocaml_state -> readings)
     uacc_relates_unchanged (Rs s) (Xs s) (Us s) (Ws s) (Is s) handler_of
       uacc after
     /\ forall (k : Kc) (kept_params : list variable)
-         (kept_kinds : list flambda_kind) (handler' : FlambdaModel.expr),
+         (kept_kinds : list flambda_kind) (handler' : FlambdaTermLanguage.expr),
          inlined_to (Xs s) (Us s) (Is s) uacc k kept_params kept_kinds
            handler' ->
          exists (target tenv_use : Typing_env.t) (args : list simple),

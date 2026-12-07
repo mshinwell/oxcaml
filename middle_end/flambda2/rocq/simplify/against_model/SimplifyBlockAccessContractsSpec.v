@@ -58,9 +58,9 @@ From Simplify.decl Require Bound_var Downwards_acc Downwards_env
   Flambda Flambda2_types Flambda_kind Flambda_primitive Mutability
   Or_invalid Or_unknown Simple Simplified_named Simplify_primitive_result
   Tag Target_ocaml_int.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require FlambdaPrimitive.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From SimplifyAgainstModel Require Export SimplifyResultBindsSpec
   FlambdaModelBlockLoadRunsSpec FlambdaModelBlockSetRunsSpec.
@@ -83,7 +83,7 @@ Record block_readings : Type := {
      initialization (the same file, 2490 to 2509: the conversion takes only
      a store marked as an assignment). *)
   init_of :
-    P.Init_or_assign.t -> option FlambdaPrimitiveModel.init_or_assign
+    P.Init_or_assign.t -> option FlambdaPrimitive.init_or_assign
 }.
 
 (* ======================================================================== *)
@@ -99,20 +99,20 @@ Definition known_of {A : Type} (read : A -> Z)
   end.
 
 Definition field_kind_of_compiler (k : P.Block_access_field_kind.t)
-    : FlambdaPrimitiveModel.block_access_field_kind :=
+    : FlambdaPrimitive.block_access_field_kind :=
   match k with
-  | P.Block_access_field_kind.Any_value => FlambdaPrimitiveModel.Any_value
-  | P.Block_access_field_kind.Immediate => FlambdaPrimitiveModel.Immediate
+  | P.Block_access_field_kind.Any_value => FlambdaPrimitive.Any_value
+  | P.Block_access_field_kind.Immediate => FlambdaPrimitive.Immediate
   end.
 
 Definition mutability_of_compiler (m : Simplify.decl.Mutability.t)
-    : FlambdaPrimitiveModel.mutability :=
+    : FlambdaPrimitive.mutability :=
   match m with
-  | Simplify.decl.Mutability.Mutable => FlambdaPrimitiveModel.Mutable
+  | Simplify.decl.Mutability.Mutable => FlambdaPrimitive.Mutable
   | Simplify.decl.Mutability.Immutable =>
-    FlambdaPrimitiveModel.Immutable
+    FlambdaPrimitive.Immutable
   | Simplify.decl.Mutability.Immutable_unique =>
-    FlambdaPrimitiveModel.Immutable_unique
+    FlambdaPrimitive.Immutable_unique
   end.
 
 (* The reading of an access kind of the compiler as the model's. Only an
@@ -120,11 +120,11 @@ Definition mutability_of_compiler (m : Simplify.decl.Mutability.t)
    mixed block. *)
 Definition access_kind_of_compiler (B : block_readings)
     (kind : P.Block_access_kind.t)
-    : option FlambdaPrimitiveModel.block_access_kind :=
+    : option FlambdaPrimitive.block_access_kind :=
   match kind with
   | P.Block_access_kind.Values tag size field_kind =>
     Some
-      (FlambdaPrimitiveModel.Block_access_values (known_of (tag_of B) tag)
+      (FlambdaPrimitive.Block_access_values (known_of (tag_of B) tag)
          (known_of (int_of B) size) (field_kind_of_compiler field_kind))
   | P.Block_access_kind.Naked_floats _
   | P.Block_access_kind.Mixed _ _ _ _ =>
@@ -138,7 +138,7 @@ Definition block_load_reads (R : readings) (B : block_readings)
     (prim : P.t) (d : named) : Prop :=
   match prim with
   | P.Unary (P.Block_load kind mut field) arg =>
-    exists (kind_m : FlambdaPrimitiveModel.block_access_kind)
+    exists (kind_m : FlambdaPrimitive.block_access_kind)
       (arg_m : simple),
       access_kind_of_compiler B kind = Some kind_m
       /\ simple_reads R arg arg_m
@@ -156,8 +156,8 @@ Definition block_set_reads (R : readings) (B : block_readings)
     (prim : P.t) (d : named) : Prop :=
   match prim with
   | P.Binary (P.Block_set kind init field) block new =>
-    exists (kind_m : FlambdaPrimitiveModel.block_access_kind)
-      (init_m : FlambdaPrimitiveModel.init_or_assign)
+    exists (kind_m : FlambdaPrimitive.block_access_kind)
+      (init_m : FlambdaPrimitive.init_or_assign)
       (block_m new_m : simple),
       access_kind_of_compiler B kind = Some kind_m
       /\ init_of B init = Some init_m

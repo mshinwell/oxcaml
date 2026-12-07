@@ -38,7 +38,7 @@
    This file follows no file of the compiler. *)
 
 From Simplify Require Import Port_monad Kit_laws.
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From SimplifyAgainstModel Require Import SimplifyExprCorrectSpec
   SimplifyExprGeneralChoiceSpec.
 From SimplifyAgainstModel Require SimplifyLetStaticCaseSpec
@@ -48,9 +48,9 @@ Local Abbreviation GRt := SimplifyLetStaticCaseSpec.static_readings.
 Local Abbreviation IUt := SimplifyExprInlineUseReadingsSpec.inline_use_readings.
 Local Abbreviation PUt := SimplifyExprExtraUseReadingsSpec.extra_use_readings.
 Local Abbreviation PRPt :=
-  (Simplify.decl.Flambda_primitive.t -> FlambdaModel.named -> Prop).
+  (Simplify.decl.Flambda_primitive.t -> FlambdaTermLanguage.named -> Prop).
 Local Abbreviation PRTt :=
-  (Simplify.decl.Flambda.Named.t -> FlambdaModel.named -> Prop).
+  (Simplify.decl.Flambda.Named.t -> FlambdaTermLanguage.named -> Prop).
 
 (* This is [both_at] (SimplifyExprInductionSpec.v) for [simplify_expr] and
    [rebuild_expr] at the fuel [f], at the choice specified by [D]. *)

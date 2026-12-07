@@ -64,7 +64,7 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaBindingTime
   FlambdaTypingEnv FlambdaTypingEnvRefinementSpec
   FlambdaSimplifyPrimitivesSpec.
@@ -235,10 +235,10 @@ Qed.
 (* The conclusion of the statement for one model's simple. *)
 Definition simple_typed_as (Rs : ocaml_state -> readings)
     (mode : Simplify.decl.Name_mode.t)
-    (tenv : FlambdaTypingEnv.Typing_env.t) (arg_m : FlambdaModel.simple)
+    (tenv : FlambdaTypingEnv.Typing_env.t) (arg_m : FlambdaIdentifiers.simple)
     (answer : T.t * Simple.t) (s' : ocaml_state) : Prop :=
   exists (ty_m : FlambdaTypeGrammar.flambda_type)
-    (c_m : FlambdaModel.simple),
+    (c_m : FlambdaIdentifiers.simple),
     type_reads (Rs s') (fst answer) ty_m
     /\ simple_reads (Rs s') (snd answer) c_m
     /\ FlambdaTypingEnv.Typing_env.type_simple_in_term_exn tenv
@@ -267,7 +267,7 @@ Qed.
 Lemma simple_walk (starts : run_start -> Prop)
     (Rs : ocaml_state -> readings) (dacc : DA.t) (smp : Simple.t)
     (mode : Simplify.decl.Name_mode.t)
-    (tenv : FlambdaTypingEnv.Typing_env.t) (arg_m : FlambdaModel.simple)
+    (tenv : FlambdaTypingEnv.Typing_env.t) (arg_m : FlambdaIdentifiers.simple)
     (sa s : ocaml_state) (n : nat) :
   readings_follow (record_states starts) Rs ->
   normal_mode_claim ->
@@ -368,7 +368,7 @@ Qed.
 
 Lemma simples_read_later (St : states) (Rs : ocaml_state -> readings)
     (Fo : readings_follow St Rs) (s s' : ocaml_state) (l : list Simple.t)
-    (l_m : list FlambdaModel.simple) :
+    (l_m : list FlambdaIdentifiers.simple) :
   Forall2 (simple_reads (Rs s)) l l_m -> stays St s s' -> held St s l ->
   Forall2 (simple_reads (Rs s')) l l_m.
 Proof.
@@ -399,7 +399,7 @@ Proof.
   end.
   assert
     (G :
-       forall (l : list Simple.t) (l_m : list FlambdaModel.simple)
+       forall (l : list Simple.t) (l_m : list FlambdaIdentifiers.simple)
          (sx : ocaml_state),
          simples_calls (record_states starts) Rs dacc l tenv s ->
          ok (record_states starts) sx ->
@@ -416,7 +416,7 @@ Proof.
          wp (fold_right_text f0 l i0)
            (fun r sy =>
               (exists (tys_m : list FlambdaTypeGrammar.flambda_type)
-                 (canonicals_m : list FlambdaModel.simple),
+                 (canonicals_m : list FlambdaIdentifiers.simple),
                  Forall2 (type_reads (Rs sy))
                    (Simplify.Simplify_simple.simple_tys r) tys_m
                  /\ Forall2 (simple_reads (Rs sy))

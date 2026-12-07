@@ -74,8 +74,8 @@
    every input, the clause at [A] implies the clause at [A']. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaValueSpec FlambdaSemanticsSpec FlambdaBindersSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaValueSpec FlambdaSemanticsSpec FlambdaBindersSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_expr Simplify.env.Upwards_acc.
@@ -107,7 +107,7 @@ Local Abbreviation RBS := (KLu.t LCu.rebuilt_handler).
 Local Abbreviation group_type :=
   (list (continuation * continuation_handler)).
 Local Abbreviation asks_up_type :=
-  (ocaml_state -> UAt -> Typing_env.t -> SEt -> FlambdaModel.expr -> Prop).
+  (ocaml_state -> UAt -> Typing_env.t -> SEt -> FlambdaTermLanguage.expr -> Prop).
 
 (* ======================================================================== *)
 (* 1. The data of a recursive [Let_cont]                                    *)
@@ -118,7 +118,7 @@ Local Abbreviation asks_up_type :=
    is not used: the handlers are in a map of the compiler. *)
 Definition let_cont_rec_data_of (X : expr_readings)
     (D_hs : continuation -> inner_data) (D_b : inner_data)
-    (tenv : Typing_env.t) (handlers : group_type) (body : FlambdaModel.expr)
+    (tenv : Typing_env.t) (handlers : group_type) (body : FlambdaTermLanguage.expr)
     (se : SEt) : Prop :=
   exists (rest : SEu.simplified_lets_and_let_conts_)
     (t : SEu.simplified_terminator_)
@@ -149,7 +149,7 @@ Record rec_up_turn : Type := {
   ut_k : continuation;
   ut_params : list variable;
   ut_metadata : handler_metadata;
-  ut_term : FlambdaModel.expr;
+  ut_term : FlambdaTermLanguage.expr;
   ut_target : Typing_env.t;
   ut_sh : SEt;
   ut_x2 : ocaml_state;
@@ -205,7 +205,7 @@ Definition rec_up_end_asks (St : states) (Xs : ocaml_state -> expr_readings)
     (Us : ocaml_state -> up_readings) (good : good_type)
     (acc_ok : ocaml_state -> UAt -> Prop) (s : ocaml_state) (uacc : UAt)
     (tenv : Typing_env.t) (names : list variable) (handlers_m : group_type)
-    (body_m : FlambdaModel.expr) (after_in : answers)
+    (body_m : FlambdaTermLanguage.expr) (after_in : answers)
     (hist : list rec_up_turn) (x0 : ocaml_state) (re_b : REt)
     (uacc_e0 : UAt) (x : ocaml_state) (re_e : REt) (uacc_e : UAt) : Prop :=
   ok St x
@@ -217,7 +217,7 @@ Definition rec_up_end_asks (St : states) (Xs : ocaml_state -> expr_readings)
   /\ Simplify.env.Upwards_acc.flow_result (ua_text (Xs x) uacc_e)
      = Simplify.env.Upwards_acc.flow_result (ua_text (Xs s) uacc)
   /\ acc_ok x uacc_e
-  /\ forall body' : FlambdaModel.expr,
+  /\ forall body' : FlambdaTermLanguage.expr,
        rebuilt_reads (Xs x0) re_b body' ->
        rebuilt_under good tenv after_in body_m body' ->
        uacc_names (Xs x0) (Us x0) uacc_e0
@@ -233,8 +233,8 @@ Definition rec_up_end_asks (St : states) (Xs : ocaml_state -> expr_readings)
          /\ (handlers_bind_statics handlers_m = false ->
              handlers_bind_statics handlers' = false)
          /\ (forall k : continuation,
-               FlambdaMapSpec.lookup k handlers_m = None ->
-               FlambdaMapSpec.lookup k handlers' = None)
+               FlambdaContainerTypesSpec.lookup k handlers_m = None ->
+               FlambdaContainerTypesSpec.lookup k handlers' = None)
          (* CR-someday mshinwell: The clause leaves out a run with an exit of
             the body, or of a handler that has a turn, that meets the
             premises of [exits_admit_outside] and goes to a handler with no
@@ -255,12 +255,12 @@ Definition rec_up_k_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
     (Us : ocaml_state -> up_readings) (good : good_type)
-    (covered : FlambdaModel.expr -> Prop) (answers_of : answers_of_type)
-    (answers_ok : FlambdaModel.expr -> answers -> Prop)
+    (covered : FlambdaTermLanguage.expr -> Prop) (answers_of : answers_of_type)
+    (answers_ok : FlambdaTermLanguage.expr -> answers -> Prop)
     (acc_ok : ocaml_state -> UAt -> Prop) (A : asks_up_type)
     (s : ocaml_state) (uacc : UAt) (tenv : Typing_env.t)
     (names : list variable) (handlers_m : group_type)
-    (body_m : FlambdaModel.expr) (after_in : answers) (n : nat) (no1 : NOt)
+    (body_m : FlambdaTermLanguage.expr) (after_in : answers) (n : nat) (no1 : NOt)
     (cm1 : CMt) (ue1 : UEt) (se_b : SEt) (hist : list rec_up_turn)
     (xl : ocaml_state) (ip : BPs) (rebuilt : RBS) (uacc_k : UAt)
     (x2 : ocaml_state) : Prop :=
@@ -294,8 +294,8 @@ Definition rec_up_turn_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
     (Us : ocaml_state -> up_readings) (good : good_type)
-    (covered : FlambdaModel.expr -> Prop) (answers_of : answers_of_type)
-    (answers_ok : FlambdaModel.expr -> answers -> Prop)
+    (covered : FlambdaTermLanguage.expr -> Prop) (answers_of : answers_of_type)
+    (answers_ok : FlambdaTermLanguage.expr -> answers -> Prop)
     (acc_ok : ocaml_state -> UAt -> Prop) (A : asks_up_type)
     (handlers_m : group_type) (after_in : answers) (n : nat)
     (hist : list rec_up_turn) (uacc_l : UAt) (inv : option BPs)
@@ -311,8 +311,8 @@ Definition rec_up_turn_asks (St : states) (Rs : ocaml_state -> readings)
       remaining1 x1 ->
     rec_up_enter_station uacc_l n x1 uacc2 x2 ->
     exists (params_m : list variable) (metadata : handler_metadata)
-      (h_m : FlambdaModel.expr) (target : Typing_env.t),
-      FlambdaMapSpec.lookup (cont_of (Xs x2) cont) handlers_m
+      (h_m : FlambdaTermLanguage.expr) (target : Typing_env.t),
+      FlambdaContainerTypesSpec.lookup (cont_of (Xs x2) cont) handlers_m
       = Some (Handler params_m metadata h_m)
       /\ ok St x2
       /\ stays St xl x2
@@ -355,12 +355,12 @@ Fixpoint rec_up_loop_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
     (Us : ocaml_state -> up_readings) (good : good_type)
-    (covered : FlambdaModel.expr -> Prop) (answers_of : answers_of_type)
-    (answers_ok : FlambdaModel.expr -> answers -> Prop)
+    (covered : FlambdaTermLanguage.expr -> Prop) (answers_of : answers_of_type)
+    (answers_ok : FlambdaTermLanguage.expr -> answers -> Prop)
     (acc_ok : ocaml_state -> UAt -> Prop) (A : asks_up_type)
     (s : ocaml_state) (uacc : UAt) (tenv : Typing_env.t)
     (names : list variable) (handlers_m : group_type)
-    (body_m : FlambdaModel.expr) (after_in : answers) (n : nat) (no1 : NOt)
+    (body_m : FlambdaTermLanguage.expr) (after_in : answers) (n : nat) (no1 : NOt)
     (cm1 : CMt) (ue1 : UEt) (se_b : SEt) (fl : fuel)
     (hist : list rec_up_turn) (uacc_l : UAt) (inv : option BPs)
     (remaining : HMAP) (rebuilt : RBS) (xl : ocaml_state) {struct fl}
@@ -395,11 +395,11 @@ Definition let_cont_rec_asks_up_clause (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
     (Us : ocaml_state -> up_readings) (good : good_type)
-    (covered : FlambdaModel.expr -> Prop) (answers_of : answers_of_type)
-    (answers_ok : FlambdaModel.expr -> answers -> Prop)
+    (covered : FlambdaTermLanguage.expr -> Prop) (answers_of : answers_of_type)
+    (answers_ok : FlambdaTermLanguage.expr -> answers -> Prop)
     (acc_ok : ocaml_state -> UAt -> Prop) (A : asks_up_type)
     (s : ocaml_state) (uacc : UAt) (tenv : Typing_env.t) (se : SEt)
-    (handlers_m : group_type) (body_m : FlambdaModel.expr) : Prop :=
+    (handlers_m : group_type) (body_m : FlambdaTermLanguage.expr) : Prop :=
   (* CR-someday mshinwell: The clause leaves out a term whose code is not
      closed. *)
   code_closed (Let_cont_recursive handlers_m body_m) = true
@@ -425,11 +425,11 @@ Definition let_cont_rec_asks_up_clause (St : states)
        rec_up_prefix_station uacc original_invariant_params hsmap n s no1 cm1
          ue1 uacc_r v ->
        (forall k : continuation,
-          FlambdaMapSpec.lookup k handlers_m <> None ->
+          FlambdaContainerTypesSpec.lookup k handlers_m <> None ->
           answers_avoid k after)
        /\ (forall (k : continuation) (params_m : list variable)
-             (metadata : handler_metadata) (h_m : FlambdaModel.expr),
-             FlambdaMapSpec.lookup k handlers_m
+             (metadata : handler_metadata) (h_m : FlambdaTermLanguage.expr),
+             FlambdaContainerTypesSpec.lookup k handlers_m
              = Some (Handler params_m metadata h_m) ->
              answers_stable params_m after)
        /\ ok St v
@@ -448,14 +448,14 @@ Definition let_cont_rec_asks_up_monotone_statement : Prop :=
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
     (Us : ocaml_state -> up_readings) (good : good_type)
-    (covered : FlambdaModel.expr -> Prop) (answers_of : answers_of_type)
-    (answers_ok : FlambdaModel.expr -> answers -> Prop)
+    (covered : FlambdaTermLanguage.expr -> Prop) (answers_of : answers_of_type)
+    (answers_ok : FlambdaTermLanguage.expr -> answers -> Prop)
     (acc_ok : ocaml_state -> UAt -> Prop) (A A' : asks_up_type),
     (forall (s : ocaml_state) (uacc : UAt) (tenv : Typing_env.t) (se : SEt)
-       (e_m : FlambdaModel.expr),
+       (e_m : FlambdaTermLanguage.expr),
        A s uacc tenv se e_m -> A' s uacc tenv se e_m) ->
     forall (s : ocaml_state) (uacc : UAt) (tenv : Typing_env.t) (se : SEt)
-      (handlers_m : group_type) (body_m : FlambdaModel.expr),
+      (handlers_m : group_type) (body_m : FlambdaTermLanguage.expr),
       let_cont_rec_asks_up_clause St Rs Xs Ss Wks Us good covered answers_of
         answers_ok acc_ok A s uacc tenv se handlers_m body_m ->
       let_cont_rec_asks_up_clause St Rs Xs Ss Wks Us good covered answers_of

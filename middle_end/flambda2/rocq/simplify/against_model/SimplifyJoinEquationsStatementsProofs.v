@@ -70,8 +70,8 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List Bool.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaValueSpec FlambdaSemanticsSpec FlambdaClosuresSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaValueSpec FlambdaSemanticsSpec FlambdaClosuresSpec
   FlambdaSubkindSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypeMeaningProofs FlambdaTypeWellFormedSpec
@@ -241,7 +241,7 @@ Lemma equation_shown_later (te : T.Typing_env.t)
          /\ shown tenv
               (fun statics valuation =>
                  exists v : value,
-                   FlambdaMapSpec.lookup x valuation = Some v
+                   FlambdaContainerTypesSpec.lookup x valuation = Some v
                    /\ type_satisfied statics valuation v t
                    /\ type_tags_of_blocks valuation t)
               tenv' (fun _ _ => True)).
@@ -292,7 +292,7 @@ Lemma equation_sound_shown_later (te : T.Typing_env.t)
          /\ shown tenv
               (fun statics valuation =>
                  exists v : value,
-                   FlambdaMapSpec.lookup x valuation = Some v
+                   FlambdaContainerTypesSpec.lookup x valuation = Some v
                    /\ type_satisfied statics valuation v t
                    /\ type_tags_of_blocks valuation t)
               tenv' (fun _ _ => True)).
@@ -346,7 +346,7 @@ Lemma meet_shown_later (te : T.Typing_env.t) (ty1 ty2 : T.t)
            /\ shown tenv
                 (fun statics valuation =>
                    exists v : value,
-                     FlambdaMapSpec.lookup x valuation = Some v
+                     FlambdaContainerTypesSpec.lookup x valuation = Some v
                      /\ type_satisfied statics valuation v t1
                      /\ type_satisfied statics valuation v t2
                      /\ type_tags_of_blocks valuation t1
@@ -354,7 +354,7 @@ Lemma meet_shown_later (te : T.Typing_env.t) (ty1 ty2 : T.t)
                 tenv1
                 (fun statics valuation =>
                    exists v : value,
-                     FlambdaMapSpec.lookup x valuation = Some v
+                     FlambdaContainerTypesSpec.lookup x valuation = Some v
                      /\ type_satisfied statics valuation v t
                      /\ type_tags_of_blocks valuation t)
        end).
@@ -418,7 +418,7 @@ Lemma equation_step_later {B : Type}
   shown tenv (fun statics valuation => item_holds statics valuation i) tenv1
     (fun statics valuation =>
        exists v : value,
-         FlambdaMapSpec.lookup (fst (fst i)) valuation = Some v
+         FlambdaContainerTypesSpec.lookup (fst (fst i)) valuation = Some v
          /\ type_satisfied statics valuation v t1
          /\ type_tags_of_blocks valuation t1) ->
   equation_keeps_calls St Rs te1 nm ty1 sa
@@ -991,8 +991,8 @@ Qed.
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List Bool.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaValueSpec FlambdaSemanticsSpec FlambdaClosuresSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaValueSpec FlambdaSemanticsSpec FlambdaClosuresSpec
   FlambdaSubkindSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypeMeaningProofs FlambdaTypeWellFormedSpec
@@ -1041,7 +1041,7 @@ Lemma equation_step_names_later (St : states) (Rs : ocaml_state -> readings)
   shown tenv (fun statics valuation => item_holds statics valuation i) tenv1
     (fun statics valuation =>
        exists v : value,
-         FlambdaMapSpec.lookup (fst (fst i)) valuation = Some v
+         FlambdaContainerTypesSpec.lookup (fst (fst i)) valuation = Some v
          /\ type_satisfied statics valuation v t1
          /\ type_tags_of_blocks valuation t1) ->
   no_new_name tenv tenv1 ->
@@ -1523,7 +1523,7 @@ Qed.
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List Bool.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaSubkindSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From Simplify Require Import Port_monad Kit_laws.

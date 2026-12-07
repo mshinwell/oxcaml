@@ -55,7 +55,7 @@ Ltac take_apart :=
 (* ======================================================================== *)
 
 From Stdlib Require Import ZArith List Sorting Lia.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaValueSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaValueSpec
   FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaExitWorldSpec
   FlambdaBindersSpec FlambdaUnusedParamsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv FlambdaTypingEnvSpec
@@ -214,7 +214,7 @@ Qed.
 (* [rebuilt_post] of SimplifySwitchUpProofs.v and the two fields. *)
 Definition rebuilt_post_acc (X : expr_readings) (U : up_readings)
     (uacc : Simplify.decl.Upwards_acc.t)
-    (names : list FlambdaModel.variable) (e' : FlambdaModel.expr)
+    (names : list FlambdaIdentifiers.variable) (e' : FlambdaTermLanguage.expr)
     (p : Simplify.decl.Rebuilt_expr.t * Simplify.decl.Upwards_acc.t)
     : Prop :=
   rebuilt_post X U uacc names e' p /\ acc_same X uacc (snd p).
@@ -231,22 +231,22 @@ Lemma rebuild_switch_kept_acc :
     switches R X S -> switches_up R X S U SU -> merges_up R X U ->
     rewrites R X W -> kepts W ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
-                   FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
+                   FlambdaValueSpec.static_env -> FlambdaSemanticsStateSpec.env ->
                    Prop)
       (tenv : FlambdaTypingEnv.Typing_env.t)
       (after : FlambdaModelExitsSpec.answers)
       (handler_of :
-         Simplify.decl.Continuation.t -> FlambdaModel.continuation_handler)
-      (names : list FlambdaModel.variable) (s_m : FlambdaModel.simple)
-      (arms_m : list (Z * FlambdaModel.apply_cont))
+         Simplify.decl.Continuation.t -> FlambdaTermLanguage.continuation_handler)
+      (names : list FlambdaIdentifiers.variable) (s_m : FlambdaIdentifiers.simple)
+      (arms_m : list (Z * FlambdaApplyContExpr.apply_cont))
       (data : Simplify.decl.Simplified_expr.simplified_switch_)
       (uacc : Simplify.decl.Upwards_acc.t)
       (after_rebuild : Simplify.decl.Simplify_common.after_rebuild)
       (Q : Simplify.decl.Rebuilt_expr.t * Simplify.decl.Upwards_acc.t
            -> Prop),
       switch_data_described R X S good tenv s_m arms_m data ->
-      (forall (d : Z) (ac_m : FlambdaModel.apply_cont),
-         In (d, ac_m) arms_m -> FlambdaModel.ac_trap_action ac_m = None) ->
+      (forall (d : Z) (ac_m : FlambdaApplyContExpr.apply_cont),
+         In (d, ac_m) arms_m -> FlambdaApplyContExpr.ac_trap_action ac_m = None) ->
       (forall arm,
          In arm (ti_bindings S _ (Simplify.decl.Simplified_expr.arms data))
          -> arm_up_kept_ok X U W uacc (snd arm)) ->
@@ -255,10 +255,10 @@ Lemma rebuild_switch_kept_acc :
       uacc_relates R X U W I handler_of uacc after ->
       uacc_names X U uacc names ->
       (forall (re : Simplify.decl.Rebuilt_expr.t)
-         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
+         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaTermLanguage.expr),
          rebuilt_reads X re e' ->
          FlambdaModelExitsSpec.rebuilt_under good tenv after
-           (FlambdaModel.Switch s_m arms_m) e' ->
+           (FlambdaTermLanguage.Switch s_m arms_m) e' ->
          ue_of X uacc' = ue_of X uacc ->
          Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc')
          = Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc) ->
@@ -391,7 +391,7 @@ Proof.
     { apply Z.ltb_lt in E.
       destruct (ti_bindings S _ m); [reflexivity | cbn in E; lia]. }
     eapply if_returns_bind with
-      (R := fun p => rebuilt_reads X (fst p) FlambdaModel.Invalid
+      (R := fun p => rebuilt_reads X (fst p) FlambdaTermLanguage.Invalid
                      /\ ua_keeps_acc X uacc (snd p)).
     { m_with (notify_removed_keeps_acc R X S U SU SWU
                 Simplify.decl.Removed_operations.branch uacc) as u Hu.
@@ -402,9 +402,9 @@ Proof.
     cbn [fst snd] in Hre, Hu1, Hu2, Hu3, Hu4, Hu5.
     m_with (eb_bind_let_conts_nil R X S U SU SWU u re) as p Hp.
     cbv beta in Hp. subst p. cbv beta iota.
-    apply (Hafter re u FlambdaModel.Invalid Hre).
+    apply (Hafter re u FlambdaTermLanguage.Invalid Hre).
     + refine (switch_rebuilt_one good tenv after s_m arms_m
-                FlambdaModel.Invalid _).
+                FlambdaTermLanguage.Invalid _).
       intros d ac Hfind.
       assert (Har : arms_read R X S (ti_bindings S _ m) []).
       { rewrite Em. constructor. }
@@ -441,12 +441,12 @@ Proof.
       (R := fun p => exists e',
               rebuilt_post_acc X U uacc names e' p
               /\ FlambdaModelExitsSpec.rebuilt_under good tenv after
-                   (FlambdaModel.Switch s_m arms_m) e').
+                   (FlambdaTermLanguage.Switch s_m arms_m) e').
     { refine (rat_if_returns _ _ _
                 (fun p => exists e',
                    rebuilt_post_acc X U uacc names e' p
                    /\ FlambdaModelExitsSpec.rebuilt_under good tenv after
-                        (FlambdaModel.Switch s_m arms_m) e')
+                        (FlambdaTermLanguage.Switch s_m arms_m) e')
                 (text_eb_create_switch R X S U SU SWU uacc cdbg scr m) _).
       unfold Simplify.Expr_builder.create_switch.
       m_with (ti_cardinal R X S SW _ m) as n Hn. cbv beta in Hn. subst n.
@@ -477,7 +477,7 @@ Proof.
         m_with (re_create_apply_cont R X U TM is_cold (arm_action S arm0) ac''
                   Hr'')
           as re Hre.
-        m_ret. exists (FlambdaModel.Apply_cont ac''). split.
+        m_ret. exists (FlambdaTermLanguage.Apply_cont ac''). split.
         - unfold rebuilt_post_acc, rebuilt_post, acc_same. cbn [fst snd].
           split;
             [ | split; [rewrite Hu2d; exact Hu1d | rewrite Hu2e; exact Hu1e]].
@@ -541,7 +541,7 @@ Proof.
         m_with (re_create_apply_cont R X U TM is_cold a0 ac''
                   Hr'')
           as re Hre.
-        m_ret. exists (FlambdaModel.Apply_cont ac''). split.
+        m_ret. exists (FlambdaTermLanguage.Apply_cont ac''). split.
         - unfold rebuilt_post_acc, rebuilt_post, acc_same. cbn [fst snd].
           split;
             [ | split; [rewrite Hu2d; exact Hu1d | rewrite Hu2e; exact Hu1e]].
@@ -590,7 +590,7 @@ Proof.
       cbv beta in Hart.
       m_with (re_create_switch R X S U SU SWU art is_cold sw c_m arms'_m Hart
                 Hswr) as re Hre.
-      m_ret. exists (FlambdaModel.Switch c_m arms'_m). split.
+      m_ret. exists (FlambdaTermLanguage.Switch c_m arms'_m). split.
       - unfold rebuilt_post_acc, rebuilt_post, acc_same. cbn [fst snd].
         split;
           [ | split; [rewrite Hu2d; exact Hu1d | rewrite Hu2e; exact Hu1e]].
@@ -750,10 +750,10 @@ Proof.
   assert (Hrest :
             forall (re : Simplify.decl.Rebuilt_expr.t)
               (uacc' : Simplify.decl.Upwards_acc.t)
-              (e' : FlambdaModel.expr),
+              (e' : FlambdaTermLanguage.expr),
               rebuilt_reads X re e' ->
               FlambdaModelExitsSpec.rebuilt_under good (uw_tenv w)
-                (uw_after w) (FlambdaModel.Switch s_m arms_m) e' ->
+                (uw_after w) (FlambdaTermLanguage.Switch s_m arms_m) e' ->
               ue_of X uacc' = ue_of X uacc ->
               Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc')
               = Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc)
@@ -764,10 +764,10 @@ Proof.
               acc_same X uacc uacc' ->
               if_returns (answer_pair_up re uacc')
                 (fun p =>
-                   exists e'' : FlambdaModel.expr,
+                   exists e'' : FlambdaTermLanguage.expr,
                      rebuilt_reads X (fst p) e''
                      /\ FlambdaModelExitsSpec.rebuilt_under good (uw_tenv w)
-                          (uw_after w) (FlambdaModel.Switch s_m arms_m) e''
+                          (uw_after w) (FlambdaTermLanguage.Switch s_m arms_m) e''
                      /\ ue_of X (snd p) = ue_of X uacc
                      /\ Simplify.env.Upwards_acc.creation_dacc
                           (ua_text X (snd p))

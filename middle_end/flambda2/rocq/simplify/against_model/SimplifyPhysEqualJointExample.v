@@ -117,7 +117,7 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import List Arith ZArith PArith Lia.
-From OxCamlFlambda2 Require FlambdaModel FlambdaCompareProofs.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaCompareProofs.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProvers FlambdaProversSpec FlambdaSimplifyPrimitivesSpec
   FlambdaSimplifyPassSpec FlambdaTypeWellFormedSpec.
@@ -302,24 +302,24 @@ Definition pstates : cstates po pEl Empty_set pEl1 pmachine :=
 (* 3. The readings and the views                                            *)
 (* ======================================================================== *)
 
-Definition mkvar (x : nat) : FlambdaModel.variable := Pos.of_succ_nat x.
+Definition mkvar (x : nat) : FlambdaIdentifiers.variable := Pos.of_succ_nat x.
 
-Definition const_of (d : descr) : FlambdaModel.const :=
+Definition const_of (d : descr) : FlambdaIdentifiers.const :=
   match d with
-  | PTag n => FlambdaModel.Tagged_immediate (Z.of_nat n)
-  | PNak n => FlambdaModel.Naked_immediate (Z.of_nat n)
+  | PTag n => FlambdaIdentifiers.Tagged_immediate (Z.of_nat n)
+  | PNak n => FlambdaIdentifiers.Naked_immediate (Z.of_nat n)
   end.
 
-Definition read_entry (e : centry) : FlambdaModel.simple :=
+Definition read_entry (e : centry) : FlambdaIdentifiers.simple :=
   match e with
-  | ECst d => FlambdaModel.Const (const_of d)
-  | EVar x => FlambdaModel.Var (mkvar x)
+  | ECst d => FlambdaIdentifiers.Const (const_of d)
+  | EVar x => FlambdaIdentifiers.Var (mkvar x)
   end.
 
-Definition entry_kind (e : centry) : FlambdaKindModel.flambda_kind :=
+Definition entry_kind (e : centry) : FlambdaKind.flambda_kind :=
   match e with
-  | ECst d => FlambdaModel.kind_of_const (const_of d)
-  | EVar _ => FlambdaModel.kind_of_const (FlambdaModel.Tagged_immediate 0)
+  | ECst d => FlambdaIdentifiers.kind_of_const (const_of d)
+  | EVar _ => FlambdaIdentifiers.kind_of_const (FlambdaIdentifiers.Tagged_immediate 0)
   end.
 
 Definition entry_alias (e : centry)
@@ -363,8 +363,8 @@ Definition ptn : gtable_view pmachine pid nat :=
        | _ => None
        end).
 
-Definition pcr (d : descr) (c : FlambdaModel.const) : Prop := c = const_of d.
-Definition pnr (x : nat) (v : FlambdaModel.variable) : Prop := v = mkvar x.
+Definition pcr (d : descr) (c : FlambdaIdentifiers.const) : Prop := c = const_of d.
+Definition pnr (x : nat) (v : FlambdaIdentifiers.variable) : Prop := v = mkvar x.
 
 (* The pieces of structure of the group and of the start. *)
 Definition p_proved (b : bool) : option bool := Some b.
@@ -754,8 +754,8 @@ Definition a0 : pid := Pid 0.
 Definition ty_a : pty := PAlias a0.
 Definition term0 : pnamed := PPrim a0 a0.
 Definition d0 : pdacc := PDacc None.
-Definition m0 : FlambdaModel.simple :=
-  FlambdaModel.Const (FlambdaModel.Tagged_immediate 0).
+Definition m0 : FlambdaIdentifiers.simple :=
+  FlambdaIdentifiers.Const (FlambdaIdentifiers.Tagged_immediate 0).
 Definition ty0 : OxCamlFlambda2Types.FlambdaTypeGrammar.flambda_type :=
   entry_alias (ECst (PTag 0)).
 

@@ -52,7 +52,7 @@
    of the poison constant of one kind, that [tenv] is not bottom, and that
    [type_of_variable] gives no type for [x] in [dacc]. *)
 
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProversSpec FlambdaSimplifyPrimitivesSpec.
 From Simplify Require Import Port_monad Kit_laws.
@@ -70,9 +70,9 @@ Definition simplify_phys_equal_correct_statement : Prop :=
       (dbg : Debuginfo.t) (arg1 : Simple.t) (arg1_ty : T.t)
       (arg2 : Simple.t) (arg2_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg1_m : FlambdaModel.simple)
+      (arg1_m : FlambdaIdentifiers.simple)
       (ty1_m : FlambdaTypeGrammar.flambda_type)
-      (arg2_m : FlambdaModel.simple)
+      (arg2_m : FlambdaIdentifiers.simple)
       (ty2_m : FlambdaTypeGrammar.flambda_type),
       phys_equal_inputs_read R dacc term op arg1 arg1_ty arg2 arg2_ty tenv
         arg1_m ty1_m arg2_m ty2_m ->

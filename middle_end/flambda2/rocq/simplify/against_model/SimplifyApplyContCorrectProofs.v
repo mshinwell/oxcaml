@@ -48,7 +48,7 @@
    [uses_read_wide]. This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaSemanticsSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv FlambdaMeetSpec.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_apply_cont_expr.
@@ -74,9 +74,9 @@ Lemma uses_after_wide (R : readings) (X : expr_readings) (C : cmaps X)
     (cont : Simplify.decl.Continuation.t)
     (cu' : Simplify.decl.Continuation_uses.t)
     (u : Simplify.decl.One_continuation_use.t)
-    (use_m : FlambdaTypingEnv.Typing_env.t * list FlambdaModel.simple)
+    (use_m : FlambdaTypingEnv.Typing_env.t * list FlambdaIdentifiers.simple)
     (old : Simplify.decl.Continuation.t ->
-           list (FlambdaTypingEnv.Typing_env.t * list FlambdaModel.simple)) :
+           list (FlambdaTypingEnv.Typing_env.t * list FlambdaIdentifiers.simple)) :
   (forall k, k <> cont ->
      cmap_find X _ (cuses X dacc') k = cmap_find X _ (cuses X dacc) k) ->
   cmap_find X _ (cuses X dacc') cont = Some cu' ->
@@ -116,11 +116,11 @@ Lemma simplify_apply_cont_core_kept_wide (R : readings) (X : expr_readings)
   simples R -> library -> environments R name_of (subkind_of X) ->
   good_meet_valued good -> good_kept_by_meets good ->
   forall (dacc : DA.t) (ac : Simplify.decl.Apply_cont_expr.t)
-    (ac_m : FlambdaModel.apply_cont) (tenv : FlambdaTypingEnv.Typing_env.t)
+    (ac_m : FlambdaApplyContExpr.apply_cont) (tenv : FlambdaTypingEnv.Typing_env.t)
     (old : Simplify.decl.Continuation.t ->
-           list (FlambdaTypingEnv.Typing_env.t * list FlambdaModel.simple))
-    (kinds : list (FlambdaKindModel.flambda_kind
-                   * FlambdaKindModel.param_subkind))
+           list (FlambdaTypingEnv.Typing_env.t * list FlambdaIdentifiers.simple))
+    (kinds : list (FlambdaKind.flambda_kind
+                   * FlambdaKind.param_subkind))
     (down_to_up :
        Simplify.decl.Simplify_common.down_to_up
          Simplify.decl.Simplified_expr.t)
@@ -147,10 +147,10 @@ Lemma simplify_apply_cont_core_kept_wide (R : readings) (X : expr_readings)
          FlambdaTypingEnv.Typing_env.mem_simple
            (Some FlambdaBindingTime.Name_mode.normal) tenv arg_m
          = true)
-      (FlambdaModel.ac_args ac_m) ->
+      (FlambdaApplyContExpr.ac_args ac_m) ->
     (forall k, URW R X dacc k (old k)) ->
     arity_recorded X dacc (fst (fst (ac_parts X ac))) kinds ->
-    args_of_kinds tenv (FlambdaModel.ac_args ac_m) (map fst kinds) ->
+    args_of_kinds tenv (FlambdaApplyContExpr.ac_args ac_m) (map fst kinds) ->
     fold_meets_keep R X dacc ac ->
     (forall (dacc' : DA.t) (se : Simplify.decl.Simplified_expr.t),
        (forall k,
@@ -162,7 +162,7 @@ Lemma simplify_apply_cont_core_kept_wide (R : readings) (X : expr_readings)
                   new = [(tenv_u, args_m')]
                   /\ Forall2
                        (FlambdaTypingEnvRefinementSpec.canonical_in_terms tenv)
-                       (FlambdaModel.ac_args ac_m) args_m'
+                       (FlambdaApplyContExpr.ac_args ac_m) args_m'
                   /\ met_chain good tenv tenv_u args_m' kinds)) ->
        kept dacc dacc' ->
        (exists ac' args id,
@@ -266,18 +266,18 @@ Lemma simplify_apply_cont_within_wide :
     texts X -> cmaps X -> apply_conts X -> simplified X -> accumulator R ->
     simples R -> library -> environments R name_of (subkind_of X) ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
-                   FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
+                   FlambdaValueSpec.static_env -> FlambdaSemanticsStateSpec.env ->
                    Prop),
       good_meet_valued good -> good_kept_by_meets good ->
       forall (Q : Simplify.decl.Simplified_expr.t * DA.t -> Prop)
         (dacc : DA.t) (ac : Simplify.decl.Apply_cont_expr.t)
-        (ac_m : FlambdaModel.apply_cont)
+        (ac_m : FlambdaApplyContExpr.apply_cont)
         (tenv : FlambdaTypingEnv.Typing_env.t)
         (old : Simplify.decl.Continuation.t ->
                list (FlambdaTypingEnv.Typing_env.t
-                     * list FlambdaModel.simple))
+                     * list FlambdaIdentifiers.simple))
         (metadata_of :
-           Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata)
+           Simplify.decl.Continuation.t -> FlambdaTermLanguage.handler_metadata)
         (down_to_up :
            Simplify.decl.Simplify_common.down_to_up
              Simplify.decl.Simplified_expr.t)
@@ -305,12 +305,12 @@ Lemma simplify_apply_cont_within_wide :
              FlambdaTypingEnv.Typing_env.mem_simple
                (Some FlambdaBindingTime.Name_mode.normal) tenv arg_m
              = true)
-          (FlambdaModel.ac_args ac_m) ->
+          (FlambdaApplyContExpr.ac_args ac_m) ->
         (forall k, URW R X dacc k (old k)) ->
         arity_recorded_as X dacc (fst (fst (ac_parts X ac)))
           (metadata_of (fst (fst (ac_parts X ac)))) ->
-        args_of_kinds tenv (FlambdaModel.ac_args ac_m)
-          (FlambdaModel.hm_params_kinds
+        args_of_kinds tenv (FlambdaApplyContExpr.ac_args ac_m)
+          (FlambdaTermLanguage.hm_params_kinds
              (metadata_of (fst (fst (ac_parts X ac))))) ->
         fold_meets_keep R X dacc ac ->
         (forall (dacc' : DA.t) (se : Simplify.decl.Simplified_expr.t),
@@ -318,7 +318,7 @@ Lemma simplify_apply_cont_within_wide :
               exists new,
                 URW R X dacc' k (new ++ old k)
                 /\ FlambdaModelExitsSpec.exits_shown_all good tenv
-                     (FlambdaModel.Apply_cont ac_m) (cont_of X k)
+                     (FlambdaTermLanguage.Apply_cont ac_m) (cont_of X k)
                      (metadata_of k) new
                 /\ SimplifyExprFormsSpec.uses_know tenv new) ->
            kept dacc dacc' ->
@@ -343,7 +343,7 @@ Proof.
   intros k. destruct (Huses k) as (new & Hnew & Hne & Heq).
   exists new. split; [exact Hnew | ].
   assert (Hk : cont_of X (fst (fst (ac_parts X ac)))
-               = FlambdaModel.ac_continuation ac_m).
+               = FlambdaApplyContExpr.ac_continuation ac_m).
   { unfold apply_cont_reads in Hac.
     destruct (ac_parts X ac) as [[c a] t]. exact (proj1 Hac). }
   destruct (cont_eq_dec X C k (fst (fst (ac_parts X ac)))) as [E | E].
@@ -838,7 +838,7 @@ Proof.
              exists new,
                URW R X (snd p) k0 (new ++ dw_old w k0)
                /\ FlambdaModelExitsSpec.exits_shown_all good (dw_tenv w)
-                    (FlambdaModel.Apply_cont ac_m) (cont_of X k0)
+                    (FlambdaTermLanguage.Apply_cont ac_m) (cont_of X k0)
                     (dw_metadata_of w k0) new
                /\ SimplifyExprFormsSpec.uses_know (dw_tenv w) new)
           /\ apply_cont_data R X (dw_tenv w) ac_m (fst p))
@@ -853,7 +853,7 @@ Proof.
                  exists new,
                    URW R X dacc' k0 (new ++ dw_old w k0)
                    /\ FlambdaModelExitsSpec.exits_shown_all good (dw_tenv w)
-                        (FlambdaModel.Apply_cont ac_m) (cont_of X k0)
+                        (FlambdaTermLanguage.Apply_cont ac_m) (cont_of X k0)
                         (dw_metadata_of w k0) new
                    /\ SimplifyExprFormsSpec.uses_know (dw_tenv w) new) ->
               True ->
@@ -864,7 +864,7 @@ Proof.
                       exists new,
                         URW R X (snd p) k0 (new ++ dw_old w k0)
                         /\ FlambdaModelExitsSpec.exits_shown_all good
-                             (dw_tenv w) (FlambdaModel.Apply_cont ac_m)
+                             (dw_tenv w) (FlambdaTermLanguage.Apply_cont ac_m)
                              (cont_of X k0) (dw_metadata_of w k0) new
                         /\ SimplifyExprFormsSpec.uses_know (dw_tenv w) new)
                    /\ apply_cont_data R X (dw_tenv w) ac_m (fst p))).
@@ -883,7 +883,7 @@ Proof.
   split; [exact (stays_trans _ Lr s s1 s2 St1 St12) |].
   split; [| exact Hrun].
   unfold down_post. split; [exact Hh2 |].
-  exists (FlambdaModel.Apply_cont ac_m). rewrite Hem.
+  exists (FlambdaTermLanguage.Apply_cont ac_m). rewrite Hem.
   split; [exact (FlambdaAlphaSpec.Alpha_refl _) |].
   split; [| split; [exact I | exact Hcd]].
   intros k0 _. exact (Hcu k0).

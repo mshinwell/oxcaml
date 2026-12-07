@@ -51,8 +51,8 @@
    follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaValueSpec
-  FlambdaSemanticsSpec FlambdaMapSpec FlambdaNominalSpec
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind FlambdaValueSpec
+  FlambdaSemanticsSpec FlambdaContainerTypesSpec FlambdaNominalSpec
   FlambdaUnusedParamsSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnv.
 From SimplifyAgainstModel Require FlambdaModelExitsSpec
@@ -61,23 +61,23 @@ Import ListNotations.
 
 Definition inline_instance_statement : Prop :=
   forall (good : FlambdaTypingEnv.Typing_env.t ->
-                 FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
+                 FlambdaValueSpec.static_env -> FlambdaSemanticsStateSpec.env ->
                  Prop)
     (tenv : FlambdaTypingEnv.Typing_env.t),
     let params := [1%positive] in
-    let args := [FlambdaModel.Const (FlambdaModel.Tagged_immediate 0%Z)] in
+    let args := [FlambdaIdentifiers.Const (FlambdaIdentifiers.Tagged_immediate 0%Z)] in
     let mask := SimplifyExprInlineReadingsSpec.own_mask params args in
     let metadata :=
-      FlambdaModel.Handler_metadata [FlambdaKindModel.Value]
-        [FlambdaKindModel.any_value] false in
+      FlambdaTermLanguage.Handler_metadata [FlambdaKind.Value]
+        [FlambdaKind.any_value] false in
     let handler :=
-      FlambdaModel.Apply_cont (FlambdaModel.Apply_cont_expr 2%positive [] None)
+      FlambdaTermLanguage.Apply_cont (FlambdaApplyContExpr.Apply_cont_expr 2%positive [] None)
     in
     FlambdaUnusedParamsSpec.keep mask params = params
-    /\ FlambdaMapSpec.distinct params = true
-    /\ (forall x : FlambdaModel.variable,
+    /\ FlambdaContainerTypesSpec.distinct params = true
+    /\ (forall x : FlambdaIdentifiers.variable,
           In x (FlambdaUnusedParamsSpec.keep mask params) ->
-          ~ FlambdaNominalSpec.var_free_in_simples x
+          ~ FlambdaFreeNamesRelationsSpec.var_free_in_simples x
               (FlambdaUnusedParamsSpec.keep mask args))
     /\ FlambdaModelExitsSpec.application_starts good
          FlambdaModelExitsSpec.good_always params metadata tenv args

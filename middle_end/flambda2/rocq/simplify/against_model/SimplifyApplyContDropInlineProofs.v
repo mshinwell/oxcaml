@@ -34,11 +34,11 @@
    uses its lemmas and those of SimplifyApplyContDropProofs.v. *)
 
 From Stdlib Require Import ZArith List Setoid Bool.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
-  FlambdaExitWorldSpec FlambdaBindersSpec FlambdaMapSpec FlambdaNominalSpec
+  FlambdaExitWorldSpec FlambdaBindersSpec FlambdaContainerTypesSpec FlambdaNominalSpec
   FlambdaUnusedParamsSpec.
-From OxCamlFlambda2 Require FlambdaApplySpec.
+From OxCamlFlambda2 Require FlambdaInlineSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvRefinementSpec FlambdaTypingEnvRefinementProofs.
 From Simplify Require Import Port_monad Kit_laws.
@@ -108,7 +108,7 @@ Proof.
   intros r (t & -> & Hac3). cbv beta iota.
   pose proof (Forall2_keep _ mask0 _ _ Hargs) as Hargs'.
   set (mask := own_mask params (keep mask0 args_m')).
-  set (e0 := FlambdaApplySpec.let_params (keep mask params)
+  set (e0 := FlambdaInlineSpec.let_params (keep mask params)
                (keep mask (hm_params_kinds metadata))
                (keep mask (keep mask0 args_m')) handler').
   eapply (if_returns_bind _ _

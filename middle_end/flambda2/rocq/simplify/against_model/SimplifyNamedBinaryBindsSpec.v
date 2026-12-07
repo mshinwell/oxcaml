@@ -62,9 +62,9 @@ From Simplify.decl Require Bound_pattern Bound_var Debuginfo
   Simple Simplified_named Simplify_common Simplify_named_result
   Simplify_primitive Simplify_primitive_result Specialization_cost
   Variable_.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaSubkindSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel FlambdaPrimitiveSpec.
+From OxCamlFlambda2 Require FlambdaPrimitive FlambdaPrimitiveSpec.
 From OxCamlFlambda2Types Require Import FlambdaBindingTime
   FlambdaTypeGrammar FlambdaTypingEnv FlambdaTypingEnvInvariantSpec
   FlambdaMeetSpec.

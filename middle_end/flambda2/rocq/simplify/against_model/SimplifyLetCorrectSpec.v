@@ -177,9 +177,9 @@ Definition simplify_let_down_correct_statement : Prop :=
     (Ps : ocaml_state ->
           SimplifyExprExtraUseReadingsSpec.extra_use_readings)
     (PRp : ocaml_state -> Simplify.decl.Flambda_primitive.t ->
-           FlambdaModel.named -> Prop)
+           FlambdaTermLanguage.named -> Prop)
     (PRt : ocaml_state -> Simplify.decl.Flambda.Named.t ->
-           FlambdaModel.named -> Prop)
+           FlambdaTermLanguage.named -> Prop)
     (good : good_type),
     (forall s : ocaml_state, let_texts (Xs s)) ->
     (forall s : ocaml_state, let_results (Xs s)) ->
@@ -205,9 +205,9 @@ Definition simplify_let_down_correct_gen_statement : Prop :=
     (Ps : ocaml_state ->
           SimplifyExprExtraUseReadingsSpec.extra_use_readings)
     (PRp : ocaml_state -> Simplify.decl.Flambda_primitive.t ->
-           FlambdaModel.named -> Prop)
+           FlambdaTermLanguage.named -> Prop)
     (PRt : ocaml_state -> Simplify.decl.Flambda.Named.t ->
-           FlambdaModel.named -> Prop)
+           FlambdaTermLanguage.named -> Prop)
     (good : good_type),
     (forall s : ocaml_state, let_texts (Xs s)) ->
     (forall s : ocaml_state, let_results (Xs s)) ->
@@ -297,9 +297,9 @@ Definition simplify_let_up_correct_statement : Prop :=
     (Ps : ocaml_state ->
           SimplifyExprExtraUseReadingsSpec.extra_use_readings)
     (PRp : ocaml_state -> Simplify.decl.Flambda_primitive.t ->
-           FlambdaModel.named -> Prop)
+           FlambdaTermLanguage.named -> Prop)
     (PRt : ocaml_state -> Simplify.decl.Flambda.Named.t ->
-           FlambdaModel.named -> Prop)
+           FlambdaTermLanguage.named -> Prop)
     (good : good_type),
     let_rebuild_claims R X U I -> inline_texts X -> inline_terms R X U I ->
     simplified_eliminator X -> let_up_claims (record_states starts) X U I ->
@@ -322,9 +322,9 @@ Definition simplify_let_up_correct_gen_statement : Prop :=
     (Ps : ocaml_state ->
           SimplifyExprExtraUseReadingsSpec.extra_use_readings)
     (PRp : ocaml_state -> Simplify.decl.Flambda_primitive.t ->
-           FlambdaModel.named -> Prop)
+           FlambdaTermLanguage.named -> Prop)
     (PRt : ocaml_state -> Simplify.decl.Flambda.Named.t ->
-           FlambdaModel.named -> Prop)
+           FlambdaTermLanguage.named -> Prop)
     (good : good_type),
     let_rebuild_claims R X U I -> inline_texts X -> inline_terms R X U I ->
     simplified_eliminator X -> let_up_claims (record_states starts) X U I ->

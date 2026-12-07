@@ -54,8 +54,8 @@ From Simplify Require Import Port_monad Kit_laws.
 From Simplify.decl Require Alloc_mode Flambda2_types Flambda_kind Name
   Or_bottom Target_system.
 From SimplifyAgainstModel Require Export SimplifyContractsSpec.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaSemanticsSpec FlambdaClosuresSpec FlambdaSubkindSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaSemanticsSpec FlambdaClosuresSpec FlambdaSubkindSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypeWellFormedSpec FlambdaBindingTime
   FlambdaTypingEnv FlambdaTypingEnvSpec FlambdaTypingEnvKindedSpec
@@ -266,7 +266,7 @@ Definition equation_keeps (R : readings) (te : T.Typing_env.t)
    [convert_subkind] gives arrays and blocks of floats as [Subkind_anything],
    and keeps the tag of such a constructor without what its fields are
    (tests/tools/flsemantics.ml 1790 to 1851; [subkind] of
-   rocq/terms/FlambdaKindModel.v). *)
+   rocq/terms/FlambdaKind.v). *)
 Record environments (R : readings)
     (name_of : Simplify.decl.Name.t -> option name)
     (subkind_of :

@@ -90,7 +90,7 @@ Definition work_mono (W : in_work) : Prop :=
 
 (* [with_apply W A] is [W] with its field of an [Apply] replaced by [A]. *)
 Definition with_apply (W : in_work)
-    (A : TEm -> FlambdaModel.apply_expr -> SEt -> Prop) : in_work :=
+    (A : TEm -> FlambdaApplyExpr.apply_expr -> SEt -> Prop) : in_work :=
   {| let_data := let_data W; let_cont_data := let_cont_data W;
      let_cont_recursive_data := let_cont_recursive_data W;
      apply_data := A; let_static_data := let_static_data W |}.
@@ -158,10 +158,10 @@ Definition the_work_fields_mono_statement : Prop :=
    monotone in the field of an [Apply]. *)
 Definition term_data_apply_mono_statement : Prop :=
   forall (R : readings) (X : expr_readings) (S : switch_readings)
-    (W : in_work) (A A' : TEm -> FlambdaModel.apply_expr -> SEt -> Prop)
+    (W : in_work) (A A' : TEm -> FlambdaApplyExpr.apply_expr -> SEt -> Prop)
     (good : good_type),
     work_mono W ->
     (forall tenv ap se, A tenv ap se -> A' tenv ap se) ->
-    forall (e : FlambdaModel.expr) (tenv : TEm) (se : SEt),
+    forall (e : FlambdaTermLanguage.expr) (tenv : TEm) (se : SEt),
       term_data R X S (with_apply W A) good e tenv se ->
       term_data R X S (with_apply W A') good e tenv se.

@@ -41,7 +41,7 @@
    on which it rests, and the file copies none of them. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaBindersSpec.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaBindersSpec.
 From Simplify Require Import Port_monad Kit_laws.
 From Simplify.decl Require Apply_cont_expr Coercion Continuation
   Debuginfo Flambda Flambda2_types List Reg_width_const Simple Symbol
@@ -76,14 +76,14 @@ Record merges (R : readings) (AR : alias_readings) : Prop := {
      it can select another one (identifiers/int_ids.ml 745 to 761). *)
   simple_pattern_match'_var :
     forall (A : Type) (s : Simplify.decl.Simple.t)
-      (x : FlambdaModel.variable)
+      (x : FlambdaIdentifiers.variable)
       (var : Simplify.decl.Variable_.t ->
              Simplify.decl.Coercion.t -> M A)
       (symbol : Simplify.decl.Symbol.t ->
                 Simplify.decl.Coercion.t -> M A)
       (const : Simplify.decl.Reg_width_const.t -> M A)
       (P : A -> Prop),
-      simple_reads R s (FlambdaModel.Var x) ->
+      simple_reads R s (FlambdaIdentifiers.Var x) ->
       (forall v c, if_returns (var v c) P) ->
       if_returns (Simplify.decl.Simple.pattern_match' s var symbol const)
         P;
@@ -96,8 +96,8 @@ Record merges (R : readings) (AR : alias_readings) : Prop := {
      753 to 761), and its reading need not list only [s]. *)
   alias_set_singleton :
     forall (s : Simplify.decl.Simple.t)
-      (x : FlambdaModel.variable),
-      simple_reads R s (FlambdaModel.Var x) ->
+      (x : FlambdaIdentifiers.variable),
+      simple_reads R s (FlambdaIdentifiers.Var x) ->
       if_returns
         (Simplify.decl.Flambda2_types.Typing_env.Alias_set.singleton s)
         (fun a => forall y, In y (alias_elems AR a) -> y = s);
@@ -128,8 +128,8 @@ Record merges (R : readings) (AR : alias_readings) : Prop := {
   alias_set_find_best :
     forall a : Simplify.decl.Flambda2_types.Typing_env.Alias_set.t,
       (forall y, In y (alias_elems AR a) ->
-         exists x : FlambdaModel.variable,
-           simple_reads R y (FlambdaModel.Var x)) ->
+         exists x : FlambdaIdentifiers.variable,
+           simple_reads R y (FlambdaIdentifiers.Var x)) ->
       if_returns
         (Simplify.decl.Flambda2_types.Typing_env.Alias_set.find_best a)
         (fun o => match o with
@@ -178,7 +178,7 @@ Record merges_up (R : readings) (X : expr_readings) (U : up_readings)
      at every state. *)
   ac_import_free_names :
     forall (ac : Simplify.decl.Apply_cont_expr.t)
-      (ac_m : FlambdaModel.apply_cont),
+      (ac_m : FlambdaApplyContExpr.apply_cont),
       apply_cont_reads R X ac ac_m ->
       if_returns (Simplify.decl.Flambda.Import_.Apply_cont.free_names ac)
         (fun no =>

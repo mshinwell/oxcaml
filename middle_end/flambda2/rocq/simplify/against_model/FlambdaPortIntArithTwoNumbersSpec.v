@@ -52,9 +52,9 @@
    they assume the ten contracts below. The second assumes no contract. *)
 
 From Stdlib Require Import ZArith Bool List.
-From OxCamlFlambda2 Require Import FlambdaPrimitiveModel
+From OxCamlFlambda2 Require Import FlambdaPrimitive
   FlambdaPrimitiveSpec.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvInvariantSpec FlambdaSimplifyPrimitivesSpec.
@@ -301,7 +301,7 @@ Definition model_let_is_the_number (value : Num.t -> Z)
     one_number_covers value tenv ty1_m c1 ->
     one_number_covers value tenv ty2_m c2 ->
     (* The premises of the model's statement. *)
-    forall arg1_m arg2_m : FlambdaModel.simple,
+    forall arg1_m arg2_m : FlambdaIdentifiers.simple,
       FlambdaSimplifyPrimitivesSpec.argument_type tenv arg1_m ty1_m ->
       FlambdaSimplifyPrimitivesSpec.argument_type tenv arg2_m ty2_m ->
       FlambdaTypingEnvInvariantSpec.types_well_formed tenv ->

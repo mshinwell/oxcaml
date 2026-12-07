@@ -51,9 +51,9 @@
    source file and takes no line from one. *)
 
 From Stdlib Require Import ZArith Bool List.
-From OxCamlFlambda2 Require Import FlambdaPrimitiveModel
+From OxCamlFlambda2 Require Import FlambdaPrimitive
   FlambdaPrimitiveSpec.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv.
 From Simplify Require Import Port_monad Kit_laws.
@@ -114,10 +114,10 @@ Definition model_behaviour (b : P.comparison_behaviour P.signed_or_unsigned)
 (* The model's term of the comparison of two tagged immediates. *)
 Definition comparison
     (behaviour : P.comparison_behaviour P.signed_or_unsigned)
-    (arg1_m arg2_m : FlambdaModel.simple) : FlambdaModel.named :=
-  FlambdaModel.Prim
+    (arg1_m arg2_m : FlambdaIdentifiers.simple) : FlambdaTermLanguage.named :=
+  FlambdaTermLanguage.Prim
     (Model.Binary
-       (Model.Int_comp FlambdaKindModel.Standard_tagged_immediate
+       (Model.Int_comp FlambdaKind.Standard_tagged_immediate
           (model_behaviour behaviour)))
     [arg1_m; arg2_m].
 
@@ -130,9 +130,9 @@ Definition int_comp_inputs_read (R : readings) (dacc : DA.t)
     (behaviour : P.comparison_behaviour P.signed_or_unsigned)
     (arg1 : Simple.t) (arg1_ty : T.t) (arg2 : Simple.t) (arg2_ty : T.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
-    (arg1_m : FlambdaModel.simple)
+    (arg1_m : FlambdaIdentifiers.simple)
     (ty1_m : FlambdaTypeGrammar.flambda_type)
-    (arg2_m : FlambdaModel.simple)
+    (arg2_m : FlambdaIdentifiers.simple)
     (ty2_m : FlambdaTypeGrammar.flambda_type) : Prop :=
   accumulator_reads R dacc tenv
   /\ simple_reads R arg1 arg1_m
@@ -302,6 +302,6 @@ Record result_makers (R : readings) (Q : result_readings) : Prop := {
            if_returns (Simplify.decl.Simple.const c)
              (fun s =>
                 simple_reads R s
-                  (FlambdaModel.Const
-                     (FlambdaModel.Naked_immediate (result_value Q i)))))
+                  (FlambdaIdentifiers.Const
+                     (FlambdaIdentifiers.Naked_immediate (result_value Q i)))))
 }.

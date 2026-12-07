@@ -63,9 +63,9 @@ From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_unary_primitive.
 From Simplify.decl Require Alloc_mode Debuginfo Target_ocaml_int
   Target_system.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaSemanticsSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require FlambdaPrimitive.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From OxCamlFlambda2Types Require FlambdaProvers FlambdaProversSpec.
 From SimplifyAgainstModel Require Export SimplifyIsIntGetTagStatesSpec
@@ -168,7 +168,7 @@ Definition simplify_is_int_binds_states_statement : Prop :=
       (dacc : DA.t) (term : Named.t) (arg : Simple.t) (arg_ty : T.t)
       (x : Bound_var.t) (tenv : Typing_env.t) (x_m : variable)
       (arg_m : simple) (ty_m : flambda_type),
-      let u := FlambdaPrimitiveModel.Is_int false in
+      let u := FlambdaPrimitive.Is_int false in
       let d := SimplifyUnaryKindsSpec.unary_term u arg_m in
       FlambdaModelPrimitiveRunsSpec.argument_typed tenv arg_m ty_m ->
       FlambdaProversSpec.well_formed_input tenv ty_m ->
@@ -211,7 +211,7 @@ Definition simplify_is_int_cases_states_statement : Prop :=
       (variant_only : bool) (dacc : DA.t) (term : Named.t) (arg : Simple.t)
       (arg_ty : T.t) (x : Bound_var.t) (tenv : Typing_env.t) (x_m : variable)
       (arg_m : simple) (ty_m : flambda_type),
-      let u := FlambdaPrimitiveModel.Is_int variant_only in
+      let u := FlambdaPrimitive.Is_int variant_only in
       let d := SimplifyUnaryKindsSpec.unary_term u arg_m in
       term_is_prim term ->
       FlambdaModelPrimitiveRunsSpec.argument_typed tenv arg_m ty_m ->
@@ -244,13 +244,13 @@ Definition simplify_is_int_cases_states_statement : Prop :=
 Definition is_int_binds_kinds_statement : Prop :=
   (forall variant_only : bool,
      SimplifyUnaryBindsSpec.unary_kind
-       (FlambdaPrimitiveModel.Is_int variant_only)
-     = FlambdaKindModel.Naked_number FlambdaKindModel.Kind_naked_immediate)
+       (FlambdaPrimitive.Is_int variant_only)
+     = FlambdaKind.Naked_number FlambdaKind.Kind_naked_immediate)
   /\ (forall b : bool,
         FlambdaTypeGrammar.kind (bool_type b)
-        = FlambdaKindModel.Naked_number FlambdaKindModel.Kind_naked_immediate)
+        = FlambdaKind.Naked_number FlambdaKind.Kind_naked_immediate)
   /\ FlambdaTypeGrammar.kind naked_immediate_unknown
-     = FlambdaKindModel.Naked_number FlambdaKindModel.Kind_naked_immediate.
+     = FlambdaKind.Naked_number FlambdaKind.Kind_naked_immediate.
 
 (* [bool_type] and [naked_immediate_unknown], the types at which the proofs
    use the theorem on binding the variable, satisfy [is_int_types]. *)

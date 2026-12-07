@@ -45,7 +45,7 @@
    (FlambdaModelParamsDroppedSpec.v). *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaSemanticsSpec
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaSemanticsSpec
   FlambdaExitWorldSpec.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Continuation_shortcut Simplify.Apply_cont_rewrite.
@@ -71,7 +71,7 @@ Record rewrite_readings : Type := {
   (* The model's variables for the parameters of a handler, or [None] if
      they have no reading. *)
   params_of :
-    Simplify.decl.Bound_parameters.t -> option (list FlambdaModel.variable);
+    Simplify.decl.Bound_parameters.t -> option (list FlambdaIdentifiers.variable);
   (* [rid_find] gives the entry of a map for a use identifier, or [None] if
      there is no entry. *)
   rid_find :
@@ -89,22 +89,22 @@ Record rewrite_readings : Type := {
    arguments of an application for the parameters in those of [target]. *)
 Definition shortcut_reads (R : readings) (X : expr_readings)
     (W : rewrite_readings) (sc : Simplify.decl.Continuation_shortcut.t)
-    (params : list FlambdaModel.variable) (target : FlambdaModel.apply_cont)
+    (params : list FlambdaIdentifiers.variable) (target : FlambdaApplyContExpr.apply_cont)
     : Prop :=
   let t := cs_text W sc in
   params_of W (Simplify.Continuation_shortcut.params t) = Some params
   /\ cont_of X (Simplify.Continuation_shortcut.continuation t)
-     = FlambdaModel.ac_continuation target
+     = FlambdaApplyContExpr.ac_continuation target
   /\ Forall2 (simple_reads R) (Simplify.Continuation_shortcut.args t)
-       (FlambdaModel.ac_args target)
-  /\ FlambdaModel.ac_trap_action target = None.
+       (FlambdaApplyContExpr.ac_args target)
+  /\ FlambdaApplyContExpr.ac_trap_action target = None.
 
 (* The upwards environment of [uacc] has for [k] a shortcut with the
    reading [params] and [target]. *)
 Definition shortcut_to (R : readings) (X : expr_readings)
     (W : rewrite_readings) (uacc : Simplify.decl.Upwards_acc.t)
     (k : Simplify.decl.Continuation.t)
-    (params : list FlambdaModel.variable) (target : FlambdaModel.apply_cont)
+    (params : list FlambdaIdentifiers.variable) (target : FlambdaApplyContExpr.apply_cont)
     : Prop :=
   exists sc : Simplify.decl.Continuation_shortcut.t,
     shortcut_of X uacc k = Some sc /\ shortcut_reads R X W sc params target.
@@ -174,7 +174,7 @@ Definition uacc_answers_dropping (X : expr_readings) (W : rewrite_readings)
     (uacc : Simplify.decl.Upwards_acc.t)
     (k : Simplify.decl.Continuation.t) (mask : list bool)
     (after : FlambdaModelExitsSpec.answers) : Prop :=
-  forall (vars : FlambdaStateSpec.env)
+  forall (vars : FlambdaSemanticsStateSpec.env)
     (w : FlambdaExitWorldSpec.exit_world)
     (o : FlambdaModelExitsSpec.ending),
     FlambdaExitWorldSpec.exit_cont w = cont_of X k ->
@@ -188,9 +188,9 @@ Definition uacc_answers_dropping (X : expr_readings) (W : rewrite_readings)
    continuation. *)
 Definition target_stays (X : expr_readings)
     (uacc : Simplify.decl.Upwards_acc.t)
-    (target : FlambdaModel.apply_cont) : Prop :=
+    (target : FlambdaApplyContExpr.apply_cont) : Prop :=
   forall k : Simplify.decl.Continuation.t,
-    cont_of X k = FlambdaModel.ac_continuation target ->
+    cont_of X k = FlambdaApplyContExpr.ac_continuation target ->
     match cont_in_env X uacc k with
     | Some (Simplify.decl.Continuation_in_env.Non_inlinable_zero_arity _)
     | Some (Simplify.decl.Continuation_in_env

@@ -46,9 +46,9 @@
    claims on constants conclude that the constant fits. *)
 
 From Stdlib Require Import ZArith Bool List.
-From OxCamlFlambda2 Require Import FlambdaPrimitiveModel
+From OxCamlFlambda2 Require Import FlambdaPrimitive
   FlambdaPrimitiveSpec.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProversSpec.
@@ -251,7 +251,7 @@ Record lists : Prop := {
    integer is the value of [i]. *)
 Definition number_simple (R : readings) (i : Num.t) (s : Simple.t) : Prop :=
   simple_reads R s
-    (FlambdaModel.Const (FlambdaModel.Tagged_immediate (value_of R i))).
+    (FlambdaIdentifiers.Const (FlambdaIdentifiers.Tagged_immediate (value_of R i))).
 
 (* A simplified term is the term that it was made of: the same simple, or
    the same primitive with the same debugging information. *)
@@ -291,7 +291,7 @@ Record makers (R : readings) : Prop := {
       if_returns (P.compare p1 p2)
         (fun c =>
            c = 0 ->
-           forall d : FlambdaModel.named,
+           forall d : FlambdaTermLanguage.named,
              primitive_reads R p1 d -> primitive_reads R p2 d);
   (* [term_unboxed] of a number gives the term of a simple that
      [number_simple] relates to the number. *)
@@ -321,7 +321,7 @@ Record makers (R : readings) : Prop := {
            if_returns (Simple.const_int_of_kind machine_width kind 0)
              (fun s =>
                 simple_reads R s
-                  (FlambdaModel.Const (FlambdaModel.Tagged_immediate 0))));
+                  (FlambdaIdentifiers.Const (FlambdaIdentifiers.Tagged_immediate 0))));
   (* [SPR.create] returns a result that is not Invalid, with the
      accumulator given and a term of which [is_the_term] holds. *)
   (* Read: simplify/simplify_primitive_result.ml 27 to 33;
@@ -379,7 +379,7 @@ Record makers (R : readings) : Prop := {
   make_variable_of_one_constant :
     forall (dacc : DA.t) (x : Bound_var.t) (ty : T.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (ty_m : FlambdaTypeGrammar.flambda_type) (c : FlambdaModel.const),
+      (ty_m : FlambdaTypeGrammar.flambda_type) (c : FlambdaIdentifiers.const),
       accumulator_reads R dacc tenv ->
       FlambdaTypingEnv.Typing_env.is_bottom tenv = false ->
       type_of_variable R dacc x = None ->

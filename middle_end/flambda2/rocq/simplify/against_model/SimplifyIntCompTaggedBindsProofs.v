@@ -51,9 +51,9 @@ From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Name Number_adjuncts Or_invalid Reg_width_const Simple Simplified_named
   Simplify_primitive_result Target_ocaml_int Target_system Variable_.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaSubkindSpec FlambdaPrimitiveSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require FlambdaPrimitive.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvInvariantSpec FlambdaMeetSpec FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaProversSpec.
@@ -102,8 +102,8 @@ Definition type_of (R : readings) (Q : result_readings)
        | Some s0 =>
          exists c : Imm.t,
            simple_reads R s0
-             (FlambdaModel.Const
-                (FlambdaModel.Naked_immediate (result_value Q c)))
+             (FlambdaIdentifiers.Const
+                (FlambdaIdentifiers.Naked_immediate (result_value Q c)))
            /\ forall pr : Comp_result.t,
                 In pr s ->
                 exists e : Imm.t,
@@ -187,8 +187,8 @@ Section Under_the_contracts.
        possible2 i2 ->
        eval_int_comp tagged_width b_m i1 i2 = c) ->
     runs_as tenv d
-      (FlambdaModel.Simple
-         (FlambdaModel.Const (FlambdaModel.Naked_immediate c))).
+      (FlambdaTermLanguage.Simple
+         (FlambdaIdentifiers.Const (FlambdaIdentifiers.Naked_immediate c))).
   Proof.
     intros H.
     exact
@@ -242,7 +242,7 @@ Section Under_the_contracts.
   Lemma created_simple (dacc' : DA.t) (s0 : Simple.t) (s_m : simple)
       (tenv' : Typing_env.t) :
     simple_reads R s0 s_m ->
-    runs_as tenv d (FlambdaModel.Simple s_m) ->
+    runs_as tenv d (FlambdaTermLanguage.Simple s_m) ->
     accumulator_reads R dacc' tenv' ->
     let_starts good good' tenv x_m the_kind d tenv' ->
     if_returns
@@ -263,7 +263,7 @@ Section Under_the_contracts.
     cbn [is_the_term] in Hnamed.
     split.
     - unfold result_binds. rewrite Hsn. cbv beta iota.
-      exists (FlambdaModel.Simple s_m), tenv'. rewrite Hnamed, Hdacc.
+      exists (FlambdaTermLanguage.Simple s_m), tenv'. rewrite Hnamed, Hdacc.
       split; [ | split; [exact Hruns | split; [exact Hacc | exact Hstarts]]].
       exists s_m. split; [exact Hreads | reflexivity].
     - unfold does_not_reify. rewrite Hsn. exact Hflag.
@@ -294,7 +294,7 @@ Section Under_the_contracts.
       + cbn [result_term_reads]. right. left.
         exists (P.Int_comp K.Standard_int.Tagged_immediate behaviour), a1,
           a2,
-          (FlambdaPrimitiveModel.Int_comp Standard_tagged_immediate b_m),
+          (FlambdaPrimitive.Int_comp Standard_tagged_immediate b_m),
           arg1_m, arg2_m.
         split; [reflexivity | ].
         split; [reflexivity | ].
@@ -423,8 +423,8 @@ Section Under_the_contracts.
                 exists c : Imm.t,
                   result_contents Q set = [c]
                   /\ simple_reads R s0
-                       (FlambdaModel.Const
-                          (FlambdaModel.Naked_immediate
+                       (FlambdaIdentifiers.Const
+                          (FlambdaIdentifiers.Naked_immediate
                              (result_value Q c)))
               | None => True
               end)).

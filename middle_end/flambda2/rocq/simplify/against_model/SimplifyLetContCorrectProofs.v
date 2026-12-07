@@ -131,14 +131,14 @@ Proof.
       apply FlambdaModelExitsProofs.answers_through_stable.
       * exact (Hs l
                  (Binds_let_cont_body k
-                    (FlambdaModel.Handler params metadata handler) body l
+                    (FlambdaTermLanguage.Handler params metadata handler) body l
                     Hl)).
       * intros x Hx. exact (Hap l x (or_intror Hl) Hx).
     + intros k1 Hk1.
       apply FlambdaModelExitsProofs.answers_through_avoid.
       * exact (Ha k1
                  (Binds_cont_let_cont_body k
-                    (FlambdaModel.Handler params metadata handler) body k1
+                    (FlambdaTermLanguage.Handler params metadata handler) body k1
                     Hk1)).
       * exact Hcc.
       * exact (Hkf k1 (or_intror Hk1)).

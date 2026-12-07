@@ -53,9 +53,9 @@
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_unary_primitive.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaSemanticsSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require FlambdaPrimitive.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From SimplifyAgainstModel Require Export
   SimplifyUnaryArithSplitStatesSpec.
@@ -70,8 +70,8 @@ Definition naked_immediate_kind : Prop :=
   K.naked_immediate = K.Naked_number K.Naked_number_kind.Naked_immediate.
 
 (* The model's primitive [String_length]. *)
-Definition string_u : FlambdaPrimitiveModel.unary_primitive :=
-  FlambdaPrimitiveModel.String_length.
+Definition string_u : FlambdaPrimitive.unary_primitive :=
+  FlambdaPrimitive.String_length.
 
 (* The form of the states of [string_length_unknown_statement]. In its start
    [unary_arith_start], a call of [T.meet_strings] on an environment that

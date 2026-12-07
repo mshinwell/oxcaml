@@ -41,7 +41,7 @@
    No function of the compiler is transcribed in this file. *)
 
 From Stdlib Require Import ZArith List Sorting Lia.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaValueSpec
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind FlambdaValueSpec
   FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaBindingTime.
@@ -53,7 +53,7 @@ From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyExprReadingsSpec SimplifyExprContractsSpec SimplifyApplyContSpec
   SimplifyApplyContProofs SimplifySwitchReadingsSpec
   SimplifySwitchContractsSpec.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaClosuresSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv

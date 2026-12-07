@@ -34,7 +34,7 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import List.
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From Simplify Require Import Port_monad Kit_laws.
 From SimplifyAgainstModel Require Import SimplifyLetContKeptAnswersSpec.
 From SimplifyAgainstModel Require FlambdaModelExitsSpec
@@ -50,7 +50,7 @@ Proof.
   split.
   - exact (Ha k
              (Binds_cont_non_recursive k
-                (FlambdaModel.Handler params metadata handler) body)).
+                (FlambdaTermLanguage.Handler params metadata handler) body)).
   - exact (Hs params (Binds_handler_params k params metadata handler body)).
 Qed.
 
@@ -73,10 +73,10 @@ Proof.
       apply FlambdaModelExitsProofs.answers_kept_at_stable.
       exact (Hs l
                (Binds_let_cont_body k
-                  (FlambdaModel.Handler params metadata handler) body l Hl)).
+                  (FlambdaTermLanguage.Handler params metadata handler) body l Hl)).
     + intros k1 Hk1.
       apply FlambdaModelExitsProofs.answers_kept_at_avoid.
       exact (Ha k1
                (Binds_cont_let_cont_body k
-                  (FlambdaModel.Handler params metadata handler) body k1 Hk1)).
+                  (FlambdaTermLanguage.Handler params metadata handler) body k1 Hk1)).
 Qed.

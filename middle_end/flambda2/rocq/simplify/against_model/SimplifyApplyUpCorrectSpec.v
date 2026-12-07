@@ -52,7 +52,7 @@
    group [simplified_eliminator] (SimplifyExprFormsSpec.v). *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaBindersSpec.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaBindersSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnv.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_apply_expr Simplify.Simplify_expr.
@@ -140,11 +140,11 @@ Record apply_up_claims (St : states) (R : readings) (X : expr_readings)
         (Simplify.decl.Simplify_common.update_exn_continuation_extra_args
            uacc id apply)
         (fun s r _ =>
-           forall (s0 : ocaml_state) (ap_m : FlambdaModel.apply_expr)
+           forall (s0 : ocaml_state) (ap_m : FlambdaApplyExpr.apply_expr)
              (h : Kc),
              SimplifyStatesSpec.stays St s0 s ->
              call_reads St (fun _ => R) (fun _ => X) s0 apply ap_m ->
-             cont_of X h = FlambdaModel.ap_exn_continuation ap_m ->
+             cont_of X h = FlambdaApplyExpr.ap_exn_continuation ap_m ->
              SimplifyExprUpReadingsSpec.rewrite_of X uacc h = None ->
              r = apply);
   (* Suppose that the call has the reading [ap_m] at a state [s0], that the
@@ -173,18 +173,18 @@ Record apply_up_claims (St : states) (R : readings) (X : expr_readings)
         (Simplify.decl.Expr_builder.rewrite_fixed_arity_apply uacc
            (Some id) is_cold arity apply)
         (fun s r _ =>
-           forall (s0 : ocaml_state) (ap_m : FlambdaModel.apply_expr)
+           forall (s0 : ocaml_state) (ap_m : FlambdaApplyExpr.apply_expr)
              (k h : Kc),
              SimplifyStatesSpec.stays St s0 s ->
              call_reads St (fun _ => R) (fun _ => X) s0 apply ap_m ->
-             cont_of X k = FlambdaModel.ap_continuation ap_m ->
+             cont_of X k = FlambdaApplyExpr.ap_continuation ap_m ->
              return_stays X W uacc k ->
              SimplifyExprUpReadingsSpec.specialised_to X U uacc k id = None ->
-             cont_of X h = FlambdaModel.ap_exn_continuation ap_m ->
+             cont_of X h = FlambdaApplyExpr.ap_exn_continuation ap_m ->
              SimplifyExprUpReadingsSpec.stays X uacc h ->
              SimplifySwitchUpSpec.rebuilds_terms X uacc ->
              SimplifyExprUpReadingsSpec.rebuilt_reads X (snd r)
-               (FlambdaModel.Apply ap_m)
+               (FlambdaTermLanguage.Apply ap_m)
              /\ Simplify.env.Upwards_acc.uenv (ua_text X (fst r))
                 = Simplify.env.Upwards_acc.uenv (ua_text X uacc)
              /\ Simplify.env.Upwards_acc.creation_dacc
@@ -192,12 +192,12 @@ Record apply_up_claims (St : states) (R : readings) (X : expr_readings)
                 = Simplify.env.Upwards_acc.creation_dacc
                     (ua_text X uacc)
              /\ acc_same X uacc (fst r)
-             /\ forall names : list FlambdaModel.variable,
+             /\ forall names : list FlambdaIdentifiers.variable,
                   SimplifyExprUpReadingsSpec.uacc_names X U uacc names ->
                   SimplifyExprUpReadingsSpec.uacc_names X U (fst r)
                     (names
                      ++ FlambdaBindersSpec.free_variables_of_expr
-                          (FlambdaModel.Apply ap_m)));
+                          (FlambdaTermLanguage.Apply ap_m)));
   (* Where [UA.notify_removed] returns, it changes only the cost metrics of
      the accumulator. Evidence: simplify/env/upwards_acc.ml
      (notify_removed). *)
@@ -213,7 +213,7 @@ Record apply_up_claims (St : states) (R : readings) (X : expr_readings)
      the form of [re_mark_as_cold] (SimplifyExprInlineContractsSpec.v).
      Evidence: simplify/rebuilt_expr.ml (mark_as_cold). *)
   au_mark_as_cold :
-    forall (re : REt) (e : FlambdaModel.expr),
+    forall (re : REt) (e : FlambdaTermLanguage.expr),
       SimplifyExprUpReadingsSpec.rebuilt_reads X re e ->
       if_returns (Simplify.decl.Rebuilt_expr.mark_as_cold re)
         (fun re' => SimplifyExprUpReadingsSpec.rebuilt_reads X re' e)
@@ -233,22 +233,22 @@ Definition apply_up_general_statement : Prop :=
   forall (starts : run_start -> Prop) (R : readings) (X : expr_readings)
     (S : switch_readings) (Wks : ocaml_state -> in_work) (U : up_readings)
     (W : rewrite_readings) (I : inline_readings) (good : good_type)
-    (covered : FlambdaModel.expr -> Prop)
+    (covered : FlambdaTermLanguage.expr -> Prop)
     (uses_of :
        ocaml_state -> DA.t -> Kc -> uses_type -> Prop)
     (kept : ocaml_state -> DA.t -> ocaml_state -> DA.t -> Prop)
     (reads :
        ocaml_state -> Simplify.decl.Flambda.Expr.t ->
-       FlambdaModel.expr -> Prop)
+       FlambdaTermLanguage.expr -> Prop)
     (asks :
-       ocaml_state -> DA.t -> TEm -> (Kc -> FlambdaModel.handler_metadata) ->
-       Simplify.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
+       ocaml_state -> DA.t -> TEm -> (Kc -> FlambdaTermLanguage.handler_metadata) ->
+       Simplify.decl.Flambda.Expr.t -> FlambdaTermLanguage.expr -> Prop)
     (answers_of : answers_of_type)
     (answers_ok :
-       FlambdaModel.expr -> FlambdaModelExitsSpec.answers -> Prop)
+       FlambdaTermLanguage.expr -> FlambdaModelExitsSpec.answers -> Prop)
     (asks_up :
        ocaml_state -> UAt -> TEm -> Simplify.decl.Simplified_expr.t ->
-       FlambdaModel.expr -> Prop)
+       FlambdaTermLanguage.expr -> Prop)
     (acc_ok : ocaml_state -> UAt -> Prop),
     apply_up_claims (record_states starts) R X U W ->
     SimplifyExprFormsSpec.simplified_eliminator X ->
@@ -257,11 +257,11 @@ Definition apply_up_general_statement : Prop :=
        apply_kept_data (record_states starts) (fun _ => R) (fun _ => X) good
          s tenv ap_m se) ->
     (forall s uacc tenv se ap_m,
-       asks_up s uacc tenv se (FlambdaModel.Apply ap_m) ->
+       asks_up s uacc tenv se (FlambdaTermLanguage.Apply ap_m) ->
        asks_up_apply (fun _ => X) (fun _ => U) (fun _ => W) s uacc se ap_m) ->
     (forall s uacc tenv after,
        answers_of s uacc tenv after ->
-       exists handler_of : Kc -> FlambdaModel.continuation_handler,
+       exists handler_of : Kc -> FlambdaTermLanguage.continuation_handler,
          SimplifyExprRewriteUnchangedSpec.uacc_relates_unchanged R X U W I
            handler_of uacc after) ->
     (forall s s' uacc uacc',
@@ -274,26 +274,26 @@ Definition apply_up_general_statement : Prop :=
    data and on what is asked only at the calls of [Q], for the [Apply]s
    whose call satisfies [Q]. *)
 Definition apply_up_at_statement : Prop :=
-  forall (Q : FlambdaModel.apply_expr -> Prop)
+  forall (Q : FlambdaApplyExpr.apply_expr -> Prop)
     (starts : run_start -> Prop) (R : readings) (X : expr_readings)
     (S : switch_readings) (Wks : ocaml_state -> in_work) (U : up_readings)
     (W : rewrite_readings) (I : inline_readings) (good : good_type)
-    (covered : FlambdaModel.expr -> Prop)
+    (covered : FlambdaTermLanguage.expr -> Prop)
     (uses_of :
        ocaml_state -> DA.t -> Kc -> uses_type -> Prop)
     (kept : ocaml_state -> DA.t -> ocaml_state -> DA.t -> Prop)
     (reads :
        ocaml_state -> Simplify.decl.Flambda.Expr.t ->
-       FlambdaModel.expr -> Prop)
+       FlambdaTermLanguage.expr -> Prop)
     (asks :
-       ocaml_state -> DA.t -> TEm -> (Kc -> FlambdaModel.handler_metadata) ->
-       Simplify.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
+       ocaml_state -> DA.t -> TEm -> (Kc -> FlambdaTermLanguage.handler_metadata) ->
+       Simplify.decl.Flambda.Expr.t -> FlambdaTermLanguage.expr -> Prop)
     (answers_of : answers_of_type)
     (answers_ok :
-       FlambdaModel.expr -> FlambdaModelExitsSpec.answers -> Prop)
+       FlambdaTermLanguage.expr -> FlambdaModelExitsSpec.answers -> Prop)
     (asks_up :
        ocaml_state -> UAt -> TEm -> Simplify.decl.Simplified_expr.t ->
-       FlambdaModel.expr -> Prop)
+       FlambdaTermLanguage.expr -> Prop)
     (acc_ok : ocaml_state -> UAt -> Prop),
     apply_up_claims (record_states starts) R X U W ->
     SimplifyExprFormsSpec.simplified_eliminator X ->
@@ -304,11 +304,11 @@ Definition apply_up_at_statement : Prop :=
          s tenv ap_m se) ->
     (forall s uacc tenv se ap_m,
        Q ap_m ->
-       asks_up s uacc tenv se (FlambdaModel.Apply ap_m) ->
+       asks_up s uacc tenv se (FlambdaTermLanguage.Apply ap_m) ->
        asks_up_apply (fun _ => X) (fun _ => U) (fun _ => W) s uacc se ap_m) ->
     (forall s uacc tenv after,
        answers_of s uacc tenv after ->
-       exists handler_of : Kc -> FlambdaModel.continuation_handler,
+       exists handler_of : Kc -> FlambdaTermLanguage.continuation_handler,
          SimplifyExprRewriteUnchangedSpec.uacc_relates_unchanged R X U W I
            handler_of uacc after) ->
     (forall s s' uacc uacc',
@@ -316,7 +316,7 @@ Definition apply_up_at_statement : Prop :=
     up_case (record_states starts) (fun _ => R) (fun _ => X) (fun _ => S) Wks
       (fun _ => U) (fun _ => W) (fun _ => I) good covered uses_of kept reads
       asks answers_of answers_ok asks_up acc_ok
-      (fun e_m => exists ap_m, e_m = FlambdaModel.Apply ap_m /\ Q ap_m).
+      (fun e_m => exists ap_m, e_m = FlambdaTermLanguage.Apply ap_m /\ Q ap_m).
 
 (* The premise [correct_up_case .. is_apply] of SimplifyExprCorrectSpec.v,
    for every [Gs], [Iu], [Ps], [PRp] and [PRt], which depend on the state.
@@ -333,9 +333,9 @@ Definition simplify_apply_up_correct_statement : Prop :=
     (Ps : ocaml_state ->
           SimplifyExprExtraUseReadingsSpec.extra_use_readings)
     (PRp : ocaml_state -> Simplify.decl.Flambda_primitive.t ->
-           FlambdaModel.named -> Prop)
+           FlambdaTermLanguage.named -> Prop)
     (PRt : ocaml_state -> Simplify.decl.Flambda.Named.t ->
-           FlambdaModel.named -> Prop)
+           FlambdaTermLanguage.named -> Prop)
     (good : good_type),
     apply_up_claims (record_states starts) R X U W ->
     SimplifyExprFormsSpec.simplified_eliminator X ->

@@ -35,9 +35,9 @@
    that text, and writes out no function of it. *)
 
 From Stdlib Require Import ZArith Bool List.
-From OxCamlFlambda2 Require Import FlambdaPrimitiveModel
+From OxCamlFlambda2 Require Import FlambdaPrimitive
   FlambdaPrimitiveSpec.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvRefinementSpec FlambdaProversSpec
@@ -76,7 +76,7 @@ Local Open Scope Z_scope.
    argument, and [r] is [j]; another primitive on the other argument,
    the negation or the complement, and [r] is that of [j]. *)
 Definition covers (R : readings) (other : Simple.t)
-    (other_m : FlambdaModel.simple) (pr : Possible_result.t) (j r : Z)
+    (other_m : FlambdaIdentifiers.simple) (pr : Possible_result.t) (j r : Z)
     : Prop :=
   match pr with
   | Possible_result.Exactly e => value_of R e = r
@@ -86,13 +86,13 @@ Definition covers (R : readings) (other : Simple.t)
      /\ eval_int_arith tagged_width Model.Sub 0 j = Some r)
     \/ (primitive_reads R p (complement_of other_m)
         /\ r
-           = eval_unary_int_arith FlambdaKindModel.Standard_tagged_immediate
+           = eval_unary_int_arith FlambdaKind.Standard_tagged_immediate
                Model.Not j)
   end.
 
 (* An element that Simplify may have put in the set. *)
 Definition element_ok (R : readings) (other : Simple.t)
-    (other_m : FlambdaModel.simple) (pr : Possible_result.t) : Prop :=
+    (other_m : FlambdaIdentifiers.simple) (pr : Possible_result.t) : Prop :=
   match pr with
   | Possible_result.Exactly _ => True
   | Possible_result.Simple s => s = other
@@ -103,7 +103,7 @@ Definition element_ok (R : readings) (other : Simple.t)
 
 (* An element of the set says it. *)
 Definition covered (R : readings) (other : Simple.t)
-    (other_m : FlambdaModel.simple) (s : Possible_result.Set_.t) (j r : Z)
+    (other_m : FlambdaIdentifiers.simple) (s : Possible_result.Set_.t) (j r : Z)
     : Prop :=
   exists pr : Possible_result.t, In pr s /\ covers R other other_m pr j r.
 
@@ -123,7 +123,7 @@ Definition other_primitive_answer (a : answer Num.t)
          result j
          = Some
              (eval_unary_int_arith
-                FlambdaKindModel.Standard_tagged_immediate Model.Not j)
+                FlambdaKind.Standard_tagged_immediate Model.Not j)
   | Simplify.Simplify_binary_primitive
       .Float_negation_of_the_other_side _ =>
     False
@@ -247,14 +247,14 @@ Lemma these_have_an_answer (l : list Z) :
   <> None.
 Proof.
   destruct l as [ | i [ | i' l]]; [discriminate | discriminate | ].
-  cbn -[FlambdaMapSpec.Keyed.get_singleton].
-  destruct (FlambdaMapSpec.Keyed.get_singleton Z.eqb (i :: i' :: l));
+  cbn -[FlambdaContainerTypesSpec.Keyed.get_singleton].
+  destruct (FlambdaContainerTypesSpec.Keyed.get_singleton Z.eqb (i :: i' :: l));
     discriminate.
 Qed.
 
 (* A result of Simplify has a reading that is a decision that is right. *)
 Definition answer_correct (R : readings) (term : Named.t) (x : Bound_var.t)
-    (tenv : FlambdaTypingEnv.Typing_env.t) (d : FlambdaModel.named)
+    (tenv : FlambdaTypingEnv.Typing_env.t) (d : FlambdaTermLanguage.named)
     (r : SPR.t) : Prop :=
   exists a : decision, result_reads R term x r a /\ decision_correct tenv d a.
 
@@ -270,7 +270,7 @@ Section Under_the_contracts.
 
   Section One_other_side.
 
-    Context (other : Simple.t) (other_m : FlambdaModel.simple).
+    Context (other : Simple.t) (other_m : FlambdaIdentifiers.simple).
 
     (* Where the comparison of two elements answers 0, the second says
        what the first says. *)
@@ -479,7 +479,7 @@ Section Under_the_contracts.
                end;
         pose proof
           (int_arith_prim_identities
-             FlambdaKindModel.Standard_tagged_immediate j) as H;
+             FlambdaKind.Standard_tagged_immediate j) as H;
         cbv zeta in H; fold tagged_width in H;
         destruct H as (Hmul_l & Hmul_r & Hdiv & Hxor_l & Hxor_r);
         first [assumption | reflexivity] ].
@@ -488,11 +488,11 @@ Section Under_the_contracts.
     fits R this_side ->
     let model_op :=
       match op with
-      | Tagged.Add => FlambdaPrimitiveModel.Add
-      | Tagged.Mul => FlambdaPrimitiveModel.Mul
-      | Tagged.And => FlambdaPrimitiveModel.And
-      | Tagged.Or => FlambdaPrimitiveModel.Or
-      | Tagged.Xor => FlambdaPrimitiveModel.Xor
+      | Tagged.Add => FlambdaPrimitive.Add
+      | Tagged.Mul => FlambdaPrimitive.Mul
+      | Tagged.And => FlambdaPrimitive.And
+      | Tagged.Or => FlambdaPrimitive.Or
+      | Tagged.Xor => FlambdaPrimitive.Xor
       end
     in
     pure_if_returns
@@ -595,9 +595,9 @@ Section Under_the_contracts.
       (dbg : Debuginfo.t) (arg1 : Simple.t) (arg1_ty : T.t)
       (arg2 : Simple.t) (arg2_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg1_m : FlambdaModel.simple)
+      (arg1_m : FlambdaIdentifiers.simple)
       (ty1_m : FlambdaTypeGrammar.flambda_type)
-      (arg2_m : FlambdaModel.simple)
+      (arg2_m : FlambdaIdentifiers.simple)
       (ty2_m : FlambdaTypeGrammar.flambda_type).
     Context
       (Hin :
@@ -685,7 +685,7 @@ Section Under_the_contracts.
          r = c) ->
       outcome_correct tenv d
         (FlambdaSimplifyPassSpec.Becomes_simple
-           (FlambdaModel.Const (FlambdaModel.Tagged_immediate c))).
+           (FlambdaIdentifiers.Const (FlambdaIdentifiers.Tagged_immediate c))).
     Proof.
       intros H. apply of_the_model.
       exact
@@ -760,12 +760,12 @@ Section Under_the_contracts.
            eval_int_arith tagged_width op_m i1 i2 = Some r ->
            eval_int_arith tagged_width Model.Sub 0 (if first then i1 else i2)
            = Some r) ->
-        forall (y : FlambdaModel.variable)
-          (declared : FlambdaKindModel.flambda_kind)
-          (body : FlambdaModel.expr),
+        forall (y : FlambdaIdentifiers.variable)
+          (declared : FlambdaKind.flambda_kind)
+          (body : FlambdaTermLanguage.expr),
           FlambdaTypingEnvRefinementSpec.expr_refines_under tenv
-            (FlambdaModel.Let y declared d body)
-            (FlambdaModel.Let y declared (negation_of other_m) body).
+            (FlambdaTermLanguage.Let y declared d body)
+            (FlambdaTermLanguage.Let y declared (negation_of other_m) body).
       Proof.
         intros H y declared body.
         pose proof
@@ -787,14 +787,14 @@ Section Under_the_contracts.
            possible2 i2 ->
            eval_int_arith tagged_width op_m i1 i2 = Some r ->
            r
-           = eval_unary_int_arith FlambdaKindModel.Standard_tagged_immediate
+           = eval_unary_int_arith FlambdaKind.Standard_tagged_immediate
                Model.Not (if first then i1 else i2)) ->
-        forall (y : FlambdaModel.variable)
-          (declared : FlambdaKindModel.flambda_kind)
-          (body : FlambdaModel.expr),
+        forall (y : FlambdaIdentifiers.variable)
+          (declared : FlambdaKind.flambda_kind)
+          (body : FlambdaTermLanguage.expr),
           FlambdaTypingEnvRefinementSpec.expr_refines_under tenv
-            (FlambdaModel.Let y declared d body)
-            (FlambdaModel.Let y declared (complement_of other_m) body).
+            (FlambdaTermLanguage.Let y declared d body)
+            (FlambdaTermLanguage.Let y declared (complement_of other_m) body).
       Proof.
         intros H y declared body.
         pose proof
@@ -817,7 +817,7 @@ Section Under_the_contracts.
 
     (* A result made of the term of a simple. *)
     Lemma created_simple (dacc' : DA.t) (s0 : Simple.t)
-        (s_m : FlambdaModel.simple) :
+        (s_m : FlambdaIdentifiers.simple) :
       simple_reads R s0 s_m ->
       outcome_correct tenv d (FlambdaSimplifyPassSpec.Becomes_simple s_m) ->
       if_returns
@@ -848,7 +848,7 @@ Section Under_the_contracts.
       type_reads R ty' ty_m ->
       (term = Simplify.decl.Flambda.Prim prim dbg0
        /\ a = Decides (FlambdaSimplifyPassSpec.Stays_with_type ty_m))
-      \/ (exists d' : FlambdaModel.named,
+      \/ (exists d' : FlambdaTermLanguage.named,
             primitive_reads R prim d' /\ a = Becomes_primitive d' ty_m) ->
       decision_correct tenv d a ->
       if_returns
@@ -928,7 +928,7 @@ Section Under_the_contracts.
     Qed.
 
     (* A primitive does not read as a negation and as a complement. *)
-    Lemma not_both_readings (p : P.t) (a b : FlambdaModel.simple) :
+    Lemma not_both_readings (p : P.t) (a b : FlambdaIdentifiers.simple) :
       primitive_reads R p (negation_of a) ->
       primitive_reads R p (complement_of b) ->
       False.
@@ -1315,7 +1315,7 @@ Section Under_the_contracts.
                    zero other)
                 (negation_of other_m)).
             { cbn [primitive_reads].
-              exists (FlambdaModel.Const (FlambdaModel.Tagged_immediate 0)),
+              exists (FlambdaIdentifiers.Const (FlambdaIdentifiers.Tagged_immediate 0)),
                 other_m.
               split; [exact Hzero | split; [exact Hother | reflexivity]]. }
             eapply if_returns_bind;

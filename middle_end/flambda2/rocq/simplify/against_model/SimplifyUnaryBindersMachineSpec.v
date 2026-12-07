@@ -45,7 +45,7 @@
    file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar.
 From Simplify Require Import Port_monad.
 From SimplifyAgainstModel Require Import SimplifyMachineSpec
@@ -70,9 +70,9 @@ Section Unary_binders_groups.
   Record gkind_contracts (St : gstates) (siof_c : code)
       {Dacc Te Ty Smp BVar Kind : Type}
       (Rs : m_state MC -> greadings Dacc Te Ty Smp BVar)
-      (kind_reads : Kind -> FlambdaKindModel.flambda_kind)
-      (siof_reads : El siof_c -> option FlambdaKindModel.standard_int)
-      (kind_of_siof : El siof_c -> FlambdaKindModel.flambda_kind)
+      (kind_reads : Kind -> FlambdaKind.flambda_kind)
+      (siof_reads : El siof_c -> option FlambdaKind.standard_int)
+      (kind_of_siof : El siof_c -> FlambdaKind.flambda_kind)
       (k_naked_immediates k_int8s k_int16s k_int32s k_int64s k_nativeints
          : El siof_c)
       (any_naked_int64 : Ty) (to_kind : El siof_c -> m_comp MC Kind)
@@ -90,17 +90,17 @@ Section Unary_binders_groups.
        simplify/number_adjuncts.ml lines 372, 620, 750, 833, 924 and 1015. *)
     g_kind_naked_immediates :
       siof_reads k_naked_immediates
-      = Some FlambdaKindModel.Standard_naked_immediate;
+      = Some FlambdaKind.Standard_naked_immediate;
     g_kind_int8s :
-      siof_reads k_int8s = Some FlambdaKindModel.Standard_naked_int8;
+      siof_reads k_int8s = Some FlambdaKind.Standard_naked_int8;
     g_kind_int16s :
-      siof_reads k_int16s = Some FlambdaKindModel.Standard_naked_int16;
+      siof_reads k_int16s = Some FlambdaKind.Standard_naked_int16;
     g_kind_int32s :
-      siof_reads k_int32s = Some FlambdaKindModel.Standard_naked_int32;
+      siof_reads k_int32s = Some FlambdaKind.Standard_naked_int32;
     g_kind_int64s :
-      siof_reads k_int64s = Some FlambdaKindModel.Standard_naked_int64;
+      siof_reads k_int64s = Some FlambdaKind.Standard_naked_int64;
     g_kind_nativeints :
-      siof_reads k_nativeints = Some FlambdaKindModel.Standard_naked_nativeint;
+      siof_reads k_nativeints = Some FlambdaKind.Standard_naked_nativeint;
     (* At every state with [gok], the reading of [T.any_naked_int64] is the
        model's unknown type of naked int64s. Evidence:
        types/grammar/type_grammar.ml line 4376 and more_type_creators.ml
@@ -111,8 +111,8 @@ Section Unary_binders_groups.
         r_type (Rs s) any_naked_int64
         = Some
             (FlambdaTypeGrammar.unknown
-               (FlambdaKindModel.Naked_number
-                  FlambdaKindModel.Kind_naked_int64))
+               (FlambdaKind.Naked_number
+                  FlambdaKind.Kind_naked_int64))
   }.
 
   (* The group of the binders. [kind_reads] maps kinds to the model's
@@ -123,7 +123,7 @@ Section Unary_binders_groups.
   Record gunary_binders (St : gstates) (dacc_c bvar_c kind_c named_c : code)
       {Te Ty Smp Res : Type}
       (Rs : m_state MC -> greadings (El dacc_c) Te Ty Smp (El bvar_c))
-      (kind_reads : El kind_c -> FlambdaKindModel.flambda_kind)
+      (kind_reads : El kind_c -> FlambdaKind.flambda_kind)
       (result_is : Res -> El named_c -> El dacc_c -> Prop)
       (unknown : El kind_c -> m_comp MC Ty)
       (unknown_then_add :

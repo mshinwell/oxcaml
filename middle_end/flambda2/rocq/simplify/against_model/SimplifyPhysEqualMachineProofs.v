@@ -32,7 +32,7 @@
 
    This file follows no file of the compiler. *)
 
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From Simplify.decl Require Target_system Target_ocaml_int.
 From Simplify Require Import Port_monad Kit_laws.
 From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec

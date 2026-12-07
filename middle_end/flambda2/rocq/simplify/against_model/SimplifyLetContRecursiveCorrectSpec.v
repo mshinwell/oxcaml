@@ -52,7 +52,7 @@
    [Recursive] of its arguments ([create_recursive_answers_constructor]). *)
 
 From Stdlib Require Import List.
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From Simplify Require Import Port_monad Kit_laws.
 From SimplifyAgainstModel Require SimplifyExprStateLawsSpec
   SimplifyLetContRecursiveCallsSpec SimplifyLetContRecursiveDownSpec.
@@ -74,10 +74,10 @@ Definition simplify_let_cont_recursive_down_correct_statement : Prop :=
     (Ps : ocaml_state -> SimplifyExprExtraUseReadingsSpec.extra_use_readings)
     (PRp :
        ocaml_state -> Simplify.decl.Flambda_primitive.t ->
-       FlambdaModel.named -> Prop)
+       FlambdaTermLanguage.named -> Prop)
     (PRt :
        ocaml_state -> Simplify.decl.Flambda.Named.t ->
-       FlambdaModel.named -> Prop)
+       FlambdaTermLanguage.named -> Prop)
     (good : good_type),
     SimplifyExprStateLawsSpec.reading_follows (record_states starts)
       (fun s => cont_of (Xs s)) ->

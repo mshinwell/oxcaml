@@ -61,7 +61,7 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProvers FlambdaProversSpec.
 From Simplify Require Import Port_monad.
@@ -93,7 +93,7 @@ Section Unary_groups.
       {Dacc Te Smp BVar : Type}
       (Rs : m_state MC -> greadings Dacc Te (El ty_c) Smp BVar)
       (box : El ty_c -> El mode_c -> m_comp MC (El ty_c))
-      (k : FlambdaKindModel.boxable_number) : Prop :=
+      (k : FlambdaKind.boxable_number) : Prop :=
     forall (ty : El ty_c) (ty_m : FlambdaTypeGrammar.flambda_type)
       (mode : El mode_c),
       gif_returns_ok St (ty, mode) (box ty mode)
@@ -113,7 +113,7 @@ Section Unary_groups.
       (ty_c mode_c mw_c imm_c dacc_c bvar_c named_c : code)
       {Te Smp Kind Res : Type}
       (Rs : m_state MC -> greadings (El dacc_c) Te (El ty_c) Smp (El bvar_c))
-      (kind_reads : Kind -> FlambdaKindModel.flambda_kind)
+      (kind_reads : Kind -> FlambdaKind.flambda_kind)
       (result_is : Res -> El named_c -> El dacc_c -> Prop)
       (naked_immediate : Kind)
       (tag_immediate : El ty_c -> m_comp MC (El ty_c))
@@ -143,31 +143,31 @@ Section Unary_groups.
        (SimplifyUnaryContractsSpec.v). *)
     g_box_float32_ok :
       gbox_reads_ok St ty_c mode_c Rs box_float32
-        FlambdaKindModel.Boxable_naked_float32;
+        FlambdaKind.Boxable_naked_float32;
     g_box_float_ok :
       gbox_reads_ok St ty_c mode_c Rs box_float
-        FlambdaKindModel.Boxable_naked_float;
+        FlambdaKind.Boxable_naked_float;
     g_box_int32_ok :
       gbox_reads_ok St ty_c mode_c Rs box_int32
-        FlambdaKindModel.Boxable_naked_int32;
+        FlambdaKind.Boxable_naked_int32;
     g_box_int64_ok :
       gbox_reads_ok St ty_c mode_c Rs box_int64
-        FlambdaKindModel.Boxable_naked_int64;
+        FlambdaKind.Boxable_naked_int64;
     g_box_nativeint_ok :
       gbox_reads_ok St ty_c mode_c Rs box_nativeint
-        FlambdaKindModel.Boxable_naked_nativeint;
+        FlambdaKind.Boxable_naked_nativeint;
     g_box_vec128_ok :
       gbox_reads_ok St ty_c mode_c Rs box_vec128
-        FlambdaKindModel.Boxable_naked_vec128;
+        FlambdaKind.Boxable_naked_vec128;
     g_box_vec256_ok :
       gbox_reads_ok St ty_c mode_c Rs box_vec256
-        FlambdaKindModel.Boxable_naked_vec256;
+        FlambdaKind.Boxable_naked_vec256;
     g_box_vec512_ok :
       gbox_reads_ok St ty_c mode_c Rs box_vec512
-        FlambdaKindModel.Boxable_naked_vec512;
+        FlambdaKind.Boxable_naked_vec512;
     g_box_mask_ok :
       gbox_reads_ok St ty_c mode_c Rs box_mask
-        FlambdaKindModel.Boxable_naked_mask;
+        FlambdaKind.Boxable_naked_mask;
     (* [bool_], then [this_naked_immediate] of its answer: the type made
        has, at the state after the second call, the reading
        [this_naked_immediate] of 1 if [b] is true and of 0 otherwise. The
@@ -250,7 +250,7 @@ Section Unary_groups.
        evidence is that of [kind_naked_immediate]. *)
     g_naked_immediate_reads :
       kind_reads naked_immediate
-      = FlambdaKindModel.Naked_number FlambdaKindModel.Kind_naked_immediate
+      = FlambdaKind.Naked_number FlambdaKind.Kind_naked_immediate
   }.
 
   (* ====================================================================== *)

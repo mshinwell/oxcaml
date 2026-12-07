@@ -36,7 +36,7 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith Bool List.
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From Simplify Require Import Port_monad.
 From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyMachineReadingsSpec SimplifySimpleEqualCallsSpec.
@@ -48,7 +48,7 @@ Proof.
   generalize (H s1 s2 n s Hok Hheld). unfold gwp.
   destruct (m_run MC _ (equal s1 s2) n s) as [e s' | ex s' | ];
     [ | intros _; exact I | intros _; exact I].
-  intros Hq a x Ha Hx. exact (Hq a (FlambdaModel.Var x) Ha Hx).
+  intros Hq a x Ha Hx. exact (Hq a (FlambdaIdentifiers.Var x) Ha Hx).
 Qed.
 
 Print Assumptions gsimple_equal_all_gives_calls.

@@ -38,8 +38,8 @@
    The statement of the environment of a use. *)
 
 From Stdlib Require Import ZArith List Bool.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaMapProofs FlambdaValueSpec FlambdaSemanticsSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaContainerTypesProofs FlambdaValueSpec FlambdaSemanticsSpec
   FlambdaPrimitiveSpec FlambdaClosuresSpec FlambdaSubkindSpec
   FlambdaRangeSpec.
 From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec.

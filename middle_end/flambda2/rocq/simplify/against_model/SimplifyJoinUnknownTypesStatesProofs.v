@@ -186,7 +186,7 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List String.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.env.Downwards_env.
@@ -420,8 +420,8 @@ Qed.
 
 (* ====================================================================== *)
 From Stdlib Require Import ZArith Bool List String.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaValueSpec FlambdaSemanticsSpec FlambdaClosuresSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaValueSpec FlambdaSemanticsSpec FlambdaClosuresSpec
   FlambdaSubkindSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypeWellFormedSpec FlambdaBindingTime
@@ -796,7 +796,7 @@ Section The_walk.
               /\ shown tenv_d
                    (fun statics valuation =>
                       exists v : value,
-                        FlambdaMapSpec.lookup x valuation = Some v
+                        FlambdaContainerTypesSpec.lookup x valuation = Some v
                         /\ type_satisfied statics valuation v t
                         /\ type_tags_of_blocks valuation t)
                    tenv2 (fun _ _ => True)

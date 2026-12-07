@@ -71,7 +71,7 @@
    file. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaSemanticsSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv FlambdaMeetSpec.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_apply_cont_expr.

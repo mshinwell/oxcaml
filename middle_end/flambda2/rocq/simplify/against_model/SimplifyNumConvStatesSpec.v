@@ -55,9 +55,9 @@ From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_unary_primitive.
 From Simplify.decl Require Flambda.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaSemanticsSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require FlambdaPrimitive.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From SimplifyAgainstModel Require Export
   SimplifyStringLengthStatesSpec.
@@ -94,8 +94,8 @@ Record simple_maker (St : states) : Prop := {
 
 (* The model's conversion from [src_m] to [dst_m]. *)
 Definition conv_u (src_m dst_m : standard_int)
-    : FlambdaPrimitiveModel.unary_primitive :=
-  FlambdaPrimitiveModel.Num_conv src_m dst_m.
+    : FlambdaPrimitive.unary_primitive :=
+  FlambdaPrimitive.Num_conv src_m dst_m.
 
 (* The conclusion of [conv_correct_states] for a result [r]. *)
 Definition conv_correct_answer (R : readings) (term : Named.t)

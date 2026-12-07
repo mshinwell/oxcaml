@@ -53,7 +53,7 @@
    [gmeet_keeps_calls] (SimplifyJoinEquationsMachineSpec.v). *)
 
 From Stdlib Require Import ZArith Bool List.
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From Simplify Require Import Port_monad.
 From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyMachineReadingsSpec.
@@ -71,10 +71,10 @@ Definition gsimple_equal_var_decides {O : Type} {El_o : O -> Type}
     (Rs : m_state MC -> greadings Dacc Te Ty (El El_o El_o1 smp_c) BVar)
     (s1 s2 : El El_o El_o1 smp_c) (s : m_state MC) (e : bool)
     (s' : m_state MC) : Prop :=
-  forall (a : FlambdaModel.simple) (x : FlambdaModel.variable),
+  forall (a : FlambdaIdentifiers.simple) (x : FlambdaIdentifiers.variable),
     r_simple (Rs s) s1 = Some a ->
-    r_simple (Rs s) s2 = Some (FlambdaModel.Var x) ->
-    (e = true <-> a = FlambdaModel.Var x).
+    r_simple (Rs s) s2 = Some (FlambdaIdentifiers.Var x) ->
+    (e = true <-> a = FlambdaIdentifiers.Var x).
 
 (* [gsimple_equal_var_calls] asks, of the states with [ok] that come after
    [s0] and hold both simples ([glater_ok]), that the call [equal s1 s2]
@@ -109,7 +109,7 @@ Definition gsimple_equal_all_gives_calls_statement : Prop :=
     (forall s1 s2 : El El_o El_o1 smp_c,
        gif_returns_ok St (s1, s2) (equal s1 s2)
          (fun s e _ =>
-            forall a b : FlambdaModel.simple,
+            forall a b : FlambdaIdentifiers.simple,
               r_simple (Rs s) s1 = Some a ->
               r_simple (Rs s) s2 = Some b -> (e = true <-> a = b))) ->
     forall (s1 s2 : El El_o El_o1 smp_c) (s0 : m_state MC),

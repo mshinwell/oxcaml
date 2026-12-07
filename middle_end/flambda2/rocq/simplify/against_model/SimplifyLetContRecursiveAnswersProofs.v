@@ -34,12 +34,12 @@
    FlambdaModelExitsProofs.v), and the lists and the continuations
    that a handler's term or the body binds are bound by the
    [Let_cont]; a continuation that the group has a handler for is
-   bound by it (the [lookup_in], FlambdaMapProofs.v).
+   bound by it (the [lookup_in], FlambdaContainerTypesProofs.v).
 
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaMapSpec FlambdaMapProofs
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaContainerTypesSpec FlambdaContainerTypesProofs
   FlambdaExitWorldSpec.
 From Simplify Require Import Port_monad Kit_laws.
 From SimplifyAgainstModel Require Import SimplifyExprCorrectProofs
@@ -59,16 +59,16 @@ Proof.
     unfold SimplifyLetContRecursiveUpClausesSpec.rec_answers_inside,
       FlambdaModelExitsSpec.answers_same_among in Hfail |- *.
     destruct
-      (FlambdaMapSpec.among (FlambdaExitWorldSpec.exit_cont w) (map fst hs)).
+      (FlambdaContainerTypesSpec.among (FlambdaExitWorldSpec.exit_cont w) (map fst hs)).
     - discriminate Hfail.
     - exact (Hf vars w Hfail o). }
   split; [ | split].
   - intros k Hk.
-    destruct (FlambdaMapSpec.lookup k hs) as [h | ] eqn:E;
+    destruct (FlambdaContainerTypesSpec.lookup k hs) as [h | ] eqn:E;
       [ | exact (False_ind _ (Hk eq_refl))].
     exact (Ha k
              (Binds_cont_recursive hs b k h
-                (FlambdaMapProofs.lookup_in k h hs E))).
+                (FlambdaContainerTypesProofs.lookup_in k h hs E))).
   - intros k params md h Hin. split.
     + exact (Hs params (Binds_recursive_params hs b k params md h Hin)).
     + split; [exact Hfi | split].

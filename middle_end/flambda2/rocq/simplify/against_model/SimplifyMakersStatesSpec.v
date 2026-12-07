@@ -60,7 +60,7 @@
    compiler. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProversSpec.
@@ -137,7 +137,7 @@ Record makers_claims (St : states) (Rs : ocaml_state -> readings)
       if_returns_ok St (p1, p2) (P.compare p1 p2)
         (fun s c _ =>
            c = 0%Z ->
-           forall d : FlambdaModel.named,
+           forall d : FlambdaTermLanguage.named,
              primitive_reads (Rs s) p1 d -> primitive_reads (Rs s) p2 d);
   (* The term of a number is that of a simple whose reading at the state
      after is the model's tagged constant of the number's value. See
@@ -153,8 +153,8 @@ Record makers_claims (St : states) (Rs : ocaml_state -> readings)
            exists v : Simple.t,
              named = Simplify.decl.Flambda.Simple v
              /\ simple_reads (Rs s') v
-                  (FlambdaModel.Const
-                     (FlambdaModel.Tagged_immediate (value_of (Rs s') i))));
+                  (FlambdaIdentifiers.Const
+                     (FlambdaIdentifiers.Tagged_immediate (value_of (Rs s') i))));
   (* [Num.to_const] and then [Simple.const] on its answer give a simple
      whose reading at the state after the second call is the model's tagged
      constant of the number's value. See simplify/number_adjuncts.ml, line
@@ -166,8 +166,8 @@ Record makers_claims (St : states) (Rs : ocaml_state -> readings)
            later_ok St s1 c (Simplify.decl.Simple.const c)
              (fun _ v s2 =>
                 simple_reads (Rs s2) v
-                  (FlambdaModel.Const
-                     (FlambdaModel.Tagged_immediate (value_of (Rs s2) i)))));
+                  (FlambdaIdentifiers.Const
+                     (FlambdaIdentifiers.Tagged_immediate (value_of (Rs s2) i)))));
   (* The simple of the integer 0 at the kind of tagged immediates has, at
      the state after, the model's tagged constant 0 as a reading. See
      term_basics/simple.ml, lines 52 to 53, and
@@ -180,7 +180,7 @@ Record makers_claims (St : states) (Rs : ocaml_state -> readings)
            later_ok St s1 (mw, kind) (Simple.const_int_of_kind mw kind 0%Z)
              (fun _ v s2 =>
                 simple_reads (Rs s2) v
-                  (FlambdaModel.Const (FlambdaModel.Tagged_immediate 0))));
+                  (FlambdaIdentifiers.Const (FlambdaIdentifiers.Tagged_immediate 0))));
   (* [SPR.create] returns a result made of the term and the accumulator
      given. See simplify/simplify_primitive_result.ml, lines 27 to 33, and
      simplify/simplified_named.ml, lines 38 to 61. *)
@@ -232,7 +232,7 @@ Record makers_claims (St : states) (Rs : ocaml_state -> readings)
   make_variable_of_one_constant_ok :
     forall (dacc : DA.t) (x : Bound_var.t) (ty : T.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (ty_m : FlambdaTypeGrammar.flambda_type) (c : FlambdaModel.const),
+      (ty_m : FlambdaTypeGrammar.flambda_type) (c : FlambdaIdentifiers.const),
       if_returns_ok St (dacc, x, ty) (DA.add_variable dacc x ty)
         (fun s dacc' s' =>
            env_reads (Rs s) (accumulator_typing_env (Xs s) dacc) tenv ->
@@ -344,8 +344,8 @@ Record result_makers_claims (St : states) (Rs : ocaml_state -> readings)
            later_ok St s1 c (Simplify.decl.Simple.const c)
              (fun _ v s2 =>
                 simple_reads (Rs s2) v
-                  (FlambdaModel.Const
-                     (FlambdaModel.Naked_immediate (result_value Q i)))))
+                  (FlambdaIdentifiers.Const
+                     (FlambdaIdentifiers.Naked_immediate (result_value Q i)))))
 }.
 
 (* The group [gresult_makers_claims] over a machine. *)

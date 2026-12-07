@@ -61,9 +61,9 @@ From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_unary_primitive.
 From Simplify.decl Require Debuginfo.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaSemanticsSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require FlambdaPrimitive.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From SimplifyAgainstModel Require Export
   SimplifyUnaryArithSplitStatesSpec.
@@ -76,9 +76,9 @@ Import ListNotations.
 (* ======================================================================== *)
 
 (* The model's primitive, and the function of the Rocq text of Simplify. *)
-Definition reinterp_u : FlambdaPrimitiveModel.unary_primitive :=
-  FlambdaPrimitiveModel.Reinterpret_64_bit_word
-    FlambdaPrimitiveModel.Tagged_int63_as_unboxed_int64.
+Definition reinterp_u : FlambdaPrimitive.unary_primitive :=
+  FlambdaPrimitive.Reinterpret_64_bit_word
+    FlambdaPrimitive.Tagged_int63_as_unboxed_int64.
 
 Definition reinterp_simplify (dacc : DA.t) (term : Named.t) (arg : Simple.t)
     (arg_ty : T.t) (x : Bound_var.t) : M SPR.t :=
@@ -89,7 +89,7 @@ Definition reinterp_simplify (dacc : DA.t) (term : Named.t) (arg : Simple.t)
 (* The model's unknown type of the naked [int64]s. *)
 Definition naked_int64_unknown : flambda_type :=
   FlambdaTypeGrammar.unknown
-    (FlambdaKindModel.Naked_number FlambdaKindModel.Kind_naked_int64).
+    (FlambdaKind.Naked_number FlambdaKind.Kind_naked_int64).
 
 (* A nest of premises on the calls [DA.denv], [DE.typing_env] and
    [T.meet_equals_tagged_immediates], anchored at [s0]: if the prover returns,
@@ -352,7 +352,7 @@ Definition reinterp_tagged_int64_unknown_states_statement : Prop :=
 (* The kind of the model's primitive is the kind of the naked [int64]s. *)
 Definition reinterp_kind_statement : Prop :=
   SimplifyUnaryBindsSpec.unary_kind reinterp_u
-  = FlambdaKindModel.Naked_number FlambdaKindModel.Kind_naked_int64.
+  = FlambdaKind.Naked_number FlambdaKind.Kind_naked_int64.
 
 (* [kind_contracts_ok] (SimplifyUnaryGroupsStatesSpec.v), [makers_claims]
    (SimplifyMakersStatesSpec.v) and [result_flags_claims]

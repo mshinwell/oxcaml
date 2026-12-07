@@ -41,7 +41,7 @@
    compiler source file and takes no line from one. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar.
 From Simplify Require Import Port_monad Kit_laws.
 From Simplify.decl Require Bound_parameter Bound_parameters
@@ -80,8 +80,8 @@ Record parameters (R : readings) (X : expr_readings) (J : join_readings)
      [K.With_subkind.kind] returns a kind whose reading by [kind_of] is
      [k]. Read: kinds/flambda_kind.ml 904 (the field of the record). *)
   subkind_kind :
-    forall (ks : K.With_subkind.t) (k : FlambdaKindModel.flambda_kind)
-      (sk : FlambdaKindModel.param_subkind),
+    forall (ks : K.With_subkind.t) (k : FlambdaKind.flambda_kind)
+      (sk : FlambdaKind.param_subkind),
       subkind_of X ks = Some (k, sk) ->
       if_returns (K.With_subkind.kind ks) (fun k' => kind_of k' = k);
   (* [T.bottom k'] returns a type whose reading is the model's bottom type

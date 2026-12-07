@@ -46,7 +46,7 @@
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProversSpec.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
-From OxCamlFlambda2 Require FlambdaKindModel.
+From OxCamlFlambda2 Require FlambdaKind.
 From Simplify Require Import Port_monad.
 From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyCodesSpec SimplifyMachineReadingsSpec.
@@ -84,8 +84,8 @@ Section Unary_arith_premises.
   Record gunary_arith_claims (St : gstates)
       (siof_c ty_c dacc_c bvar_c named_c : code) {Te Smp Kind Res : Type}
       (Rs : m_state MC -> greadings (El dacc_c) Te (El ty_c) Smp (El bvar_c))
-      (kind_reads : Kind -> FlambdaKindModel.flambda_kind)
-      (kind_of_siof : El siof_c -> FlambdaKindModel.flambda_kind)
+      (kind_reads : Kind -> FlambdaKind.flambda_kind)
+      (kind_of_siof : El siof_c -> FlambdaKind.flambda_kind)
       (acc_te : m_state MC -> El dacc_c -> Te)
       (result_is : Res -> El named_c -> El dacc_c -> Prop)
       (to_kind : El siof_c -> m_comp MC Kind)

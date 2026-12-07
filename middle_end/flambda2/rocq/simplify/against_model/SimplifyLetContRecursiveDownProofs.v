@@ -76,9 +76,9 @@
    it. *)
 
 From Stdlib Require Import ZArith List Bool.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaMapProofs FlambdaValueSpec FlambdaSemanticsSpec
-  FlambdaApplyProofs FlambdaPrimitiveSpec FlambdaClosuresSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaContainerTypesProofs FlambdaValueSpec FlambdaSemanticsSpec
+  FlambdaInlineProofs FlambdaPrimitiveSpec FlambdaClosuresSpec
   FlambdaSubkindSpec FlambdaRangeSpec FlambdaAlphaSpec FlambdaNominalSpec
   FlambdaBindersSpec FlambdaContextSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
@@ -131,10 +131,10 @@ Local Abbreviation uses_of_type :=
 Local Abbreviation kept_type :=
   (ocaml_state -> DAt -> ocaml_state -> DAt -> Prop).
 Local Abbreviation reads_type :=
-  (ocaml_state -> FlE -> FlambdaModel.expr -> Prop).
+  (ocaml_state -> FlE -> FlambdaTermLanguage.expr -> Prop).
 Local Abbreviation asks_type :=
   (ocaml_state -> DAt -> Typing_env.t -> (Kc -> handler_metadata) -> FlE ->
-   FlambdaModel.expr -> Prop).
+   FlambdaTermLanguage.expr -> Prop).
 
 (* ======================================================================== *)
 (* 1. Of the lists                                                          *)
@@ -158,11 +158,11 @@ Qed.
    the first turn of its continuation, or the term that it had. *)
 Lemma lookup_handlers_after (hist : list rec_turn) (k : continuation)
     (hs : group_type) (params : list variable) (metadata : handler_metadata)
-    (h : FlambdaModel.expr) :
-  FlambdaMapSpec.lookup k (handlers_after hist hs)
+    (h : FlambdaTermLanguage.expr) :
+  FlambdaContainerTypesSpec.lookup k (handlers_after hist hs)
   = Some (Handler params metadata h) ->
-  exists h0 : FlambdaModel.expr,
-    FlambdaMapSpec.lookup k hs = Some (Handler params metadata h0)
+  exists h0 : FlambdaTermLanguage.expr,
+    FlambdaContainerTypesSpec.lookup k hs = Some (Handler params metadata h0)
     /\ h
        = match turn_of k hist with
          | Some t => rt_variant t
@@ -171,7 +171,7 @@ Lemma lookup_handlers_after (hist : list rec_turn) (k : continuation)
 Proof.
   unfold handlers_after.
   induction hs as [ | [k0 [p0 m0 h0]] l IH]; [discriminate | ].
-  cbn [map FlambdaMapSpec.lookup handler_after].
+  cbn [map FlambdaContainerTypesSpec.lookup handler_after].
   destruct (Pos.eqb k k0) eqn:E; [ | exact IH].
   intro H. injection H as E1 E2 E3. subst p0 m0 h.
   exists h0. split; [reflexivity | ].
@@ -182,10 +182,10 @@ Qed.
    continuation the handler that is with it in the list. *)
 Lemma lookup_of_in {A : Type} (k : positive) (a : A)
     (l : list (positive * A)) :
-  NoDup (map fst l) -> In (k, a) l -> FlambdaMapSpec.lookup k l = Some a.
+  NoDup (map fst l) -> In (k, a) l -> FlambdaContainerTypesSpec.lookup k l = Some a.
 Proof.
   induction l as [ | [k0 a0] l IH]; [intros _ [] | ].
-  cbn [map fst FlambdaMapSpec.lookup In]. intros Hnd [E | Hin].
+  cbn [map fst FlambdaContainerTypesSpec.lookup In]. intros Hnd [E | Hin].
   - injection E as E1 E2. subst k0 a0. rewrite Pos.eqb_refl. reflexivity.
   - destruct (proj1 (NoDup_cons_iff k0 (map fst l)) Hnd) as [Hnot Hnd'].
     destruct (Pos.eqb k k0) eqn:E.
@@ -202,11 +202,11 @@ Lemma group_variant
     (f :
        continuation * continuation_handler ->
        continuation * continuation_handler)
-    (body : FlambdaModel.expr) (hs : group_type) :
+    (body : FlambdaTermLanguage.expr) (hs : group_type) :
   (forall (k : continuation) (params : list variable)
-     (metadata : handler_metadata) (h : FlambdaModel.expr),
+     (metadata : handler_metadata) (h : FlambdaTermLanguage.expr),
      In (k, Handler params metadata h) hs ->
-     exists h' : FlambdaModel.expr,
+     exists h' : FlambdaTermLanguage.expr,
        f (k, Handler params metadata h) = (k, Handler params metadata h')
        /\ variant h h') ->
   forall before : group_type,
@@ -326,19 +326,19 @@ Definition turn_known (St : states) (Rs : ocaml_state -> readings)
           (rt_target t) sm
         = true)
   /\ exists (params : list variable) (metadata : handler_metadata),
-       FlambdaMapSpec.lookup (rt_k t) (ro_handlers o)
+       FlambdaContainerTypesSpec.lookup (rt_k t) (ro_handlers o)
        = Some (Handler params metadata (rt_term t)).
 
 (* THE LOOP, BY RECURSION ON ITS FUEL. *)
 Lemma rec_loop_down (starts : run_start -> Prop)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
-    (good : good_type) (covered : FlambdaModel.expr -> Prop)
+    (good : good_type) (covered : FlambdaTermLanguage.expr -> Prop)
     (uses_of : uses_of_type) (kept : kept_type) (reads : reads_type)
     (asks : asks_type) (f1 : fuel) (s : ocaml_state) (dacc : DAt)
     (tenv : Typing_env.t) (metadata_of : Kc -> handler_metadata) (n : nat)
     (o : rec_opening) (s0 : ocaml_state) (dacc0 : DAt) (se0 : SEt)
-    (body'' : FlambdaModel.expr) (cx : rec_context) (dtu : dtu_type)
+    (body'' : FlambdaTermLanguage.expr) (cx : rec_context) (dtu : dtu_type)
     (LOOP : loop_type) (out : SEt * DAt) (s' : ocaml_state) :
   let St := record_states starts in
   down_at St Rs Xs Ss Wks good covered uses_of kept reads asks

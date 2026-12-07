@@ -35,7 +35,7 @@
    Assumptions] does not list them. *)
 
 From Stdlib Require Import ZArith Bool List Permutation.
-From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaPrimitiveModel
+From OxCamlFlambda2 Require Import FlambdaKind FlambdaPrimitive
   FlambdaPrimitiveSpec.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From Simplify Require Import Port_monad Kit_laws.

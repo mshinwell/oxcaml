@@ -65,7 +65,7 @@ From Simplify.decl Require Bound_pattern Closure_info Downwards_acc
   Downwards_env Flambda Lifted_constant_state Named_rewrite_id Or_invalid
   Removed_operations Simplified_expr Simplified_named Simplify_named
   Simplify_named_result.
-From OxCamlFlambda2 Require Import FlambdaModel.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage.
 From OxCamlFlambda2 Require FlambdaAlphaSpec FlambdaContextSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnv FlambdaMeetKeepsSpec
   FlambdaTypeGrammar FlambdaMeetSpec.

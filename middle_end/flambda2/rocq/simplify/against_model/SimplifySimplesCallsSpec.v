@@ -61,7 +61,7 @@
    machine of the text, at simplify/simplify_simple.ml, lines 25, 28, 29. *)
 
 From Stdlib Require Import ZArith Bool List.
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaBindingTime
   FlambdaTypingEnv.
 From Simplify Require Import Port_monad.
@@ -87,12 +87,12 @@ Definition gtype_simple_typed {O : Type} {El_o : O -> Type} {O1 : Type}
     (answer : El El_o El_o1 ty_c * El El_o El_o1 smp_c) (s' : m_state MC)
     : Prop :=
   forall (tenv : FlambdaTypingEnv.Typing_env.t)
-    (arg_m : FlambdaModel.simple),
+    (arg_m : FlambdaIdentifiers.simple),
     r_env (Rs s) te tenv ->
     r_simple (Rs s) smp = Some arg_m ->
     FlambdaTypingEnv.Typing_env.mem_simple None tenv arg_m = true ->
     exists (ty_m : FlambdaTypeGrammar.flambda_type)
-      (c_m : FlambdaModel.simple),
+      (c_m : FlambdaIdentifiers.simple),
       FlambdaTypingEnv.Typing_env.type_simple_in_term_exn tenv
         (Some mode_m) arg_m
       = Some (Some (ty_m, c_m))
@@ -135,7 +135,7 @@ Definition gcoercion_is_id {O : Type} {El_o : O -> Type} {O1 : Type}
     (is_id : El El_o El_o1 co_c -> m_comp MC bool)
     (smp : El El_o El_o1 smp_c) (s : m_state MC)
     (co : El El_o El_o1 co_c) (s1 : m_state MC) : Prop :=
-  forall c_m : FlambdaModel.simple,
+  forall c_m : FlambdaIdentifiers.simple,
     r_simple (Rs s) smp = Some c_m ->
     glater_ok St s1 co (is_id co) (fun _ b _ => b = true).
 
@@ -196,7 +196,7 @@ Definition gcoercion_all_gives_calls_statement : Prop :=
     (forall smp : El El_o El_o1 smp_c,
        gif_returns_ok St smp (coercion smp)
          (fun s co _ =>
-            forall c_m : FlambdaModel.simple,
+            forall c_m : FlambdaIdentifiers.simple,
               r_simple (Rs s) smp = Some c_m ->
               gif_returns_ok St co (is_id co) (fun _ b _ => b = true))) ->
     forall (smp : El El_o El_o1 smp_c) (s0 : m_state MC),

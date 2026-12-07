@@ -34,8 +34,8 @@
    that text, and writes out no function of it. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaPrimitiveModel FlambdaValueSpec FlambdaSemanticsSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaPrimitive FlambdaValueSpec FlambdaSemanticsSpec
   FlambdaPrimitiveSpec.
 From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
@@ -98,7 +98,7 @@ Qed.
 
 (* No name of it is under a [Get_tag] relation. *)
 Lemma unknown_tags_hold (good : start_property) (tenv : Typing_env.t)
-    (x_m : variable) (d : FlambdaModel.named) (k : flambda_kind) :
+    (x_m : variable) (d : FlambdaTermLanguage.named) (k : flambda_kind) :
   type_tags_hold good tenv x_m d (unknown k).
 Proof.
   intros statics hp hp' rd rd' vars valuation v _ _ _ n w Hin.
@@ -208,7 +208,7 @@ Section Under_the_contracts.
      which a run starts once [d] has run. *)
   Lemma add_typed_starts (good good' : start_property) (dacc : DA.t)
       (x : Bound_var.t) (ty : T.t) (tenv : Typing_env.t) (x_m : variable)
-      (d : FlambdaModel.named) (kind_m : flambda_kind)
+      (d : FlambdaTermLanguage.named) (kind_m : flambda_kind)
       (types : flambda_type -> Prop) (ty_m : flambda_type) :
     accumulator_reads R dacc tenv ->
     type_reads R ty ty_m ->
@@ -288,7 +288,7 @@ Section Under_the_contracts.
      binds, and where the flag is false it does not reify. *)
   Lemma create_binds_any (good good' : start_property) (x_m : variable)
       (kind_m : flambda_kind) (tenv tenv' : Typing_env.t)
-      (d : FlambdaModel.named) (prim : P.t) (dbg : Debuginfo.t) (b : bool)
+      (d : FlambdaTermLanguage.named) (prim : P.t) (dbg : Debuginfo.t) (b : bool)
       (dacc' : DA.t) :
     result_term_reads R (Simplify.decl.Simplified_named.Prim prim dbg) d ->
     accumulator_reads R dacc' tenv' ->
@@ -320,7 +320,7 @@ Section Under_the_contracts.
 
   (* If either unit gives the term of a primitive the reading [d], the
      same primitive has the reading [d] as the term of a result. *)
-  Lemma kinds_result_term (term : Named.t) (d : FlambdaModel.named) :
+  Lemma kinds_result_term (term : Named.t) (d : FlambdaTermLanguage.named) :
     kinds_term_reads R term d ->
     exists (prim : P.t) (dbg : Debuginfo.t),
       term = Simplify.decl.Flambda.Prim prim dbg
@@ -332,7 +332,7 @@ Section Under_the_contracts.
     right; right; right; exact H.
   Qed.
 
-  Lemma unary_result_term (term : Named.t) (d : FlambdaModel.named) :
+  Lemma unary_result_term (term : Named.t) (d : FlambdaTermLanguage.named) :
     unary_term_reads R term d ->
     exists (prim : P.t) (dbg : Debuginfo.t),
       term = Simplify.decl.Flambda.Prim prim dbg
@@ -348,7 +348,7 @@ Section Under_the_contracts.
      kinds). *)
   Lemma create_binds (good good' : start_property) (x_m : variable)
       (kind_m : flambda_kind) (tenv tenv' : Typing_env.t)
-      (d : FlambdaModel.named) (term : Named.t) (dacc' : DA.t) :
+      (d : FlambdaTermLanguage.named) (term : Named.t) (dacc' : DA.t) :
     kinds_term_reads R term d ->
     accumulator_reads R dacc' tenv' ->
     let_starts good good' tenv x_m kind_m d tenv' ->

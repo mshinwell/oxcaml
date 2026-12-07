@@ -34,7 +34,7 @@
    the compiler. *)
 
 From Stdlib Require Import List.
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaBindingTime
   FlambdaTypingEnv FlambdaTypingEnvRefinementSpec
   FlambdaSimplifyPrimitivesSpec.
@@ -106,7 +106,7 @@ Proof.
   unfold Simplify.Simplify_simple.simplify_simple.
   apply (if_returns_match_exn _ _ _ _ (fun answer : T.t * Simple.t =>
            exists (ty_m : FlambdaTypeGrammar.flambda_type)
-             (c_m : FlambdaModel.simple),
+             (c_m : FlambdaIdentifiers.simple),
              type_reads R (fst answer) ty_m
              /\ simple_reads R (snd answer) c_m
              /\ FlambdaTypingEnv.Typing_env.type_simple_in_term_exn tenv
@@ -142,7 +142,7 @@ Qed.
 (* A simple bound at the normal mode is in the environment. A lemma of
    the model. *)
 Lemma mem_normal_mem_none (tenv : FlambdaTypingEnv.Typing_env.t)
-    (s : FlambdaModel.simple) :
+    (s : FlambdaIdentifiers.simple) :
   FlambdaTypingEnv.Typing_env.mem_simple
     (Some FlambdaBindingTime.Name_mode.normal) tenv s = true ->
   FlambdaTypingEnv.Typing_env.mem_simple None tenv s = true.

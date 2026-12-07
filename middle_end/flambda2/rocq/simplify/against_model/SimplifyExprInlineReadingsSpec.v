@@ -42,7 +42,7 @@
    [Let.pattern_match] gives it a fresh name. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaBindersSpec.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind FlambdaBindersSpec.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.env.Upwards_acc.
 From Simplify.decl Require Are_rebuilding_terms Bound_parameter
@@ -70,12 +70,12 @@ Record inline_readings : Type := {
      The contract on [Name_occurrences.remove_var] can fail if two
      variables have the same reading. *)
   var_of :
-    Simplify.decl.Variable_.t -> option FlambdaModel.variable;
+    Simplify.decl.Variable_.t -> option FlambdaIdentifiers.variable;
   (* The kind of a variable in the model, meant to be the kind that the
      compiler gives it ([Variable.kind]). Under its premises,
      [re_create_let] requires this kind for the resulting [Let]. *)
   var_kind :
-    Simplify.decl.Variable_.t -> FlambdaKindModel.flambda_kind;
+    Simplify.decl.Variable_.t -> FlambdaKind.flambda_kind;
   (* The variable and the name mode of a bound variable. The contract on
      [Bound_var.create] is false if they are given wrongly. *)
   bv_var : Simplify.decl.Bound_var.t -> Simplify.decl.Variable_.t;
@@ -93,28 +93,28 @@ Record inline_readings : Type := {
 (* The parameters of a handler have the readings [params], in order. *)
 Definition params_read (I : inline_readings)
     (bp : Simplify.decl.Bound_parameters.t)
-    (params : list FlambdaModel.variable) : Prop :=
+    (params : list FlambdaIdentifiers.variable) : Prop :=
   Forall2 (fun p x => var_of I (bp_var I p) = Some x) (bps_list I bp) params.
 
 (* The kinds of the parameters of a handler: those of their variables. *)
 Definition params_kinds (I : inline_readings)
     (bp : Simplify.decl.Bound_parameters.t)
-    : list FlambdaKindModel.flambda_kind :=
+    : list FlambdaKind.flambda_kind :=
   map (fun p => var_kind I (bp_var I p)) (bps_list I bp).
 
 (* The argument [a] is the variable [x]. *)
-Definition is_own (x : FlambdaModel.variable) (a : FlambdaModel.simple)
+Definition is_own (x : FlambdaIdentifiers.variable) (a : FlambdaIdentifiers.simple)
     : bool :=
   match a with
-  | FlambdaModel.Var y => Pos.eqb x y
+  | FlambdaIdentifiers.Var y => Pos.eqb x y
   | _ => false
   end.
 
 (* A parameter keeps its [Let] unless its argument is its own variable. This
    models inline_linearly_used_continuation (Simplify_apply_cont_expr.v):
    [Delete_binding] where [Simple.equal arg (Simple.var param_var)]. *)
-Definition own_mask (params : list FlambdaModel.variable)
-    (args : list FlambdaModel.simple) : list bool :=
+Definition own_mask (params : list FlambdaIdentifiers.variable)
+    (args : list FlambdaIdentifiers.simple) : list bool :=
   map (fun xa => negb (is_own (fst xa) (snd xa))) (combine params args).
 
 (* [k] has in the upwards environment a handler to inline: its parameters
@@ -123,9 +123,9 @@ Definition own_mask (params : list FlambdaModel.variable)
 Definition inlined_to (X : expr_readings) (U : up_readings)
     (I : inline_readings) (uacc : Simplify.decl.Upwards_acc.t)
     (k : Simplify.decl.Continuation.t)
-    (params : list FlambdaModel.variable)
-    (kinds : list FlambdaKindModel.flambda_kind)
-    (handler' : FlambdaModel.expr) : Prop :=
+    (params : list FlambdaIdentifiers.variable)
+    (kinds : list FlambdaKind.flambda_kind)
+    (handler' : FlambdaTermLanguage.expr) : Prop :=
   exists (bp : Simplify.decl.Bound_parameters.t)
     (re : Simplify.decl.Rebuilt_expr.t)
     (fno : Simplify.decl.Name_occurrences.t)

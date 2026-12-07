@@ -49,8 +49,8 @@
    cites are under middle_end/flambda2/. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel
-  FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind
+  FlambdaPrimitive.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProvers FlambdaProversSpec.
 From Simplify Require Import Port_monad Kit_laws.
@@ -69,47 +69,47 @@ Local Open Scope Z_scope.
 
 (* This gives the model's kind of boxed number of the same name. *)
 Definition boxable_of_compiler (k : K.Boxable_number.t)
-    : FlambdaKindModel.boxable_number :=
+    : FlambdaKind.boxable_number :=
   match k with
-  | K.Boxable_number.Naked_float32 => FlambdaKindModel.Boxable_naked_float32
-  | K.Boxable_number.Naked_float => FlambdaKindModel.Boxable_naked_float
-  | K.Boxable_number.Naked_int32 => FlambdaKindModel.Boxable_naked_int32
-  | K.Boxable_number.Naked_int64 => FlambdaKindModel.Boxable_naked_int64
+  | K.Boxable_number.Naked_float32 => FlambdaKind.Boxable_naked_float32
+  | K.Boxable_number.Naked_float => FlambdaKind.Boxable_naked_float
+  | K.Boxable_number.Naked_int32 => FlambdaKind.Boxable_naked_int32
+  | K.Boxable_number.Naked_int64 => FlambdaKind.Boxable_naked_int64
   | K.Boxable_number.Naked_nativeint =>
-    FlambdaKindModel.Boxable_naked_nativeint
-  | K.Boxable_number.Naked_vec128 => FlambdaKindModel.Boxable_naked_vec128
-  | K.Boxable_number.Naked_vec256 => FlambdaKindModel.Boxable_naked_vec256
-  | K.Boxable_number.Naked_vec512 => FlambdaKindModel.Boxable_naked_vec512
-  | K.Boxable_number.Naked_mask => FlambdaKindModel.Boxable_naked_mask
+    FlambdaKind.Boxable_naked_nativeint
+  | K.Boxable_number.Naked_vec128 => FlambdaKind.Boxable_naked_vec128
+  | K.Boxable_number.Naked_vec256 => FlambdaKind.Boxable_naked_vec256
+  | K.Boxable_number.Naked_vec512 => FlambdaKind.Boxable_naked_vec512
+  | K.Boxable_number.Naked_mask => FlambdaKind.Boxable_naked_mask
   end.
 
 (* This gives the model's naked number kind of the same name. *)
 Definition naked_number_kind_of_compiler (k : K.Naked_number_kind.t)
-    : FlambdaKindModel.naked_number_kind :=
+    : FlambdaKind.naked_number_kind :=
   match k with
   | K.Naked_number_kind.Naked_immediate =>
-    FlambdaKindModel.Kind_naked_immediate
-  | K.Naked_number_kind.Naked_float32 => FlambdaKindModel.Kind_naked_float32
-  | K.Naked_number_kind.Naked_float => FlambdaKindModel.Kind_naked_float
-  | K.Naked_number_kind.Naked_int8 => FlambdaKindModel.Kind_naked_int8
-  | K.Naked_number_kind.Naked_int16 => FlambdaKindModel.Kind_naked_int16
-  | K.Naked_number_kind.Naked_int32 => FlambdaKindModel.Kind_naked_int32
-  | K.Naked_number_kind.Naked_int64 => FlambdaKindModel.Kind_naked_int64
+    FlambdaKind.Kind_naked_immediate
+  | K.Naked_number_kind.Naked_float32 => FlambdaKind.Kind_naked_float32
+  | K.Naked_number_kind.Naked_float => FlambdaKind.Kind_naked_float
+  | K.Naked_number_kind.Naked_int8 => FlambdaKind.Kind_naked_int8
+  | K.Naked_number_kind.Naked_int16 => FlambdaKind.Kind_naked_int16
+  | K.Naked_number_kind.Naked_int32 => FlambdaKind.Kind_naked_int32
+  | K.Naked_number_kind.Naked_int64 => FlambdaKind.Kind_naked_int64
   | K.Naked_number_kind.Naked_nativeint =>
-    FlambdaKindModel.Kind_naked_nativeint
-  | K.Naked_number_kind.Naked_vec128 => FlambdaKindModel.Kind_naked_vec128
-  | K.Naked_number_kind.Naked_vec256 => FlambdaKindModel.Kind_naked_vec256
-  | K.Naked_number_kind.Naked_vec512 => FlambdaKindModel.Kind_naked_vec512
-  | K.Naked_number_kind.Naked_mask => FlambdaKindModel.Kind_naked_mask
+    FlambdaKind.Kind_naked_nativeint
+  | K.Naked_number_kind.Naked_vec128 => FlambdaKind.Kind_naked_vec128
+  | K.Naked_number_kind.Naked_vec256 => FlambdaKind.Kind_naked_vec256
+  | K.Naked_number_kind.Naked_vec512 => FlambdaKind.Kind_naked_vec512
+  | K.Naked_number_kind.Naked_mask => FlambdaKind.Kind_naked_mask
   end.
 
-Definition kind_of_compiler (k : K.t) : FlambdaKindModel.flambda_kind :=
+Definition kind_of_compiler (k : K.t) : FlambdaKind.flambda_kind :=
   match k with
-  | K.Value => FlambdaKindModel.Value
+  | K.Value => FlambdaKind.Value
   | K.Naked_number nk =>
-    FlambdaKindModel.Naked_number (naked_number_kind_of_compiler nk)
-  | K.Region => FlambdaKindModel.Region
-  | K.Rec_info => FlambdaKindModel.Rec_info
+    FlambdaKind.Naked_number (naked_number_kind_of_compiler nk)
+  | K.Region => FlambdaKind.Region
+  | K.Rec_info => FlambdaKind.Rec_info
   end.
 
 (* This gives the model's primitive of the same name for four unary
@@ -117,35 +117,35 @@ Definition kind_of_compiler (k : K.t) : FlambdaKindModel.flambda_kind :=
    [Box_number] is dropped: the model's [Box_number] has none, and the value
    that it makes has no identity. *)
 Definition unary_of_compiler (prim : P.unary_primitive)
-    : option FlambdaPrimitiveModel.unary_primitive :=
+    : option FlambdaPrimitive.unary_primitive :=
   match prim with
-  | P.Tag_immediate => Some FlambdaPrimitiveModel.Tag_immediate
+  | P.Tag_immediate => Some FlambdaPrimitive.Tag_immediate
   | P.Box_number k _ =>
-    Some (FlambdaPrimitiveModel.Box_number (boxable_of_compiler k))
+    Some (FlambdaPrimitive.Box_number (boxable_of_compiler k))
   | P.Is_int variant_only =>
-    Some (FlambdaPrimitiveModel.Is_int variant_only)
-  | P.Get_tag => Some FlambdaPrimitiveModel.Get_tag
+    Some (FlambdaPrimitive.Is_int variant_only)
+  | P.Get_tag => Some FlambdaPrimitive.Get_tag
   | _ => None
   end.
 
 (* A unary primitive on a simple has as a reading the model's primitive
    ([unary_of_compiler]) on a reading of the simple. *)
 Definition unary_primitive_reads (R : readings) (prim : P.t)
-    (d : FlambdaModel.named) : Prop :=
+    (d : FlambdaTermLanguage.named) : Prop :=
   match prim with
   | P.Unary u arg =>
-    exists (u_m : FlambdaPrimitiveModel.unary_primitive)
-      (arg_m : FlambdaModel.simple),
+    exists (u_m : FlambdaPrimitive.unary_primitive)
+      (arg_m : FlambdaIdentifiers.simple),
       unary_of_compiler u = Some u_m
       /\ simple_reads R arg arg_m
-      /\ d = FlambdaModel.Prim (FlambdaPrimitiveModel.Unary u_m) [arg_m]
+      /\ d = FlambdaTermLanguage.Prim (FlambdaPrimitive.Unary u_m) [arg_m]
   | _ => False
   end.
 
 (* A term has as a reading a reading of its primitive, with any debugging
    information. *)
 Definition unary_term_reads (R : readings) (term : Named.t)
-    (d : FlambdaModel.named) : Prop :=
+    (d : FlambdaTermLanguage.named) : Prop :=
   match term with
   | Simplify.decl.Flambda.Prim prim _ => unary_primitive_reads R prim d
   | _ => False
@@ -156,7 +156,7 @@ Definition unary_term_reads (R : readings) (term : Named.t)
    and its type, and [d] of the term given to Simplify. *)
 Definition unary_inputs_read (R : readings) (dacc : DA.t) (term : Named.t)
     (arg : Simple.t) (arg_ty : T.t) (tenv : FlambdaTypingEnv.Typing_env.t)
-    (d : FlambdaModel.named) (arg_m : FlambdaModel.simple)
+    (d : FlambdaTermLanguage.named) (arg_m : FlambdaIdentifiers.simple)
     (ty_m : FlambdaTypeGrammar.flambda_type) : Prop :=
   accumulator_reads R dacc tenv
   /\ simple_reads R arg arg_m
@@ -172,7 +172,7 @@ Definition unary_inputs_read (R : readings) (dacc : DA.t) (term : Named.t)
    numbers of kind [k] with contents [ty_m], at some allocation mode. *)
 Definition box_reads (R : readings)
     (box : T.t -> Alloc_mode.For_types.t -> M T.t)
-    (k : FlambdaKindModel.boxable_number) : Prop :=
+    (k : FlambdaKind.boxable_number) : Prop :=
   forall (ty : T.t) (ty_m : FlambdaTypeGrammar.flambda_type)
     (alloc_mode : Alloc_mode.For_types.t),
     type_reads R ty ty_m ->
@@ -193,23 +193,23 @@ Record unary_makers (R : readings) : Prop := {
   (* The nine creators of the types of boxed numbers satisfy [box_reads],
      each at its kind. *)
   type_box_float32 :
-    box_reads R T.box_float32 FlambdaKindModel.Boxable_naked_float32;
+    box_reads R T.box_float32 FlambdaKind.Boxable_naked_float32;
   type_box_float :
-    box_reads R T.box_float FlambdaKindModel.Boxable_naked_float;
+    box_reads R T.box_float FlambdaKind.Boxable_naked_float;
   type_box_int32 :
-    box_reads R T.box_int32 FlambdaKindModel.Boxable_naked_int32;
+    box_reads R T.box_int32 FlambdaKind.Boxable_naked_int32;
   type_box_int64 :
-    box_reads R T.box_int64 FlambdaKindModel.Boxable_naked_int64;
+    box_reads R T.box_int64 FlambdaKind.Boxable_naked_int64;
   type_box_nativeint :
-    box_reads R T.box_nativeint FlambdaKindModel.Boxable_naked_nativeint;
+    box_reads R T.box_nativeint FlambdaKind.Boxable_naked_nativeint;
   type_box_vec128 :
-    box_reads R T.box_vec128 FlambdaKindModel.Boxable_naked_vec128;
+    box_reads R T.box_vec128 FlambdaKind.Boxable_naked_vec128;
   type_box_vec256 :
-    box_reads R T.box_vec256 FlambdaKindModel.Boxable_naked_vec256;
+    box_reads R T.box_vec256 FlambdaKind.Boxable_naked_vec256;
   type_box_vec512 :
-    box_reads R T.box_vec512 FlambdaKindModel.Boxable_naked_vec512;
+    box_reads R T.box_vec512 FlambdaKind.Boxable_naked_vec512;
   type_box_mask :
-    box_reads R T.box_mask FlambdaKindModel.Boxable_naked_mask;
+    box_reads R T.box_mask FlambdaKind.Boxable_naked_mask;
   (* At any machine width, if [Target_ocaml_int.bool_] returns the number
      of a boolean and [T.this_naked_immediate] of it returns a type, that
      type has the reading [this_naked_immediate] of 1 for true and 0 for

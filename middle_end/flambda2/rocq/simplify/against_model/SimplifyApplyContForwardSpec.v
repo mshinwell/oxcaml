@@ -52,7 +52,7 @@
    [rebuild_apply_cont] returns. This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaBindersSpec FlambdaValueSpec
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaBindersSpec FlambdaValueSpec
   FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnv.
 From Simplify Require Import Port_monad Kit_laws.
@@ -70,13 +70,13 @@ Definition rebuild_apply_cont_forwarded_statement : Prop :=
     cmaps X -> apply_conts X -> up_texts X -> up_terms R X U ->
     rewrites R X W ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
-                   FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
+                   FlambdaValueSpec.static_env -> FlambdaSemanticsStateSpec.env ->
                    Prop)
       (tenv : FlambdaTypingEnv.Typing_env.t)
       (after : FlambdaModelExitsSpec.answers)
-      (params : list FlambdaModel.variable)
-      (target : FlambdaModel.apply_cont)
-      (names : list FlambdaModel.variable) (ac_m : FlambdaModel.apply_cont)
+      (params : list FlambdaIdentifiers.variable)
+      (target : FlambdaApplyContExpr.apply_cont)
+      (names : list FlambdaIdentifiers.variable) (ac_m : FlambdaApplyContExpr.apply_cont)
       (ac : Simplify.decl.Apply_cont_expr.t)
       (args : list Simplify.decl.Simple.t)
       (id : Simplify.decl.Apply_cont_rewrite_id.t)
@@ -87,7 +87,7 @@ Definition rebuild_apply_cont_forwarded_statement : Prop :=
       apply_cont_described R X tenv ac_m ac args ->
       (* CR-someday mshinwell: This premise leaves out an [Apply_cont] with
          a trap action. *)
-      FlambdaModel.ac_trap_action ac_m = None ->
+      FlambdaApplyContExpr.ac_trap_action ac_m = None ->
       (* CR-someday mshinwell: This premise leaves out a use that the
          specialisation map sends to another continuation. *)
       specialised_to X U uacc (fst (fst (ac_parts X ac))) id = None ->
@@ -107,12 +107,12 @@ Definition rebuild_apply_cont_forwarded_statement : Prop :=
       target_stays X uacc target ->
       uacc_names X U uacc names ->
       (forall (re : Simplify.decl.Rebuilt_expr.t)
-         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
+         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaTermLanguage.expr),
          rebuilt_reads X re e' ->
          FlambdaModelExitsSpec.rebuilt_under good tenv
            (FlambdaModelExitsSpec.answers_forwarded
-              (FlambdaModel.ac_continuation ac_m) params target after)
-           (FlambdaModel.Apply_cont ac_m) e' ->
+              (FlambdaApplyContExpr.ac_continuation ac_m) params target after)
+           (FlambdaTermLanguage.Apply_cont ac_m) e' ->
          ue_of X uacc' = ue_of X uacc ->
          Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc')
          = Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc) ->

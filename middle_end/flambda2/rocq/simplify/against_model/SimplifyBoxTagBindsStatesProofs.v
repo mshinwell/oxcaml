@@ -158,9 +158,9 @@
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_unary_primitive.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaSemanticsSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require FlambdaPrimitive.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From SimplifyAgainstModel Require Import SimplifyBoxTagBindsStatesSpec.
 From SimplifyAgainstModel Require SimplifyUnaryBindsSpec
@@ -217,9 +217,9 @@ From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_unary_primitive.
 From Simplify.decl Require Alloc_mode.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec.
+From OxCamlFlambda2 Require FlambdaPrimitive.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypeMeaningProofs FlambdaMeetHeadsProofs
   FlambdaTypingEnv FlambdaTypingEnvSpec FlambdaTypingEnvInvariantSpec
@@ -257,14 +257,14 @@ Lemma tag_immediate_binds_facts (tenv : Typing_env.t) (arg_m : simple)
   typing_env_fits tenv ->
   argument_typed tenv arg_m ty_m ->
   FlambdaTypeGrammar.kind ty_m
-  = FlambdaKindModel.Naked_number FlambdaKindModel.Kind_naked_immediate ->
+  = FlambdaKind.Naked_number FlambdaKind.Kind_naked_immediate ->
   type_fits tenv (FlambdaTypeGrammar.tag_immediate ty_m)
   /\ (forall y : variable,
         In y (free_variables (FlambdaTypeGrammar.tag_immediate ty_m)) ->
         in_scope_in_terms tenv y)
   /\ runs_typed tenv
        (SimplifyUnaryKindsSpec.unary_term
-          FlambdaPrimitiveModel.Tag_immediate arg_m)
+          FlambdaPrimitive.Tag_immediate arg_m)
        (FlambdaTypeGrammar.tag_immediate ty_m)
   /\ tag_names (FlambdaTypeGrammar.tag_immediate ty_m) = [].
 Proof.
@@ -281,10 +281,10 @@ Proof.
   split.
   { exact
       (SimplifyUnaryBindsProofs.runs_typed_canonical tenv
-         FlambdaPrimitiveModel.Tag_immediate arg_m ty_m _ Hargty
+         FlambdaPrimitive.Tag_immediate arg_m ty_m _ Hargty
          (fun a Hta =>
             SimplifyUnaryPrimitivesProofs.stays_correct_of_eval tenv
-              FlambdaPrimitiveModel.Tag_immediate a _ eq_refl
+              FlambdaPrimitive.Tag_immediate a _ eq_refl
               (fun statics vars v Hsat Hev =>
                  tag_immediate_typed tenv statics vars a ty_m v Hsat Hta
                    Hev))). }
@@ -297,7 +297,7 @@ Qed.
    have the type of the argument, at any mode (the proof of
    [simplify_box_number_binds], SimplifyUnaryBindsProofs.v). *)
 Lemma box_number_binds_facts (tenv : Typing_env.t)
-    (k : FlambdaKindModel.boxable_number) (arg_m : simple)
+    (k : FlambdaKind.boxable_number) (arg_m : simple)
     (ty_m : flambda_type) (mode_m : FlambdaTypeGrammar.Alloc_mode.t) :
   typing_env_fits tenv ->
   argument_typed tenv arg_m ty_m ->
@@ -308,7 +308,7 @@ Lemma box_number_binds_facts (tenv : Typing_env.t)
         in_scope_in_terms tenv y)
   /\ runs_typed tenv
        (SimplifyUnaryKindsSpec.unary_term
-          (FlambdaPrimitiveModel.Box_number k) arg_m)
+          (FlambdaPrimitive.Box_number k) arg_m)
        (FlambdaTypeGrammar.box_number k ty_m mode_m)
   /\ tag_names (FlambdaTypeGrammar.box_number k ty_m mode_m) = [].
 Proof.
@@ -324,10 +324,10 @@ Proof.
   split.
   { exact
       (SimplifyUnaryBindsProofs.runs_typed_canonical tenv
-         (FlambdaPrimitiveModel.Box_number k) arg_m ty_m _ Hargty
+         (FlambdaPrimitive.Box_number k) arg_m ty_m _ Hargty
          (fun a Hta =>
             SimplifyUnaryPrimitivesProofs.stays_correct_of_eval tenv
-              (FlambdaPrimitiveModel.Box_number k) a _ eq_refl
+              (FlambdaPrimitive.Box_number k) a _ eq_refl
               (fun statics vars v Hsat Hev =>
                  proj2 (box_number_satisfied statics vars v k ty_m mode_m)
                    (proj1 (box_number_satisfied statics vars v k ty_m
@@ -341,10 +341,10 @@ Proof.
 Qed.
 
 (* The kind of a type of boxed numbers is the kind of the values. *)
-Lemma kind_box_number (k : FlambdaKindModel.boxable_number)
+Lemma kind_box_number (k : FlambdaKind.boxable_number)
     (ty_m : flambda_type) (mode_m : FlambdaTypeGrammar.Alloc_mode.t) :
   FlambdaTypeGrammar.kind (FlambdaTypeGrammar.box_number k ty_m mode_m)
-  = SimplifyUnaryBindsSpec.unary_kind (FlambdaPrimitiveModel.Box_number k).
+  = SimplifyUnaryBindsSpec.unary_kind (FlambdaPrimitive.Box_number k).
 Proof. destruct k; reflexivity. Qed.
 
 (* ======================================================================== *)

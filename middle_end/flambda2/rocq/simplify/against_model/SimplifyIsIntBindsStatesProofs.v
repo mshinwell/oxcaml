@@ -170,9 +170,9 @@
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_unary_primitive.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaSemanticsSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require FlambdaPrimitive.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From OxCamlFlambda2Types Require FlambdaProvers FlambdaProversSpec.
 From SimplifyAgainstModel Require Import
@@ -200,7 +200,7 @@ Lemma type_unknown_at_naked_immediate (St : states)
     (Rs : ocaml_state -> readings) :
   need_meet_binds_claims St Rs ->
   kind_of_compiler K.naked_immediate
-  = FlambdaKindModel.Naked_number FlambdaKindModel.Kind_naked_immediate ->
+  = FlambdaKind.Naked_number FlambdaKind.Kind_naked_immediate ->
   if_returns_ok St K.naked_immediate (T.unknown K.naked_immediate)
     (fun _ ty s' => type_reads (Rs s') ty naked_immediate_unknown).
 Proof.
@@ -250,9 +250,9 @@ From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_unary_primitive.
 From Simplify.decl Require Alloc_mode Bound_var Name Target_ocaml_int
   Target_system.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec.
+From OxCamlFlambda2 Require FlambdaPrimitive.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypeMeaningProofs FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaTypingEnvInvariantSpec FlambdaMeetSpec
@@ -307,7 +307,7 @@ Qed.
 (* THE KIND OF THE [Let], and of the alias type of a boolean. *)
 Lemma kind_bool_type (b : bool) :
   FlambdaTypeGrammar.kind (bool_type b)
-  = SimplifyUnaryBindsSpec.unary_kind (FlambdaPrimitiveModel.Is_int false).
+  = SimplifyUnaryBindsSpec.unary_kind (FlambdaPrimitive.Is_int false).
 Proof. destruct b; reflexivity. Qed.
 
 (* THE FOUR PREMISES OF THE MODEL THAT THE THEOREM OF THE BINDING ASKS OF THE
@@ -326,7 +326,7 @@ Lemma bool_type_binds_facts (tenv : Typing_env.t) (arg_m : simple)
         In y (free_variables (bool_type b)) -> in_scope_in_terms tenv y)
   /\ runs_typed tenv
        (SimplifyUnaryKindsSpec.unary_term
-          (FlambdaPrimitiveModel.Is_int false) arg_m)
+          (FlambdaPrimitive.Is_int false) arg_m)
        (bool_type b)
   /\ tag_names (bool_type b) = [].
 Proof.
@@ -336,7 +336,7 @@ Proof.
   split; [ | reflexivity].
   exact
     (SimplifyUnaryBindsProofs.runs_typed_canonical tenv
-       (FlambdaPrimitiveModel.Is_int false) arg_m ty_m _ Hargty
+       (FlambdaPrimitive.Is_int false) arg_m ty_m _ Hargty
        (fun a Hta => is_int_proved_typed tenv a ty_m b Hta Hprover)).
 Qed.
 
@@ -477,7 +477,7 @@ Section The_binds.
       (term : Named.t) (x : Bound_var.t) (tenv : Typing_env.t)
       (x_m : variable) (arg_m : simple) (s0 : ocaml_state) (n : nat)
       (s : ocaml_state) :
-    let u := FlambdaPrimitiveModel.Is_int false in
+    let u := FlambdaPrimitive.Is_int false in
     let d := SimplifyUnaryKindsSpec.unary_term u arg_m in
     binds_premises_states good good' tenv x_m d
       (SimplifyUnaryBindsSpec.unary_kind u) ->
@@ -543,7 +543,7 @@ Section The_binds.
           destruct Hin.
         - exact
             (SimplifyUnaryKindsProofs.unknown_kind_correct tenv
-               (FlambdaPrimitiveModel.Unary u) [arg_m]).
+               (FlambdaPrimitive.Unary u) [arg_m]).
         - exact Hgv.
         - exact (SimplifyUnaryBindsProofs.unknown_tags_hold good tenv x_m d _).
         - exact Hgk.

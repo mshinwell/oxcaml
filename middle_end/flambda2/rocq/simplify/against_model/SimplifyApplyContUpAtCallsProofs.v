@@ -94,7 +94,7 @@ From SimplifyAgainstModel Require SimplifyLetContUpClausesSpec
   SimplifyLetContAnswersAtUseProofs SimplifyLetContAnswersUnchangedProofs
   SimplifyLetContAnswersExtraProofs.
 From SimplifyAgainstModel Require Import SimplifyApplyContExtraAccProofs.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaValueSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaValueSpec
   FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaExitWorldSpec
   FlambdaBindersSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv FlambdaTypingEnvSpec
@@ -110,9 +110,9 @@ From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   FlambdaModelExitsProofs SimplifyApplyContProofs SimplifyApplyContUpProofs
   SimplifyExprUpRelationSpec SimplifyExprUpRelationProofs.
 Import ListNotations.
-From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaMapSpec
+From OxCamlFlambda2 Require Import FlambdaKind FlambdaContainerTypesSpec
   FlambdaNominalSpec FlambdaUnusedParamsSpec.
-From OxCamlFlambda2 Require FlambdaApplySpec.
+From OxCamlFlambda2 Require FlambdaInlineSpec.
 From SimplifyAgainstModel Require Import SimplifyContractsSpec
   SimplifyExprInlineReadingsSpec SimplifyExprInlineContractsSpec
   SimplifyApplyContDropInlineSpec SimplifyApplyContInlineProofs
@@ -190,10 +190,10 @@ Proof.
               (Simplify.Simplify_apply_cont_expr.rebuild_apply_cont args
                  id ac uacc rebuilt_pair)
               (fun p _ =>
-                 exists e'' : FlambdaModel.expr,
+                 exists e'' : FlambdaTermLanguage.expr,
                    rebuilt_reads X (fst p) e''
                    /\ FlambdaModelExitsSpec.rebuilt_under good (uw_tenv w)
-                        (uw_after w) (FlambdaModel.Apply_cont ac_m) e''
+                        (uw_after w) (FlambdaTermLanguage.Apply_cont ac_m) e''
                    /\ ue_of X (snd p) = ue_of X uacc
                    /\ Simplify.env.Upwards_acc.creation_dacc
                         (ua_text X (snd p))
@@ -214,14 +214,14 @@ Proof.
       destruct (Hmask mask Hrw) as [Hp Hkd].
       destruct (Hkept mask Hrw)
         as (md_k & target_k & Hmdk & Hdistf & Hstab & Hrebk & Hstk).
-      pose proof (Hstk id (uw_tenv w) (FlambdaModel.ac_args ac_m) Hiu)
+      pose proof (Hstk id (uw_tenv w) (FlambdaApplyContExpr.ac_args ac_m) Hiu)
         as Hstart.
-      assert (Hkinds : FlambdaModel.hm_params_kinds md_k = kinds).
+      assert (Hkinds : FlambdaTermLanguage.hm_params_kinds md_k = kinds).
       { destruct Hmdk as [Hk _]. rewrite Hk.
         unfold FlambdaUnusedParamsSpec.keep_all_or. symmetry. exact Hkd. }
       assert (Hin' :
                 inlined_to X U I uacc (fst (fst (ac_parts X ac))) params
-                  (FlambdaModel.hm_params_kinds md_k) handler')
+                  (FlambdaTermLanguage.hm_params_kinds md_k) handler')
         by (rewrite Hkinds; exact Hin).
       pose proof (described_cont R X (uw_tenv w) ac_m ac args Hdesc) as Hcont.
       apply (rebuild_ac_dropped_inlined_at_calls starts R X U I W C A T TM IT HI
@@ -289,13 +289,13 @@ Proof.
              & Hfree)
            | (Hunr & Huse)].
       - destruct (Hsrel Hstays) as (metadata & passes & after0 & Hweak & Hus).
-        destruct (Hus id tenv_in (FlambdaModel.ac_args ac_m) extra_m lets Hpu)
+        destruct (Hus id tenv_in (FlambdaApplyContExpr.ac_args ac_m) extra_m lets Hpu)
           as (Hpass & Hstab).
         rewrite Hcont in Hweak, Hpass.
         assert (Hacm :
-                  FlambdaModel.Apply_cont_expr
-                    (FlambdaModel.ac_continuation ac_m)
-                    (FlambdaModel.ac_args ac_m) None
+                  FlambdaApplyContExpr.Apply_cont_expr
+                    (FlambdaApplyContExpr.ac_continuation ac_m)
+                    (FlambdaApplyContExpr.ac_args ac_m) None
                   = ac_m)
           by (destruct ac_m; cbn in *; subst; reflexivity).
         rewrite Hacm in Hpass.

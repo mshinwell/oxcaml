@@ -49,7 +49,7 @@
    exit by that continuation. *)
 
 From Stdlib Require Import List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaExitWorldSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnv.
 From Simplify Require Import Port_monad Kit_laws.
@@ -62,8 +62,8 @@ From SimplifyAgainstModel Require Import SimplifyExprReadingsSpec
 Import ListNotations.
 
 Local Abbreviation Lt :=
-  (FlambdaModel.variable * FlambdaKindModel.flambda_kind
-   * FlambdaModel.named)%type.
+  (FlambdaIdentifiers.variable * FlambdaKind.flambda_kind
+   * FlambdaTermLanguage.named)%type.
 
 (* In the kept extra-argument case, the way up of an [Apply_cont]
    requires a reading that matches this application. *)
@@ -75,8 +75,8 @@ Record extra_use_readings : Type := {
     Simplify.decl.Upwards_acc.t -> Simplify.decl.Continuation.t ->
     Simplify.decl.Apply_cont_rewrite_id.t ->
     option
-      (FlambdaTypingEnv.Typing_env.t * list FlambdaModel.simple
-       * list FlambdaModel.simple * list Lt)
+      (FlambdaTypingEnv.Typing_env.t * list FlambdaIdentifiers.simple
+       * list FlambdaIdentifiers.simple * list Lt)
 }.
 
 (* At each continuation whose rewrite has a reading as two masks: for
@@ -89,7 +89,7 @@ Record extra_use_readings : Type := {
 Definition extra_answers_related (X : expr_readings)
     (W : rewrite_readings) (P : extra_use_readings)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
-            FlambdaStateSpec.env -> Prop)
+            FlambdaSemanticsStateSpec.env -> Prop)
     (uacc : Simplify.decl.Upwards_acc.t)
     (after : FlambdaModelExitsSpec.answers) : Prop :=
   forall (k : Simplify.decl.Continuation.t)
@@ -98,9 +98,9 @@ Definition extra_answers_related (X : expr_readings)
     rewrite_of X uacc k = Some rw ->
     SimplifyApplyContExtraSpec.rewrite_reads_extra W rw mask extra_mask ->
     (SimplifyApplyContExtraSpec.stays_kept X uacc k ->
-     exists (metadata : FlambdaModel.handler_metadata)
+     exists (metadata : FlambdaTermLanguage.handler_metadata)
        (passes :
-          FlambdaStateSpec.env -> FlambdaExitWorldSpec.exit_world ->
+          FlambdaSemanticsStateSpec.env -> FlambdaExitWorldSpec.exit_world ->
           list FlambdaValueSpec.value -> Prop)
        (after0 : FlambdaModelExitsSpec.answers),
        answers_weaker
@@ -111,20 +111,20 @@ Definition extra_answers_related (X : expr_readings)
          after
        /\ forall (id : Simplify.decl.Apply_cont_rewrite_id.t)
             (tenv_u : FlambdaTypingEnv.Typing_env.t)
-            (args_u extra_u : list FlambdaModel.simple) (lets_u : list Lt),
+            (args_u extra_u : list FlambdaIdentifiers.simple) (lets_u : list Lt),
             extra_use P uacc k id = Some (tenv_u, args_u, extra_u, lets_u) ->
             SimplifyApplyContExtraSpec.passes_at_use good tenv_u metadata
               extra_mask passes
-              (FlambdaModel.Apply_cont_expr (cont_of X k) args_u None)
+              (FlambdaApplyContExpr.Apply_cont_expr (cont_of X k) args_u None)
               extra_u
-            /\ forall (x : FlambdaModel.variable)
-                 (kind : FlambdaKindModel.flambda_kind)
-                 (d : FlambdaModel.named),
+            /\ forall (x : FlambdaIdentifiers.variable)
+                 (kind : FlambdaKind.flambda_kind)
+                 (d : FlambdaTermLanguage.named),
                  In (x, kind, d) lets_u ->
                  FlambdaModelLetContExtraMaskedSpec.passes_stable [x] passes
                  /\ FlambdaModelExitsSpec.answers_stable [x] after0)
     /\ (SimplifyApplyContExtraSpec.unreachable_kept X uacc k ->
-        forall (vars : FlambdaStateSpec.env)
+        forall (vars : FlambdaSemanticsStateSpec.env)
           (w : FlambdaExitWorldSpec.exit_world)
           (o : FlambdaModelExitsSpec.ending),
           FlambdaExitWorldSpec.exit_cont w = cont_of X k -> after vars w o).

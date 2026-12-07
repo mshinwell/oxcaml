@@ -29,7 +29,7 @@
 (* The proof of the statement of FlambdaModelMaskedKeptSpec.v. *)
 
 From Stdlib Require Import ZArith List Lia.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaValueSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaValueSpec
   FlambdaSemanticsSpec FlambdaExitWorldSpec FlambdaUnusedParamsSpec.
 From SimplifyAgainstModel Require Import FlambdaModelExitsSpec
   FlambdaModelLetContExtraSpec FlambdaModelLetContExtraMaskedSpec

@@ -52,7 +52,7 @@
    at [port_machine], laws of readings through a table, and facts about
    [empty_states] and [trivial_states]. It follows no file of the compiler. *)
 
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From Simplify Require Import Port_monad Kit_laws.
 From Simplify.decl Require Int_ids Simple.
 From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
@@ -483,13 +483,13 @@ Definition port_call_keeps_iff_statement : Prop :=
 Record consts_read (St : states) (Rs : ocaml_state -> readings)
     (tc : table_view Simplify.decl.Simple.t
             Simplify.decl.Int_ids.Const.Descr.t)
-    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
+    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaIdentifiers.const ->
           Prop) : Prop := {
   const_reads_by_table :
     forall (s : ocaml_state) (v : Simplify.decl.Simple.t)
-      (c : FlambdaModel.const),
+      (c : FlambdaIdentifiers.const),
       ok St s -> held St s v ->
-      (simple_reads (Rs s) v (FlambdaModel.Const c) <-> reads_at tc cr s v c);
+      (simple_reads (Rs s) v (FlambdaIdentifiers.Const c) <-> reads_at tc cr s v c);
   consts_follow : view_follows St tc
 }.
 
@@ -500,13 +500,13 @@ Definition table_reads_const_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (tc : table_view Simplify.decl.Simple.t
             Simplify.decl.Int_ids.Const.Descr.t)
-    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
+    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaIdentifiers.const ->
           Prop)
     (s : ocaml_state) (v : Simplify.decl.Simple.t)
-    (d : Simplify.decl.Int_ids.Const.Descr.t) (c : FlambdaModel.const),
+    (d : Simplify.decl.Int_ids.Const.Descr.t) (c : FlambdaIdentifiers.const),
     consts_read St Rs tc cr -> ok St s -> held St s v ->
     lookup tc s v = Some d -> cr d c ->
-    simple_reads (Rs s) v (FlambdaModel.Const c).
+    simple_reads (Rs s) v (FlambdaIdentifiers.Const c).
 
 (* Under [consts_read], from every state with [ok] that holds [x], what an
    interning with the description [d] returns has at the state after, as a
@@ -515,13 +515,13 @@ Definition interns_reads_const_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (tc : table_view Simplify.decl.Simple.t
             Simplify.decl.Int_ids.Const.Descr.t)
-    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
+    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaIdentifiers.const ->
           Prop)
     (cx : dcode) (x : dEl cx) (m : M Simplify.decl.Simple.t)
-    (d : Simplify.decl.Int_ids.Const.Descr.t) (c : FlambdaModel.const),
+    (d : Simplify.decl.Int_ids.Const.Descr.t) (c : FlambdaIdentifiers.const),
     consts_read St Rs tc cr -> interns St tc x m d -> cr d c ->
     if_returns_ok St x m
-      (fun _ v s' => simple_reads (Rs s') v (FlambdaModel.Const c)).
+      (fun _ v s' => simple_reads (Rs s') v (FlambdaIdentifiers.Const c)).
 
 (* ======================================================================== *)
 (* 5. Two records of states at the extremes                                 *)

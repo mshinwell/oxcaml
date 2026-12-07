@@ -51,7 +51,7 @@
    Each field is a function, so it gives a value one reading at most. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvRefinementSpec.
 From Simplify Require Import Port_monad Kit_laws.
@@ -85,7 +85,7 @@ Definition se_parts_type : Type :=
 
 Record expr_readings : Type := {
   (* A continuation as the model's. *)
-  cont_of : Simplify.decl.Continuation.t -> FlambdaModel.continuation;
+  cont_of : Simplify.decl.Continuation.t -> FlambdaIdentifiers.continuation;
   (* The parts of an [Apply_cont]. *)
   ac_parts : Simplify.decl.Apply_cont_expr.t -> ac_parts_type;
   (* What a map of continuations holds for a continuation. *)
@@ -97,7 +97,7 @@ Record expr_readings : Type := {
      it has a reading. *)
   subkind_of :
     Simplify.decl.Flambda_kind.With_subkind.t ->
-    option (FlambdaKindModel.flambda_kind * FlambdaKindModel.param_subkind);
+    option (FlambdaKind.flambda_kind * FlambdaKind.param_subkind);
   (* The declared accumulators and environments, as the records of their
      texts. *)
   da_text :
@@ -125,7 +125,7 @@ Record expr_readings : Type := {
     (Simplify.decl.Apply_cont_expr.t * list Simplify.decl.Simple.t
      * Simplify.decl.Apply_cont_rewrite_id.t);
   (* A rebuilt term as the model's term, if it has a reading. *)
-  rebuilt_of : Simplify.decl.Rebuilt_expr.t -> option FlambdaModel.expr
+  rebuilt_of : Simplify.decl.Rebuilt_expr.t -> option FlambdaTermLanguage.expr
 }.
 
 (* ======================================================================== *)
@@ -136,12 +136,12 @@ Record expr_readings : Type := {
    [No_trace] (terms/trap_action.ml, Raise_kind) as the model's constructors
    of the same names. *)
 Definition raise_kind_of (k : Simplify.decl.Trap_action.Raise_kind.t)
-    : FlambdaModel.raise_kind :=
+    : FlambdaApplyContExpr.raise_kind :=
   match k with
-  | Simplify.decl.Trap_action.Raise_kind.Regular => FlambdaModel.Regular
-  | Simplify.decl.Trap_action.Raise_kind.Reraise => FlambdaModel.Reraise
+  | Simplify.decl.Trap_action.Raise_kind.Regular => FlambdaApplyContExpr.Regular
+  | Simplify.decl.Trap_action.Raise_kind.Reraise => FlambdaApplyContExpr.Reraise
   | Simplify.decl.Trap_action.Raise_kind.No_trace =>
-    FlambdaModel.No_trace
+    FlambdaApplyContExpr.No_trace
   end.
 
 (* A trap action as the model's: a [Push] of its handler, or a [Pop] of its
@@ -149,14 +149,14 @@ Definition raise_kind_of (k : Simplify.decl.Trap_action.Raise_kind.t)
    reading at most. *)
 Definition trap_reads (X : expr_readings)
     (t : option Simplify.decl.Trap_action.t)
-    (t_m : option FlambdaModel.trap_action) : Prop :=
+    (t_m : option FlambdaApplyContExpr.trap_action) : Prop :=
   match t, t_m with
   | None, None => True
   | Some (Simplify.decl.Trap_action.Push h),
-    Some (FlambdaModel.Push h_m) =>
+    Some (FlambdaApplyContExpr.Push h_m) =>
     cont_of X h = h_m
   | Some (Simplify.decl.Trap_action.Pop h rk),
-    Some (FlambdaModel.Pop h_m rk_m) =>
+    Some (FlambdaApplyContExpr.Pop h_m rk_m) =>
     cont_of X h = h_m /\ option_map raise_kind_of rk = rk_m
   | _, _ => False
   end.
@@ -166,11 +166,11 @@ Definition trap_reads (X : expr_readings)
    information. *)
 Definition apply_cont_reads (R : readings) (X : expr_readings)
     (ac : Simplify.decl.Apply_cont_expr.t)
-    (ac_m : FlambdaModel.apply_cont) : Prop :=
+    (ac_m : FlambdaApplyContExpr.apply_cont) : Prop :=
   let '(k, args, t) := ac_parts X ac in
-  cont_of X k = FlambdaModel.ac_continuation ac_m
-  /\ Forall2 (simple_reads R) args (FlambdaModel.ac_args ac_m)
-  /\ trap_reads X t (FlambdaModel.ac_trap_action ac_m).
+  cont_of X k = FlambdaApplyContExpr.ac_continuation ac_m
+  /\ Forall2 (simple_reads R) args (FlambdaApplyContExpr.ac_args ac_m)
+  /\ trap_reads X t (FlambdaApplyContExpr.ac_trap_action ac_m).
 
 (* ======================================================================== *)
 (* 3. What is defined: the uses recorded for a continuation                 *)
@@ -187,7 +187,7 @@ Definition denv_typing_env (X : expr_readings)
    is an alias of the argument. *)
 Definition arg_types_read (R : readings)
     (tys : list Simplify.decl.Flambda2_types.t)
-    (args_m : list FlambdaModel.simple) : Prop :=
+    (args_m : list FlambdaIdentifiers.simple) : Prop :=
   Forall2
     (fun ty s_m =>
        exists ty_m : FlambdaTypeGrammar.flambda_type,
@@ -199,7 +199,7 @@ Definition arg_types_read (R : readings)
    the typing environment recorded with the use, and its argument types. *)
 Definition use_reads (R : readings) (X : expr_readings)
     (u : Simplify.decl.One_continuation_use.t)
-    (use_m : FlambdaTypingEnv.Typing_env.t * list FlambdaModel.simple)
+    (use_m : FlambdaTypingEnv.Typing_env.t * list FlambdaIdentifiers.simple)
     : Prop :=
   let t := ocu_text X u in
   env_reads R (denv_typing_env X (Simplify.env.One_continuation_use.env t))
@@ -219,7 +219,7 @@ Definition cue_of (X : expr_readings) (dacc : DA.t)
    The join takes this list reversed. *)
 Definition uses_read (R : readings) (X : expr_readings) (dacc : DA.t)
     (k : Simplify.decl.Continuation.t)
-    (uses : list (FlambdaTypingEnv.Typing_env.t * list FlambdaModel.simple))
+    (uses : list (FlambdaTypingEnv.Typing_env.t * list FlambdaIdentifiers.simple))
     : Prop :=
   match cmap_find X _
           (Simplify.env.Continuation_uses_env.continuation_uses
@@ -234,8 +234,8 @@ Definition uses_read (R : readings) (X : expr_readings) (dacc : DA.t)
    [unarized_components] returns them. *)
 Definition arity_reads (X : expr_readings)
     (arity : Simplify.decl.Flambda_arity.t_Unarized)
-    (kinds : list (FlambdaKindModel.flambda_kind
-                   * FlambdaKindModel.param_subkind)) : Prop :=
+    (kinds : list (FlambdaKind.flambda_kind
+                   * FlambdaKind.param_subkind)) : Prop :=
   if_returns (Simplify.decl.Flambda_arity.unarized_components arity)
     (* CR-someday mshinwell: An arity has no reading if a component that
        [unarized_components] returns has none, as is meant for the subkinds
@@ -247,8 +247,8 @@ Definition arity_reads (X : expr_readings)
 (* The arity recorded for [k] in the accumulator has the reading [kinds]. *)
 Definition arity_recorded (X : expr_readings) (dacc : DA.t)
     (k : Simplify.decl.Continuation.t)
-    (kinds : list (FlambdaKindModel.flambda_kind
-                   * FlambdaKindModel.param_subkind)) : Prop :=
+    (kinds : list (FlambdaKind.flambda_kind
+                   * FlambdaKind.param_subkind)) : Prop :=
   exists arity : Simplify.decl.Flambda_arity.t_Unarized,
     cmap_find X _
       (Simplify.env.Continuation_uses_env.continuation_arities
@@ -261,12 +261,12 @@ Definition arity_recorded (X : expr_readings) (dacc : DA.t)
    handler plays no part. *)
 Definition arity_recorded_as (X : expr_readings) (dacc : DA.t)
     (k : Simplify.decl.Continuation.t)
-    (metadata : FlambdaModel.handler_metadata) : Prop :=
-  exists kinds : list (FlambdaKindModel.flambda_kind
-                       * FlambdaKindModel.param_subkind),
+    (metadata : FlambdaTermLanguage.handler_metadata) : Prop :=
+  exists kinds : list (FlambdaKind.flambda_kind
+                       * FlambdaKind.param_subkind),
     arity_recorded X dacc k kinds
-    /\ FlambdaModel.hm_params_kinds metadata = map fst kinds
-    /\ FlambdaModel.hm_params_subkinds metadata = map snd kinds.
+    /\ FlambdaTermLanguage.hm_params_kinds metadata = map fst kinds
+    /\ FlambdaTermLanguage.hm_params_subkinds metadata = map snd kinds.
 
 (* ======================================================================== *)
 (* 4. What is defined: the data of the way down for an [Apply_cont]         *)
@@ -293,12 +293,12 @@ Definition is_simplified_apply_cont (X : expr_readings)
    normal name mode ([canonical_in_terms], FlambdaTypingEnvRefinementSpec.v).
    The way up puts them in place of those arguments. *)
 Definition apply_cont_described (R : readings) (X : expr_readings)
-    (tenv : FlambdaTypingEnv.Typing_env.t) (ac_m : FlambdaModel.apply_cont)
+    (tenv : FlambdaTypingEnv.Typing_env.t) (ac_m : FlambdaApplyContExpr.apply_cont)
     (ac : Simplify.decl.Apply_cont_expr.t)
     (args : list Simplify.decl.Simple.t) : Prop :=
   apply_cont_reads R X ac ac_m
-  /\ exists args_m : list FlambdaModel.simple,
+  /\ exists args_m : list FlambdaIdentifiers.simple,
        Forall2 (simple_reads R) args args_m
        /\ Forall2
             (FlambdaTypingEnvRefinementSpec.canonical_in_terms tenv)
-            (FlambdaModel.ac_args ac_m) args_m.
+            (FlambdaApplyContExpr.ac_args ac_m) args_m.

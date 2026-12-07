@@ -67,7 +67,7 @@ From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyExprReadingsSpec SimplifyExprContractsSpec SimplifyApplyContSpec
   SimplifyApplyContProofs SimplifySwitchReadingsSpec
   SimplifySwitchContractsSpec.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaClosuresSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
@@ -157,7 +157,7 @@ Proof.
                    exists new,
                      URW R X (snd p) k0 (new ++ dw_old w k0)
                      /\ FlambdaModelExitsSpec.exits_shown_all good (dw_tenv w)
-                          (FlambdaModel.Switch s_m arms_m) (cont_of X k0)
+                          (FlambdaTermLanguage.Switch s_m arms_m) (cont_of X k0)
                           (dw_metadata_of w k0) new
                      /\ SimplifyExprFormsSpec.uses_know (dw_tenv w) new)
                 /\ switch_described R X S good (dw_tenv w) s_m arms_m (fst p))
@@ -182,7 +182,7 @@ Proof.
                  exists new,
                    URW R X dacc' k0 (new ++ dw_old w k0)
                    /\ FlambdaModelExitsSpec.exits_shown_all good (dw_tenv w)
-                        (FlambdaModel.Switch s_m arms_m) (cont_of X k0)
+                        (FlambdaTermLanguage.Switch s_m arms_m) (cont_of X k0)
                         (dw_metadata_of w k0) new
                    /\ SimplifyExprFormsSpec.uses_know (dw_tenv w) new) ->
               True ->
@@ -205,7 +205,7 @@ Proof.
   split; [exact (stays_trans _ Lr s s1 s2 St1 St12) |].
   split; [| exact Hrun].
   unfold down_post. split; [exact Hh2 |].
-  exists (FlambdaModel.Switch s_m arms_m). rewrite Hem.
+  exists (FlambdaTermLanguage.Switch s_m arms_m). rewrite Hem.
   split; [exact (FlambdaAlphaSpec.Alpha_refl _) |].
   split; [| split; [exact I | exact Hcd]].
   intros k0 _. exact (Hcu k0).

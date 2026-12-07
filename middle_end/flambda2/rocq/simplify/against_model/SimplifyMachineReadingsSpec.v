@@ -40,7 +40,7 @@
 
    This file follows no file of the compiler. *)
 
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv.
 From Simplify Require Import Port_monad Kit_laws.
 From Simplify.decl Require Bound_var Downwards_acc Flambda2_types
@@ -49,7 +49,7 @@ From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyReadingsSpec.
 
 Record greadings (Dacc Te Ty Smp BVar : Type) : Type := {
-  r_simple : Smp -> option FlambdaModel.simple;
+  r_simple : Smp -> option FlambdaIdentifiers.simple;
   r_type : Ty -> option OxCamlFlambda2Types.FlambdaTypeGrammar.flambda_type;
   r_env : Te -> OxCamlFlambda2Types.FlambdaTypingEnv.Typing_env.t -> Prop;
   r_type_of_variable : Dacc -> BVar -> option Ty;

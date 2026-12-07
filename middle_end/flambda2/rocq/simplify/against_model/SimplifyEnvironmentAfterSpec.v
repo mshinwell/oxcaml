@@ -51,7 +51,7 @@
      the empty list it is [let_starts] at [good] and [good']. *)
 
 From Stdlib Require Import List.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From SimplifyAgainstModel Require Export FlambdaModelExitsSpec.

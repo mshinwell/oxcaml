@@ -52,10 +52,10 @@ From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Name Number_adjuncts Or_invalid Scalar Simple Simplified_named
   Simplify_primitive_result Target_system Variable_.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaSubkindSpec
   FlambdaPrimitiveSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require FlambdaPrimitive.
 From OxCamlFlambda2Types Require Import FlambdaBindingTime
   FlambdaTypeGrammar FlambdaTypeMeaningSpec FlambdaTypeMeaningProofs
   FlambdaTypingEnv FlambdaTypingEnvSpec FlambdaTypingEnvInvariantSpec
@@ -209,8 +209,8 @@ Section Under_the_contracts.
        eval_int_arith tagged_width op_m i1 i2 = Some r ->
        r = c) ->
     runs_as tenv d
-      (FlambdaModel.Simple
-         (FlambdaModel.Const (FlambdaModel.Tagged_immediate c))).
+      (FlambdaTermLanguage.Simple
+         (FlambdaIdentifiers.Const (FlambdaIdentifiers.Tagged_immediate c))).
   Proof.
     intros H.
     pose proof
@@ -258,7 +258,7 @@ Section Under_the_contracts.
          possible2 i2 ->
          eval_int_arith tagged_width op_m i1 i2 = Some r ->
          r = (if first then i1 else i2)) ->
-      runs_as tenv d (FlambdaModel.Simple other_m).
+      runs_as tenv d (FlambdaTermLanguage.Simple other_m).
     Proof.
       intros H.
       pose proof
@@ -276,7 +276,7 @@ Section Under_the_contracts.
     (* Then every value of the operation has the alias type of the
        other argument, at the kind of the values. *)
     Lemma other_typed :
-      runs_as tenv d (FlambdaModel.Simple other_m) ->
+      runs_as tenv d (FlambdaTermLanguage.Simple other_m) ->
       runs_typed tenv d (alias_type_of Value other_m).
     Proof.
       intros Hruns statics hp hp' rd rd' vars v Hsat Hrun.
@@ -306,7 +306,7 @@ Section Under_the_contracts.
          possible1 i1 ->
          possible2 i2 ->
          eval_int_arith tagged_width op_m i1 i2 = Some r ->
-         eval_int_arith tagged_width FlambdaPrimitiveModel.Sub 0
+         eval_int_arith tagged_width FlambdaPrimitive.Sub 0
            (if first then i1 else i2)
          = Some r) ->
       runs_as tenv d (negation_of other_m).
@@ -331,7 +331,7 @@ Section Under_the_contracts.
          eval_int_arith tagged_width op_m i1 i2 = Some r ->
          r
          = eval_unary_int_arith Standard_tagged_immediate
-             FlambdaPrimitiveModel.Not (if first then i1 else i2)) ->
+             FlambdaPrimitive.Not (if first then i1 else i2)) ->
       runs_as tenv d (complement_of other_m).
     Proof.
       intros H.
@@ -397,7 +397,7 @@ Section Under_the_contracts.
   Lemma created_simple (dacc' : DA.t) (s0 : Simple.t) (s_m : simple)
       (tenv' : Typing_env.t) :
     simple_reads R s0 s_m ->
-    runs_as tenv d (FlambdaModel.Simple s_m) ->
+    runs_as tenv d (FlambdaTermLanguage.Simple s_m) ->
     accumulator_reads R dacc' tenv' ->
     after_binding kept good good' tenv x_m Value d dacc tenv' dacc' ->
     if_returns
@@ -406,7 +406,7 @@ Section Under_the_contracts.
     intros Hreads Hruns Hacc Hstarts.
     apply
       (created_fully R U HM HF HNm kept good good' x_m Value tenv d dacc
-         (Simplify.decl.Flambda.Simple s0) (FlambdaModel.Simple s_m)
+         (Simplify.decl.Flambda.Simple s0) (FlambdaTermLanguage.Simple s_m)
          dacc').
     - intros sn Hsn. cbn [is_the_term] in Hsn. rewrite Hsn.
       exists s_m. split; [exact Hreads | reflexivity].
@@ -669,7 +669,7 @@ Section Under_the_contracts.
         cbn [element_ok] in Hs1'. subst simple.
         assert (Hruns :
           runs_as tenv d
-            (FlambdaModel.Simple (if first then arg1_m else arg2_m))).
+            (FlambdaTermLanguage.Simple (if first then arg1_m else arg2_m))).
         { apply (other_runs first). intros i1 i2 r Hi1 Hi2 Heval.
           destruct (Hcover i1 i2 r Hi1 Hi2 Heval) as (pr & [<- | []] & Hc).
           destruct Hc as [_ Hr]. exact Hr. }
@@ -890,7 +890,7 @@ Section Under_the_contracts.
                  zero other)
               (negation_of other_m)).
           { cbn [primitive_reads].
-            exists (FlambdaModel.Const (FlambdaModel.Tagged_immediate 0)),
+            exists (FlambdaIdentifiers.Const (FlambdaIdentifiers.Tagged_immediate 0)),
               other_m.
             split; [exact Hzero | split; [exact Hother | reflexivity]]. }
           eapply if_returns_bind;

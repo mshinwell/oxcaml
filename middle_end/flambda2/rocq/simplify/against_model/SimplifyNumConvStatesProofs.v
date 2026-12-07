@@ -67,7 +67,7 @@ From Stdlib Require Import ZArith List.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_unary_primitive.
 From Simplify.decl Require Numeric_types.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From OxCamlFlambda2Types Require FlambdaTypeCreatorsProofs
@@ -104,7 +104,7 @@ Proof. destruct src_m, dst_m; reflexivity. Qed.
 (* A RESULT OF THE TERM, whose accumulator has for [x] a type whose reading
    is the unknown type of the kind of [u]: the right decision. *)
 Lemma readback_correct_u (R : readings) (term : Named.t) (x : Bound_var.t)
-    (tenv : Typing_env.t) (u : FlambdaPrimitiveModel.unary_primitive)
+    (tenv : Typing_env.t) (u : FlambdaPrimitive.unary_primitive)
     (arg_m : simple) (r : SPR.t) (dacc' : DA.t) (ty : T.t)
     (k : flambda_kind) :
   k = SimplifyUnaryBindsSpec.unary_kind u ->
@@ -132,7 +132,7 @@ Proof.
     split; [exact Hv | split; [exact Hty | left; split; reflexivity]].
   - exact
       (SimplifyUnaryKindsProofs.unknown_kind_correct tenv
-         (FlambdaPrimitiveModel.Unary u) [arg_m]).
+         (FlambdaPrimitive.Unary u) [arg_m]).
 Qed.
 
 (* A RESULT MADE OF THE SIMPLE [arg]: the term becomes the argument. *)

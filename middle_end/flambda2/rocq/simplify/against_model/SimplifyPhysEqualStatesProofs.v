@@ -36,7 +36,7 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import List.
-From OxCamlFlambda2 Require Import FlambdaModel.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProversSpec FlambdaSimplifyPassSpec.
 From Simplify Require Import Port_monad Kit_laws.

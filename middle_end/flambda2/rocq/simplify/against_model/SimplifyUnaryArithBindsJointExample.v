@@ -130,7 +130,7 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import List ZArith Bool Arith.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv.
 From Simplify Require Import Port_monad.
 From SimplifyAgainstModel Require Import SimplifyMachineSpec
@@ -140,8 +140,9 @@ From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyUnaryArithPremisesMachineSpec.
 Import ListNotations.
 
-Module FM := OxCamlFlambda2.FlambdaModel.
-Module KM := OxCamlFlambda2.FlambdaKindModel.
+Module FM := OxCamlFlambda2.FlambdaTermLanguage.
+Module FMI := OxCamlFlambda2.FlambdaIdentifiers.
+Module KM := OxCamlFlambda2.FlambdaKind.
 Module TG := OxCamlFlambda2Types.FlambdaTypeGrammar.
 Module TE := OxCamlFlambda2Types.FlambdaTypingEnv.
 
@@ -152,7 +153,7 @@ Module TE := OxCamlFlambda2Types.FlambdaTypingEnv.
 (* AN ENTRY OF THE TABLE: a constant of the model, or the mark of a
    typing environment. *)
 Inductive jtcell : Type :=
-| EConst (c : FM.const)
+| EConst (c : FMI.const)
 | EEnv.
 
 (* THE STATE: the table, a list of identifiers with their entries. *)
@@ -338,9 +339,9 @@ Definition tenv0 : TE.Typing_env.t := TE.Typing_env.create.
 (* The reading of a simple of the toy, an identifier, is the model's
    constant of its entry, AT THE STATE: the simple has no reading where
    the table has none. *)
-Definition jsimple (s : jstate) (i : nat) : option FM.simple :=
+Definition jsimple (s : jstate) (i : nat) : option FMI.simple :=
   match jlookup s i with
-  | Some (EConst c) => Some (FM.Const c)
+  | Some (EConst c) => Some (FMI.Const c)
   | _ => None
   end.
 
@@ -351,7 +352,7 @@ Definition jtype (s : jstate) (t : jty) : option TG.flambda_type :=
   | TAlias i =>
     match jlookup s i with
     | Some (EConst c) =>
-        Some (TG.alias_type_of (FM.kind_of_const c) (FM.Const c))
+        Some (TG.alias_type_of (FMI.kind_of_const c) (FMI.Const c))
     | _ => None
     end
   | TModel u => Some u
@@ -381,18 +382,18 @@ Definition jNs (s : jstate) : gnum_readings nat (list nat) (list (nat * nat)) :=
 
 (* THE VIEW OF THE CONSTANTS: the constant of an entry. The view of the
    names has nothing: no simple of the toy has a variable as its reading. *)
-Definition jconst_of (s : jstate) (i : nat) : option FM.const :=
+Definition jconst_of (s : jstate) (i : nat) : option FMI.const :=
   match jlookup s i with
   | Some (EConst c) => Some c
   | _ => None
   end.
-Definition jtc : gtable_view jm (jEl c_id) FM.const :=
-  Build_gtable_view jm (jEl c_id) FM.const jconst_of.
-Definition jcr (d c : FM.const) : Prop := d = c.
+Definition jtc : gtable_view jm (jEl c_id) FMI.const :=
+  Build_gtable_view jm (jEl c_id) FMI.const jconst_of.
+Definition jcr (d c : FMI.const) : Prop := d = c.
 Definition jnone (_ : jstate) (_ : nat) : option unit := None.
 Definition jtn : gtable_view jm (jEl c_id) unit :=
   Build_gtable_view jm (jEl c_id) unit jnone.
-Definition jnr (_ : unit) (_ : FM.variable) : Prop := False.
+Definition jnr (_ : unit) (_ : FMI.variable) : Prop := False.
 
 (* THE CALLS. *)
 Definition jalias_of (k : jEl c_kind) (v : jEl c_id) : m_comp jm (jEl c_ty) :=
@@ -424,7 +425,7 @@ Definition jbool (mw : bool) (b : bool) : m_comp jm Z :=
 Definition jthis (i : Z) : m_comp jm (jEl c_ty) :=
   fun _ s =>
     GReturned (TAlias (length s))
-      (s ++ [(length s, EConst (FM.Naked_immediate i))]).
+      (s ++ [(length s, EConst (FMI.Naked_immediate i))]).
 (* THE ADDING OF A VARIABLE does not return where the type given reads,
    at the state, as one with no answer of [must_be_singleton]. *)
 Definition jadd_variable (dacc : jEl c_dacc) (x : nat) (ty : jEl c_ty)
@@ -471,7 +472,7 @@ Definition jprover (te : jEl c_id) (ty : jEl c_ty) : m_comp jm (jEl c_ans) :=
 (* 4. The laws of the states                                               *)
 (* ======================================================================== *)
 
-Lemma get_alias_alias (k : KM.flambda_kind) (v : FM.simple) :
+Lemma get_alias_alias (k : KM.flambda_kind) (v : FMI.simple) :
   TG.get_alias_opt (TG.alias_type_of k v) = Some v.
 Proof. destruct k as [ | nk | | ]; try destruct nk; reflexivity. Qed.
 
@@ -509,7 +510,7 @@ Proof.
   - intros s s' _. split; [intros i _; split; reflexivity | split;
       [intros nums _; reflexivity | intros ps _; reflexivity]].
   - intros s s' dacc tenv _ _. reflexivity.
-  - intros s v c _ _. change (jsimple s v = Some (FM.Const c)
+  - intros s v c _ _. change (jsimple s v = Some (FMI.Const c)
                               <-> exists d, jconst_of s v = Some d /\ d = c).
     unfold jsimple, jconst_of.
     destruct (jlookup s v) as [[c' | ] | ]; split.
@@ -525,7 +526,7 @@ Proof.
     destruct (jlookup s i) as [e | ] eqn:E; [ | discriminate].
     rewrite (Hst i e E). exact (fun H => H).
   - intros s s' _ i d H. discriminate H.
-  - intros s v x _ _. change (jsimple s v = Some (FM.Var x)
+  - intros s v x _ _. change (jsimple s v = Some (FMI.Var x)
                               <-> exists d, jnone s v = Some d /\ jnr d x).
     unfold jsimple. split.
     + destruct (jlookup s v) as [[c | ] | ]; discriminate.
@@ -595,7 +596,7 @@ Proof.
     intro H. injection H as ->. reflexivity.
   - intros mw b n s _ _. cbn.
     intros n' s' Hok' _ _.
-    change (jtype (s' ++ [(length s', EConst (FM.Naked_immediate
+    change (jtype (s' ++ [(length s', EConst (FMI.Naked_immediate
                                                  (if b then 1 else 0)%Z))])
               (TAlias (length s'))
             = Some (TG.this_naked_immediate (if b then 1 else 0)%Z)).
@@ -709,14 +710,14 @@ Qed.
    nest has the reading [tenv0] at [t1] and [t2], not at the empty table. *)
 Theorem joint_new_identifiers :
   let t1 := [(0, EEnv)] in
-  let t2 := [(0, EEnv); (1, EConst (FM.Naked_immediate 1))] in
+  let t2 := [(0, EEnv); (1, EConst (FMI.Naked_immediate 1))] in
   jtyping_env jdacc0 0 js0 = GReturned 0 t1
   /\ ~ r_env (jRs js0) 0 tenv0 /\ r_env (jRs t1) 0 tenv0
   /\ jprover 0 jarg_ty 0 t1 = GReturned JNeed t1
   /\ jprover 0 jarg_ty 0 js0 = GReturned JInvalid js0
   /\ jthis 1%Z 0 t1 = GReturned (TAlias 1) t2
   /\ jsimple t1 1 = None /\ ~ cheld jSt c_ty t1 (TAlias 1)
-  /\ jsimple t2 1 = Some (FM.Const (FM.Naked_immediate 1))
+  /\ jsimple t2 1 = Some (FMI.Const (FMI.Naked_immediate 1))
   /\ cheld jSt c_ty t2 (TAlias 1)
   /\ r_type_of_variable (jRs t2) [(0, TAlias 1)] 0 = Some (TAlias 1)
   /\ r_type (jRs t2) (TAlias 1) = Some (TG.this_naked_immediate 1)

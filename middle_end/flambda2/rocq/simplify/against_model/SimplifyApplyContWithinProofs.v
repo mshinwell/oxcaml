@@ -39,7 +39,7 @@
    calls on the accumulator. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaSemanticsSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv FlambdaMeetSpec.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_apply_cont_expr.
@@ -59,8 +59,8 @@ Import ListNotations.
    what each outer place knew. *)
 Lemma met_chain_within_all (good : good_type) (tenv tenv_u : Typing_env.t)
     (outers : list (Typing_env.t * env)) (args : list simple)
-    (kinds : list (FlambdaKindModel.flambda_kind
-                   * FlambdaKindModel.param_subkind)) :
+    (kinds : list (FlambdaKind.flambda_kind
+                   * FlambdaKind.param_subkind)) :
   outers_known tenv outers ->
   met_chain good tenv tenv_u args kinds ->
   met_chain (within_all good outers) tenv tenv_u args kinds.
@@ -91,11 +91,11 @@ Lemma simplify_apply_cont_core_kept (R : readings) (X : expr_readings)
   simples R -> library -> environments R name_of (subkind_of X) ->
   good_meet_valued good -> good_kept_by_meets good ->
   forall (dacc : DA.t) (ac : Simplify.decl.Apply_cont_expr.t)
-    (ac_m : FlambdaModel.apply_cont) (tenv : FlambdaTypingEnv.Typing_env.t)
+    (ac_m : FlambdaApplyContExpr.apply_cont) (tenv : FlambdaTypingEnv.Typing_env.t)
     (old : Simplify.decl.Continuation.t ->
-           list (FlambdaTypingEnv.Typing_env.t * list FlambdaModel.simple))
-    (kinds : list (FlambdaKindModel.flambda_kind
-                   * FlambdaKindModel.param_subkind))
+           list (FlambdaTypingEnv.Typing_env.t * list FlambdaIdentifiers.simple))
+    (kinds : list (FlambdaKind.flambda_kind
+                   * FlambdaKind.param_subkind))
     (down_to_up :
        Simplify.decl.Simplify_common.down_to_up
          Simplify.decl.Simplified_expr.t)
@@ -122,10 +122,10 @@ Lemma simplify_apply_cont_core_kept (R : readings) (X : expr_readings)
          FlambdaTypingEnv.Typing_env.mem_simple
            (Some FlambdaBindingTime.Name_mode.normal) tenv arg_m
          = true)
-      (FlambdaModel.ac_args ac_m) ->
+      (FlambdaApplyContExpr.ac_args ac_m) ->
     (forall k, uses_read R X dacc k (old k)) ->
     arity_recorded X dacc (fst (fst (ac_parts X ac))) kinds ->
-    args_of_kinds tenv (FlambdaModel.ac_args ac_m) (map fst kinds) ->
+    args_of_kinds tenv (FlambdaApplyContExpr.ac_args ac_m) (map fst kinds) ->
     fold_meets_keep R X dacc ac ->
     (forall (dacc' : DA.t) (se : Simplify.decl.Simplified_expr.t),
        (forall k,
@@ -137,7 +137,7 @@ Lemma simplify_apply_cont_core_kept (R : readings) (X : expr_readings)
                   new = [(tenv_u, args_m')]
                   /\ Forall2
                        (FlambdaTypingEnvRefinementSpec.canonical_in_terms tenv)
-                       (FlambdaModel.ac_args ac_m) args_m'
+                       (FlambdaApplyContExpr.ac_args ac_m) args_m'
                   /\ met_chain good tenv tenv_u args_m' kinds)) ->
        kept dacc dacc' ->
        (exists ac' args id,
@@ -249,7 +249,7 @@ Proof.
   intros k. destruct (Huses k) as (new & Hnew & Hne & Heq).
   exists new. split; [exact Hnew | ].
   assert (Hk : cont_of X (fst (fst (ac_parts X ac)))
-               = FlambdaModel.ac_continuation ac_m).
+               = FlambdaApplyContExpr.ac_continuation ac_m).
   { unfold apply_cont_reads in Hac.
     destruct (ac_parts X ac) as [[c a] t]. exact (proj1 Hac). }
   destruct (cont_eq_dec X C k (fst (fst (ac_parts X ac)))) as [E | E].

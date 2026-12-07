@@ -53,7 +53,7 @@
    1635). *)
 
 From Stdlib Require Import List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaWellFormedSpec.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaWellFormedSpec.
 From OxCamlFlambda2 Require FlambdaDemoteDemandsSpec.
 From SimplifyAgainstModel Require Export SimplifyApplyContTrapSpec.
 
@@ -62,8 +62,8 @@ From SimplifyAgainstModel Require Export SimplifyApplyContTrapSpec.
    trap action of [ac_m] names taken out of [ts] and of the stacks of [ds]. *)
 (* CR-someday mshinwell: [trap_demands_kept] has no reading of the whole output
    unit that identifies the [Let_cont] of the cleared handler. *)
-Definition trap_demands_kept (ac_m : FlambdaModel.apply_cont)
-    (e' : FlambdaModel.expr) : Prop :=
+Definition trap_demands_kept (ac_m : FlambdaApplyContExpr.apply_cont)
+    (e' : FlambdaTermLanguage.expr) : Prop :=
   forall (ts : FlambdaWellFormedSpec.trap_stack)
     (ds : FlambdaWellFormedSpec.demands),
     FlambdaWellFormedSpec.apply_cont_demands ts ac_m = Some ds ->
@@ -77,9 +77,9 @@ Definition trap_demands_kept (ac_m : FlambdaModel.apply_cont)
        removed, show that an unused [h] is not free after its trap actions
        are stripped and that the stripped body alone passes under the
        original stack with demands among those of the original [Let_cont]. *)
-    \/ (exists h : FlambdaModel.continuation,
-          option_map FlambdaModel.trap_action_handler
-            (FlambdaModel.ac_trap_action ac_m)
+    \/ (exists h : FlambdaIdentifiers.continuation,
+          option_map FlambdaApplyContExpr.trap_action_handler
+            (FlambdaApplyContExpr.ac_trap_action ac_m)
           = Some h
           /\ exists ds' : FlambdaWellFormedSpec.demands,
                FlambdaWellFormedSpec.trap_demands
@@ -92,11 +92,11 @@ Definition rebuild_apply_cont_trap_demands_statement : Prop :=
   forall (R : readings) (X : expr_readings) (U : up_readings),
     cmaps X -> apply_conts X -> up_texts X -> up_terms R X U -> traps X ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
-                   FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
+                   FlambdaValueSpec.static_env -> FlambdaSemanticsStateSpec.env ->
                    Prop)
       (tenv : FlambdaTypingEnv.Typing_env.t)
       (after : FlambdaModelExitsSpec.answers)
-      (names : list FlambdaModel.variable) (ac_m : FlambdaModel.apply_cont)
+      (names : list FlambdaIdentifiers.variable) (ac_m : FlambdaApplyContExpr.apply_cont)
       (ac : Simplify.decl.Apply_cont_expr.t)
       (args : list Simplify.decl.Simple.t)
       (id : Simplify.decl.Apply_cont_rewrite_id.t)
@@ -121,10 +121,10 @@ Definition rebuild_apply_cont_trap_demands_statement : Prop :=
       uacc_answers X uacc after ->
       uacc_names X U uacc names ->
       (forall (re : Simplify.decl.Rebuilt_expr.t)
-         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
+         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaTermLanguage.expr),
          rebuilt_reads X re e' ->
          FlambdaModelExitsSpec.rebuilt_under good tenv after
-           (FlambdaModel.Apply_cont ac_m) e' ->
+           (FlambdaTermLanguage.Apply_cont ac_m) e' ->
          trap_demands_kept ac_m e' ->
          ue_of X uacc' = ue_of X uacc ->
          Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc')

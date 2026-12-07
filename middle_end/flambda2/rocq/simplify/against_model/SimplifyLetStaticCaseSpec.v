@@ -73,7 +73,7 @@ From Simplify.decl Require Bound_pattern Bound_static Closure_info
   Downwards_acc Downwards_env Expr_builder Flambda Lifted_constant_state
   Or_invalid Rebuilt_expr Removed_operations Simplified_expr
   Simplified_named Simplify_named Simplify_named_result Upwards_acc.
-From OxCamlFlambda2 Require FlambdaModel FlambdaBindersSpec
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaBindersSpec
   FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnv FlambdaMeetKeepsSpec.
 From SimplifyAgainstModel Require Import SimplifyExprCorrectBaseSpec
@@ -98,21 +98,21 @@ Module LCSs := Simplify.decl.Lifted_constant_state.
    of several bindings, or one that binds code, a closure or another kind of
    constant, is left out; [the_covered] (SimplifyExprCorrectSpec.v) excludes
    it. *)
-Definition let_static_class (bs : list FlambdaModel.static_binding)
+Definition let_static_class (bs : list FlambdaTermLanguage.static_binding)
     : Prop :=
-  exists (sym : FlambdaModel.symbol) (const : FlambdaModel.static_const),
-    bs = [FlambdaModel.Bind_symbol sym const]
+  exists (sym : FlambdaIdentifiers.symbol) (const : FlambdaTermLanguage.static_const),
+    bs = [FlambdaTermLanguage.Bind_symbol sym const]
     /\ match const with
-       | FlambdaModel.Static_const_block _ _
-       | FlambdaModel.Static_const_boxed_number _
-       | FlambdaModel.Static_const_immutable_string _
-       | FlambdaModel.Static_const_immutable_value_array _ => True
+       | FlambdaTermLanguage.Static_const_block _ _
+       | FlambdaTermLanguage.Static_const_boxed_number _
+       | FlambdaTermLanguage.Static_const_immutable_string _
+       | FlambdaTermLanguage.Static_const_immutable_value_array _ => True
        | _ => False
        end.
 
 (* A group of the class binds no code, as the model's rules require. *)
 Definition let_static_class_no_code_statement : Prop :=
-  forall bs : list FlambdaModel.static_binding,
+  forall bs : list FlambdaTermLanguage.static_binding,
     let_static_class bs ->
     FlambdaModelLetStaticSpec.bindings_bind_no_code bs = true.
 
@@ -123,7 +123,7 @@ Definition let_static_class_no_code_statement : Prop :=
    as the [Simple] itself or its canonical element. *)
 Definition group_rebuilt_as (good : good_type)
     (tenv : FlambdaTypingEnv.Typing_env.t)
-    (bs bs' : list FlambdaModel.static_binding) : Prop :=
+    (bs bs' : list FlambdaTermLanguage.static_binding) : Prop :=
   Forall2
     (FlambdaModelLetStaticBindingsSpec.static_binding_replaced
        (FlambdaModelExitsSpec.simple_as good tenv))
@@ -132,7 +132,7 @@ Definition group_rebuilt_as (good : good_type)
 (* A group so rebuilt from a group of the class is of the class. *)
 Definition group_rebuilt_class_statement : Prop :=
   forall (good : good_type) (tenv : FlambdaTypingEnv.Typing_env.t)
-    (bs bs' : list FlambdaModel.static_binding),
+    (bs bs' : list FlambdaTermLanguage.static_binding),
     let_static_class bs -> group_rebuilt_as good tenv bs bs' ->
     let_static_class bs'.
 
@@ -145,10 +145,10 @@ Record static_readings : Type := {
   group_of :
     Simplify.decl.Bound_static.t ->
     Simplify.decl.Flambda.Static_const_group.t ->
-    option (list FlambdaModel.static_binding);
+    option (list FlambdaTermLanguage.static_binding);
   lcs_of :
     Simplify.decl.Lifted_constant_state.t ->
-    option (list FlambdaModel.static_binding)
+    option (list FlambdaTermLanguage.static_binding)
 }.
 
 (* Claim (2): the environment [tenv'] of the body follows the group [bs]
@@ -158,10 +158,10 @@ Record static_readings : Type := {
    same for a [Let]. *)
 Definition env_follows_group (good : good_type)
     (tenv : FlambdaTypingEnv.Typing_env.t)
-    (bs : list FlambdaModel.static_binding)
+    (bs : list FlambdaTermLanguage.static_binding)
     (tenv' : FlambdaTypingEnv.Typing_env.t) : Prop :=
   forall outers : list (FlambdaTypingEnv.Typing_env.t
-                        * FlambdaStateSpec.env),
+                        * FlambdaSemanticsStateSpec.env),
     FlambdaModelExitsSpec.outers_known tenv outers ->
     FlambdaModelLetStaticSpec.let_static_starts
       (FlambdaModelExitsSpec.within_all good outers)
@@ -181,7 +181,7 @@ Definition env_follows_group (good : good_type)
 Definition let_static_reads_arm (St : states)
     (Gs : ocaml_state -> static_readings) (A : reads_type)
     (s : ocaml_state) (expr : Simplify.decl.Flambda.Expr.t)
-    (bs : list FlambdaModel.static_binding) (b : FlambdaModel.expr)
+    (bs : list FlambdaTermLanguage.static_binding) (b : FlambdaTermLanguage.expr)
     : Prop :=
   let_static_class bs
   /\ descr_then St s expr (fun dsc s1 =>
@@ -214,12 +214,12 @@ Definition let_static_reads_arm (St : states)
 Definition group_lifted (St : states)
     (Gs : ocaml_state -> static_readings) (good : good_type)
     (tenv : FlambdaTypingEnv.Typing_env.t)
-    (bs : list FlambdaModel.static_binding)
+    (bs : list FlambdaTermLanguage.static_binding)
     (r : Simplify.decl.Simplify_named_result.t) (s5 : ocaml_state)
     : Prop :=
   if_returns (SNRd.bindings_to_place r) (fun l => l = [])
   /\ later_ok St s5 r (SNRd.dacc r) (fun _ dacc1 s6 =>
-       (exists bs' : list FlambdaModel.static_binding,
+       (exists bs' : list FlambdaTermLanguage.static_binding,
           group_rebuilt_as good tenv bs bs'
           /\ from_on St s6 (fun s7 =>
                if_returns (DAd.get_lifted_constants dacc1)
@@ -250,9 +250,9 @@ Definition let_static_after_result (St : states)
     (A : asks_type) (s : ocaml_state) (dacc : DA.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
     (metadata_of :
-       Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata)
-    (bs : list FlambdaModel.static_binding)
-    (body : Simplify.decl.Flambda.Expr.t) (b : FlambdaModel.expr)
+       Simplify.decl.Continuation.t -> FlambdaTermLanguage.handler_metadata)
+    (bs : list FlambdaTermLanguage.static_binding)
+    (body : Simplify.decl.Flambda.Expr.t) (b : FlambdaTermLanguage.expr)
     (prior : Simplify.decl.Lifted_constant_state.t)
     (r : Simplify.decl.Simplify_named_result.t) (s5 : ocaml_state)
     : Prop :=
@@ -297,9 +297,9 @@ Definition let_static_asks_arm (St : states) (Rs : ocaml_state -> readings)
     (A : asks_type) (s : ocaml_state) (dacc : DA.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
     (metadata_of :
-       Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata)
+       Simplify.decl.Continuation.t -> FlambdaTermLanguage.handler_metadata)
     (expr : Simplify.decl.Flambda.Expr.t)
-    (bs : list FlambdaModel.static_binding) (b : FlambdaModel.expr)
+    (bs : list FlambdaTermLanguage.static_binding) (b : FlambdaTermLanguage.expr)
     : Prop :=
   descr_then St s expr (fun dsc s1 =>
     forall le : Simplify.decl.Flambda.Let.t,
@@ -338,7 +338,7 @@ Definition let_static_asks_arm (St : states) (Rs : ocaml_state -> readings)
 Definition let_static_data_at (St : states) (s : ocaml_state)
     (X : expr_readings) (G : static_readings) (good : good_type)
     (inner : inner_data) (tenv : FlambdaTypingEnv.Typing_env.t)
-    (bs : list FlambdaModel.static_binding)
+    (bs : list FlambdaTermLanguage.static_binding)
     (se : Simplify.decl.Simplified_expr.t) : Prop :=
   let_static_class bs
   /\ exists (sde : SE.simplified_defining_expr)
@@ -346,7 +346,7 @@ Definition let_static_data_at (St : states) (s : ocaml_state)
        (terminator : SE.simplified_terminator_)
        (removed : Simplify.decl.Removed_operations.t) (is_cold : bool)
        (se_body : SE.t) (tenv' : FlambdaTypingEnv.Typing_env.t)
-       (bs' : list FlambdaModel.static_binding),
+       (bs' : list FlambdaTermLanguage.static_binding),
        se_parts X se
        = (SE.Simplified_let sde rest, terminator, removed, is_cold)
        /\ se_parts X se_body = (rest, terminator, removed, is_cold)
@@ -377,7 +377,7 @@ Definition let_static_asks_up_arm (X : expr_readings) (G : static_readings)
     (s : ocaml_state) (uacc : Simplify.decl.Upwards_acc.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
     (se : Simplify.decl.Simplified_expr.t)
-    (bs : list FlambdaModel.static_binding) (b : FlambdaModel.expr) : Prop :=
+    (bs : list FlambdaTermLanguage.static_binding) (b : FlambdaTermLanguage.expr) : Prop :=
   forall (sde : SE.simplified_defining_expr)
     (rest : SE.simplified_lets_and_let_conts_)
     (terminator : SE.simplified_terminator_)
@@ -387,7 +387,7 @@ Definition let_static_asks_up_arm (X : expr_readings) (G : static_readings)
     (* CR-someday mshinwell: This conjunct shuts out a [Let_static] that the
        compiler drops as unused. The model has no rule for it: the static
        environment of an exit would differ. *)
-    (forall (bs' : list FlambdaModel.static_binding)
+    (forall (bs' : list FlambdaTermLanguage.static_binding)
        (u : Simplify.decl.Upwards_acc.t),
        lcs_of G (SE.lifted_constants_from_defining_expr sde) = Some bs' ->
        Simplify.env.Upwards_acc.flow_result (ua_text X u)
@@ -430,7 +430,7 @@ Record let_static_up_claims (St : states) (X : expr_readings)
      empty. The compiler's code: simplify/lifting/lifted_constant_state.ml
      (is_empty). *)
   is_empty_group :
-    forall (lcs : LCSs.t) (bs : list FlambdaModel.static_binding),
+    forall (lcs : LCSs.t) (bs : list FlambdaTermLanguage.static_binding),
       lcs_of G lcs = Some bs -> let_static_class bs ->
       if_returns (LCSs.is_empty lcs) (fun b => b = false);
   (* From a state with [ok] that holds [uacc], where [acc_text_ok] holds of
@@ -462,7 +462,7 @@ Record let_static_up_claims (St : states) (X : expr_readings)
      describing regrouped, reordered, moved or shared constants. *)
   place_one_group :
     forall (uacc : Simplify.decl.Upwards_acc.t) (lcs : LCSs.t)
-      (bs : list FlambdaModel.static_binding)
+      (bs : list FlambdaTermLanguage.static_binding)
       (put : Simplify.decl.Upwards_acc.t ->
              Simplify.decl.Rebuilt_expr.t ->
              M (Simplify.decl.Rebuilt_expr.t
@@ -485,10 +485,10 @@ Record let_static_up_claims (St : states) (X : expr_readings)
         /\ SimplifyStatesSpec.ok St s'
         /\ SimplifyStatesSpec.stays St s1 s'
         /\ held St s' out
-        /\ (forall e : FlambdaModel.expr,
+        /\ (forall e : FlambdaTermLanguage.expr,
               rebuilt_reads X body1 e ->
-              rebuilt_reads X (fst out) (FlambdaModel.Let_static bs e))
-        /\ (forall y : FlambdaModel.variable,
+              rebuilt_reads X (fst out) (FlambdaTermLanguage.Let_static bs e))
+        /\ (forall y : FlambdaIdentifiers.variable,
               In y (acc_names X U (snd out))
               <-> In y (acc_names X U uacc1)
                   \/ In y (flat_map FlambdaBindersSpec.free_variables_of_binding
@@ -524,8 +524,8 @@ Definition let_static_rebuild_statement : Prop :=
     let_rebuild_claims R X U I -> inline_texts X -> inline_terms R X U I ->
     let_static_up_claims (record_states starts) X U G ->
     forall (sde : SE.simplified_defining_expr)
-      (bs : list FlambdaModel.static_binding)
-      (re_b : Simplify.decl.Rebuilt_expr.t) (e_b : FlambdaModel.expr)
+      (bs : list FlambdaTermLanguage.static_binding)
+      (re_b : Simplify.decl.Rebuilt_expr.t) (e_b : FlambdaTermLanguage.expr)
       (uacc : Simplify.decl.Upwards_acc.t)
       (after_rebuild : Simplify.decl.Simplify_common.after_rebuild)
       (n : nat) (s : ocaml_state)
@@ -565,8 +565,8 @@ Definition let_static_rebuild_statement : Prop :=
         /\ Simplify.env.Upwards_acc.flow_result (ua_text X uacc')
            = Simplify.env.Upwards_acc.flow_result (ua_text X uacc)
         /\ acc_text_ok X uacc'
-        /\ rebuilt_reads X re (FlambdaModel.Let_static bs e_b)
-        /\ (forall y : FlambdaModel.variable,
+        /\ rebuilt_reads X re (FlambdaTermLanguage.Let_static bs e_b)
+        /\ (forall y : FlambdaIdentifiers.variable,
               In y (acc_names X U uacc')
               <-> In y (acc_names X U uacc)
                   \/ In y (flat_map FlambdaBindersSpec.free_variables_of_binding
@@ -588,10 +588,10 @@ Definition let_static_rebuild_statement : Prop :=
 Definition let_static_class_rebuilt_statement : Prop :=
   forall (good : good_type) (tenv tenv' : FlambdaTypingEnv.Typing_env.t)
     (after : FlambdaModelExitsSpec.answers)
-    (bs bs' : list FlambdaModel.static_binding)
-    (body body' : FlambdaModel.expr),
+    (bs bs' : list FlambdaTermLanguage.static_binding)
+    (body body' : FlambdaTermLanguage.expr),
     let_static_class bs -> group_rebuilt_as good tenv bs bs' ->
     env_follows_group good tenv bs tenv' ->
     FlambdaModelExitsSpec.rebuilt_under good tenv' after body body' ->
     FlambdaModelExitsSpec.rebuilt_under good tenv after
-      (FlambdaModel.Let_static bs body) (FlambdaModel.Let_static bs' body').
+      (FlambdaTermLanguage.Let_static bs body) (FlambdaTermLanguage.Let_static bs' body').

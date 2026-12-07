@@ -70,10 +70,10 @@
    handler and the third trace are those of this arm. Like that clause, it
    asks [exits_admit] of every exit of the body by the continuation at the
    environment of the handler, since the model's execution ignores the flag
-   of an exception handler (FlambdaModel.v). *)
+   of an exception handler (FlambdaTermLanguage.v). *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaAlphaSpec FlambdaNominalSpec
   FlambdaBindersSpec FlambdaSubkindSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
@@ -111,10 +111,10 @@ Local Abbreviation uses_of_type :=
 Local Abbreviation kept_type :=
   (ocaml_state -> DAt -> ocaml_state -> DAt -> Prop).
 Local Abbreviation reads_type :=
-  (ocaml_state -> FlE -> FlambdaModel.expr -> Prop).
+  (ocaml_state -> FlE -> FlambdaTermLanguage.expr -> Prop).
 Local Abbreviation asks_type :=
   (ocaml_state -> DAt -> Typing_env.t -> (Kc -> handler_metadata) -> FlE ->
-   FlambdaModel.expr -> Prop).
+   FlambdaTermLanguage.expr -> Prop).
 
 (* ======================================================================== *)
 (* 1. The nest of the clause of [asks]                                      *)
@@ -129,7 +129,7 @@ Definition kept_exn_after_handler_asks (St : states)
     (good : good_type) (uses_of : uses_of_type) (kept : kept_type)
     (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t) (tr : body_trace)
     (o : lc_opening) (s0 : ocaml_state) (dacc0 : DAt)
-    (body'' : FlambdaModel.expr) (ht : handler_trace) (target : Typing_env.t)
+    (body'' : FlambdaTermLanguage.expr) (ht : handler_trace) (target : Typing_env.t)
     (metadata_h : Kc -> handler_metadata) : Prop :=
   let n := th_n (bt_head tr) in
   forall (s3 : ocaml_state) (dacc3 : DAt) (se3 : SEt),
@@ -156,7 +156,7 @@ Definition kept_exn_handler_asks (St : states)
     (reads : reads_type) (A : asks_type) (s : ocaml_state) (dacc : DAt)
     (tenv : Typing_env.t) (metadata_of : Kc -> handler_metadata)
     (tr : body_trace) (o : lc_opening) (s0 : ocaml_state) (dacc0 : DAt)
-    (body'' : FlambdaModel.expr) (ht : handler_trace) : Prop :=
+    (body'' : FlambdaTermLanguage.expr) (ht : handler_trace) : Prop :=
   exists (target : Typing_env.t) (metadata_h : Kc -> handler_metadata),
     (forall outers : list (Typing_env.t * env),
        outers_known tenv outers ->
@@ -192,7 +192,7 @@ Definition kept_exn_after_body_asks (St : states)
     (tr : body_trace) (o : lc_opening) : Prop :=
   let n := th_n (bt_head tr) in
   forall (s0 : ocaml_state) (dacc0 : DAt) (se0 : SEt)
-    (body'' : FlambdaModel.expr),
+    (body'' : FlambdaTermLanguage.expr),
     ok St s0 ->
     stays St (bt_t26 tr) s0 ->
     down_post_at St Rs Xs Ss Wks good uses_of kept (body_world tenv o)
@@ -219,10 +219,10 @@ Definition kept_exn_after_body_asks (St : states)
 Definition kept_exn_trace_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
-    (good : good_type) (covered : FlambdaModel.expr -> Prop)
+    (good : good_type) (covered : FlambdaTermLanguage.expr -> Prop)
     (uses_of : uses_of_type) (kept : kept_type) (reads : reads_type)
     (A : asks_type) (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t)
-    (metadata_of : Kc -> handler_metadata) (e_m : FlambdaModel.expr)
+    (metadata_of : Kc -> handler_metadata) (e_m : FlambdaTermLanguage.expr)
     (tr : body_trace) : Prop :=
   create_answers_record tr
   /\ create_non_recursive_answers_constructor tr
@@ -242,11 +242,11 @@ Definition kept_exn_trace_asks (St : states) (Rs : ocaml_state -> readings)
 Definition let_cont_kept_exn_asks_clause (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
-    (good : good_type) (covered : FlambdaModel.expr -> Prop)
+    (good : good_type) (covered : FlambdaTermLanguage.expr -> Prop)
     (uses_of : uses_of_type) (kept : kept_type) (reads : reads_type)
     (A : asks_type) (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t)
     (metadata_of : Kc -> handler_metadata) (expr : FlE) (k_m : continuation)
-    (h_m : continuation_handler) (body_m : FlambdaModel.expr) : Prop :=
+    (h_m : continuation_handler) (body_m : FlambdaTermLanguage.expr) : Prop :=
   (forall (k : Kc) (us : uses_type),
      held St s k -> uses_of s dacc k us -> us = [])
   /\ later_ok St s expr (Simplify.decl.Flambda.Expr.descr expr)
@@ -276,18 +276,18 @@ Definition let_cont_kept_exn_asks_monotone_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
-    (good : good_type) (covered : FlambdaModel.expr -> Prop)
+    (good : good_type) (covered : FlambdaTermLanguage.expr -> Prop)
     (uses_of : uses_of_type) (kept : kept_type) (reads : reads_type)
     (A A' : asks_type),
     (forall (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t)
        (metadata_of : Kc -> handler_metadata) (expr : FlE)
-       (e_m : FlambdaModel.expr),
+       (e_m : FlambdaTermLanguage.expr),
        A s dacc tenv metadata_of expr e_m ->
        A' s dacc tenv metadata_of expr e_m) ->
     forall (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t)
       (metadata_of : Kc -> handler_metadata) (expr : FlE)
       (k_m : continuation) (h_m : continuation_handler)
-      (body_m : FlambdaModel.expr),
+      (body_m : FlambdaTermLanguage.expr),
       let_cont_kept_exn_asks_clause St Rs Xs Ss Wks good covered uses_of
         kept reads A s dacc tenv metadata_of expr k_m h_m body_m ->
       let_cont_kept_exn_asks_clause St Rs Xs Ss Wks good covered uses_of

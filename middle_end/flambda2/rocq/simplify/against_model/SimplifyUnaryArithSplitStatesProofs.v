@@ -68,7 +68,7 @@
 From Stdlib Require Import ZArith List.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_unary_primitive.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaSemanticsSpec.
 From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
@@ -129,8 +129,8 @@ Proof.
     split; [exact Hv | split; [exact Hty | left; split; reflexivity]].
   - pose proof
       (SimplifyUnaryKindsProofs.unknown_kind_correct tenv
-         (FlambdaPrimitiveModel.Unary (arith_u kind_m op)) [arg_m]) as H.
-    change (prim_result_kind (FlambdaPrimitiveModel.Unary (arith_u kind_m op)))
+         (FlambdaPrimitive.Unary (arith_u kind_m op)) [arg_m]) as H.
+    change (prim_result_kind (FlambdaPrimitive.Unary (arith_u kind_m op)))
       with (SimplifyUnaryBindsSpec.unary_kind (arith_u kind_m op)) in H.
     rewrite arith_u_kind in H. exact H.
 Qed.

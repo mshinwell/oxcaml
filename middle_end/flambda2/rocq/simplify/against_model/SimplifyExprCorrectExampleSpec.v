@@ -82,7 +82,7 @@
 
 From Stdlib Require Import ZArith String List.
 Require Simplify.Port_monad.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaBindingTime
   FlambdaTypingEnv.
 From SimplifyAgainstModel Require FlambdaModelCallsInstances.
@@ -93,9 +93,9 @@ Import ListNotations.
 Module IXI := FlambdaModelCallsInstances.
 Module IXE := FlambdaTypingEnv.Typing_env.
 
-#[local] Abbreviation simple := FlambdaModel.simple.
-#[local] Abbreviation variable := FlambdaModel.variable.
-#[local] Abbreviation continuation := FlambdaModel.continuation.
+#[local] Abbreviation simple := FlambdaIdentifiers.simple.
+#[local] Abbreviation variable := FlambdaIdentifiers.variable.
+#[local] Abbreviation continuation := FlambdaIdentifiers.continuation.
 
 (* As in Port_monad.v, Rocq makes no induction principles for the types of this
    file; the proofs go by cases and by induction on lists and on the fuel. *)
@@ -175,7 +175,7 @@ Inductive ix_expr : Type :=
     (exn : continuation)
 | Ix_let_cont_rec (handlers : list (continuation * variable * ix_expr))
     (body : ix_expr)
-| Ix_let_static (sym : FlambdaModel.symbol) (fields : list simple)
+| Ix_let_static (sym : FlambdaIdentifiers.symbol) (fields : list simple)
     (body : ix_expr).
 
 (* What a Let defines, and a Let as the way down takes it. *)
@@ -203,7 +203,7 @@ Inductive ix_rebuilt : Type :=
 | Ix_rebuilt_let_cont_rec
     (handlers : list (continuation * variable * ix_rebuilt))
     (body : ix_rebuilt)
-| Ix_rebuilt_let_static (sym : FlambdaModel.symbol) (fields : list simple)
+| Ix_rebuilt_let_static (sym : FlambdaIdentifiers.symbol) (fields : list simple)
     (body : ix_rebuilt).
 
 (* A terminator has the rewrite id of each use that its simplification
@@ -236,7 +236,7 @@ Inductive ix_chain : Type :=
     (rest : ix_chain)
 | Ix_chain_let_cont_inlined (k : continuation) (p : variable)
     (handler : ix_simplified) (rest : ix_chain)
-| Ix_chain_let_static (sym : FlambdaModel.symbol) (fields : list simple)
+| Ix_chain_let_static (sym : FlambdaIdentifiers.symbol) (fields : list simple)
     (rest : ix_chain)
 
 with ix_simplified : Type :=
@@ -362,7 +362,7 @@ Definition ix_after : Type :=
 
 Definition ix_simple_names (s : simple) : list variable :=
   match s with
-  | FlambdaModel.Var x => [x]
+  | FlambdaIdentifiers.Var x => [x]
   | _ => []
   end.
 
@@ -510,7 +510,7 @@ Definition ix_rebuild_let (x : variable) (b : ix_bound) (body : ix_rebuilt)
 
 (* A Let of a static constant: the constant is put back at its place,
    over the rebuilt body. *)
-Definition ix_rebuild_let_static (sym : FlambdaModel.symbol)
+Definition ix_rebuild_let_static (sym : FlambdaIdentifiers.symbol)
     (fields : list simple) (body : ix_rebuilt) (uacc : ix_uacc)
     (after_rebuild : ix_after) : ix_comp (ix_rebuilt * ix_uacc) :=
   after_rebuild (Ix_rebuilt_let_static sym fields body)
@@ -674,11 +674,11 @@ Fixpoint ix_canonicals (tenv : IXE.t) (l : list simple)
 (* The environment with the variable defined at the kind Value, with nothing
    more known of it. *)
 Definition ix_add_unknown (tenv : IXE.t) (x : variable) : IXE.t :=
-  IXE.add_variable_definition tenv x FlambdaKindModel.Value
+  IXE.add_variable_definition tenv x FlambdaKind.Value
     FlambdaBindingTime.Name_mode.normal.
 
 (* The environment with the symbol defined. *)
-Definition ix_add_symbol (tenv : IXE.t) (sym : FlambdaModel.symbol)
+Definition ix_add_symbol (tenv : IXE.t) (sym : FlambdaIdentifiers.symbol)
     : IXE.t :=
   IXE.add_symbol_definition tenv sym.
 
@@ -690,7 +690,7 @@ Definition ix_add_alias (tenv : IXE.t) (x : variable) (s : simple)
   match ix_canonical tenv s with
   | Some c =>
     match
-      IXE.add_alias (ix_add_unknown tenv x) (FlambdaModel.Var x) c
+      IXE.add_alias (ix_add_unknown tenv x) (FlambdaIdentifiers.Var x) c
     with
     | Some (FlambdaTypeGrammar.Ok res) => Some (IXE.add_alias_result_t res)
     | _ => None
@@ -908,7 +908,7 @@ Definition ix_use_argument (use : ix_use_args) : option simple :=
 
 Definition ix_same_argument (a : simple) (use : ix_use_args) : bool :=
   match ix_use_argument use with
-  | Some b => if FlambdaModel.simple_eq_dec a b then true else false
+  | Some b => if FlambdaIdentifiers.simple_eq_dec a b then true else false
   | None => false
   end.
 
@@ -924,7 +924,7 @@ Definition ix_join (tenv : IXE.t) (uses : list ix_use_args)
       if forallb (ix_same_argument a) rest
       then
         match ix_canonical tenv a with
-        | Some c => if FlambdaModel.simple_eq_dec c a then Some a else None
+        | Some c => if FlambdaIdentifiers.simple_eq_dec c a then Some a else None
         | None => None
         end
       else None
@@ -1072,7 +1072,7 @@ Definition ix_simplify_let_cont_rec
 (* A Let of a static constant, one symbol bound to a block of simples: the
    fields become their canonical simples, the body goes down with the symbol
    defined, and the constant is kept at its place. *)
-Definition ix_add_let_static (sym : FlambdaModel.symbol)
+Definition ix_add_let_static (sym : FlambdaIdentifiers.symbol)
     (fields : list simple) (body : ix_simplified) : ix_simplified :=
   Ix_se (Ix_chain_let_static sym fields (ix_se_chain body))
     (ix_se_terminator body).
@@ -1080,7 +1080,7 @@ Definition ix_add_let_static (sym : FlambdaModel.symbol)
 Definition ix_simplify_let_static
     (simplify_expr :
        ix_dacc -> ix_expr -> ix_d2u -> ix_comp (ix_simplified * ix_dacc))
-    (dacc : ix_dacc) (sym : FlambdaModel.symbol) (fields : list simple)
+    (dacc : ix_dacc) (sym : FlambdaIdentifiers.symbol) (fields : list simple)
     (body : ix_expr) (down_to_up : ix_d2u)
     : ix_comp (ix_simplified * ix_dacc) :=
   ix_bind (ix_of_option (ix_canonicals (ix_da_tenv dacc) fields))
@@ -1730,7 +1730,7 @@ Definition ix_run (n1 n2 : nat) (e : ix_expr)
 
 (* The names of the runs. [call_env] defines none of [ix_y], [ix_z], [ix_g] and
    [ix_p]. *)
-Definition ix_a : simple := FlambdaModel.Var IXI.call_a.
+Definition ix_a : simple := FlambdaIdentifiers.Var IXI.call_a.
 Definition ix_y : variable := IXI.call_y.
 Definition ix_z : variable := 6%positive.
 Definition ix_g : variable := 7%positive.
@@ -1741,7 +1741,7 @@ Definition ix_k3 : continuation := 7%positive.
 Definition ix_q : variable := 9%positive.
 Definition ix_r : variable := 10%positive.
 Definition ix_seven : simple :=
-  FlambdaModel.Const (FlambdaModel.Tagged_immediate 7).
+  FlambdaIdentifiers.Const (FlambdaIdentifiers.Tagged_immediate 7).
 
 (* k s, as a term and as a rebuilt term *)
 Definition ix_k (s : simple) : ix_expr :=
@@ -1752,28 +1752,28 @@ Definition ix_rebuilt_k (s : simple) : ix_rebuilt :=
 (* let y = a in let z = y in k z *)
 Definition ix_e_let : ix_expr :=
   Ix_let ix_y ix_a
-    (Ix_let ix_z (FlambdaModel.Var ix_y) (ix_k (FlambdaModel.Var ix_z))).
+    (Ix_let ix_z (FlambdaIdentifiers.Var ix_y) (ix_k (FlambdaIdentifiers.Var ix_z))).
 
 (* let g = fun (let y = a in k y) in k a *)
 Definition ix_e_function : ix_expr :=
-  Ix_let_function ix_g (Ix_let ix_y ix_a (ix_k (FlambdaModel.Var ix_y)))
+  Ix_let_function ix_g (Ix_let ix_y ix_a (ix_k (FlambdaIdentifiers.Var ix_y)))
     (ix_k ix_a).
 
 (* let_cont k1 p = k p in switch a with 0 -> k1 s1 | 1 -> k1 s2 *)
 Definition ix_arms (s1 s2 : simple) : list (Z * ix_apply_cont) :=
   [(0%Z, Ix_ac ix_k1 [s1]); (1%Z, Ix_ac ix_k1 [s2])].
 Definition ix_e_let_cont (s1 s2 : simple) : ix_expr :=
-  Ix_let_cont ix_k1 ix_p (ix_k (FlambdaModel.Var ix_p))
+  Ix_let_cont ix_k1 ix_p (ix_k (FlambdaIdentifiers.Var ix_p))
     (Ix_switch ix_a (ix_arms s1 s2)).
 
 (* let_cont k1 p = k p in k a *)
 Definition ix_e_let_cont_no_use : ix_expr :=
-  Ix_let_cont ix_k1 ix_p (ix_k (FlambdaModel.Var ix_p)) (ix_k ix_a).
+  Ix_let_cont ix_k1 ix_p (ix_k (FlambdaIdentifiers.Var ix_p)) (ix_k ix_a).
 
 (* let_cont k1 p = k p in let y = a in k1 y *)
 Definition ix_e_let_cont_let : ix_expr :=
-  Ix_let_cont ix_k1 ix_p (ix_k (FlambdaModel.Var ix_p))
-    (Ix_let ix_y ix_a (Ix_apply_cont (Ix_ac ix_k1 [FlambdaModel.Var ix_y]))).
+  Ix_let_cont ix_k1 ix_p (ix_k (FlambdaIdentifiers.Var ix_p))
+    (Ix_let ix_y ix_a (Ix_apply_cont (Ix_ac ix_k1 [FlambdaIdentifiers.Var ix_y]))).
 
 (* k a *)
 Definition ix_e_apply_cont : ix_expr := ix_k ix_a.
@@ -1787,7 +1787,7 @@ Definition ix_e_switch : ix_expr := Ix_switch ix_a ix_arms_a.
 Definition ix_e_invalid : ix_expr := Ix_invalid "no arm"%string.
 
 (* k y, in an environment that does not bind y *)
-Definition ix_e_free : ix_expr := ix_k (FlambdaModel.Var ix_y).
+Definition ix_e_free : ix_expr := ix_k (FlambdaIdentifiers.Var ix_y).
 
 (* A Let of a simple, at the two ways, with the six calls of a Let: two Lets and
    an Apply_cont, at the fuels five and four. Each variable becomes [ix_a], and
@@ -1833,7 +1833,7 @@ Definition example_run_let_cont_returns_statement : Prop :=
   /\ ix_run 2 4 (ix_e_let_cont ix_a ix_seven)
      = GReturned
          (Ix_rebuilt_let_cont ix_k1 ix_p
-            (ix_rebuilt_k (FlambdaModel.Var ix_p))
+            (ix_rebuilt_k (FlambdaIdentifiers.Var ix_p))
             (Ix_rebuilt_switch ix_a (ix_arms ix_a ix_seven)),
           ix_names [ix_p; IXI.call_a; IXI.call_a] [])
          3
@@ -1865,13 +1865,13 @@ Definition example_run_invalid_returns_statement : Prop :=
   = GReturned (Ix_rebuilt_invalid "no arm"%string, ix_names [] []) 0.
 
 (* apply f a -> k | exn *)
-Definition ix_callee : simple := FlambdaModel.Var IXI.call_f.
+Definition ix_callee : simple := FlambdaIdentifiers.Var IXI.call_f.
 Definition ix_e_apply : ix_expr :=
   Ix_apply ix_callee [ix_a] IXI.call_k IXI.call_exn.
 
 (* let_cont k1 p = k p in apply f a -> k1 | exn *)
 Definition ix_e_let_cont_apply : ix_expr :=
-  Ix_let_cont ix_k1 ix_p (ix_k (FlambdaModel.Var ix_p))
+  Ix_let_cont ix_k1 ix_p (ix_k (FlambdaIdentifiers.Var ix_p))
     (Ix_apply ix_callee [ix_a] ix_k1 IXI.call_exn).
 
 (* An Apply, at the two ways: the call is kept and two rewrite ids are taken. A
@@ -1886,26 +1886,26 @@ Definition example_run_apply_returns_statement : Prop :=
   /\ ix_run 2 4 ix_e_let_cont_apply
      = GReturned
          (Ix_rebuilt_let_cont ix_k1 ix_p
-            (ix_rebuilt_k (FlambdaModel.Var ix_p))
+            (ix_rebuilt_k (FlambdaIdentifiers.Var ix_p))
             (Ix_rebuilt_apply ix_callee [ix_a] ix_k1 IXI.call_exn []),
           ix_names [ix_p; IXI.call_f; IXI.call_a] [])
          3.
 
 (* let_cont rec k1 p = switch p with 0 -> k p | 1 -> k1 p in k1 a *)
 Definition ix_arms_loop : list (Z * ix_apply_cont) :=
-  [(0%Z, Ix_ac IXI.call_k [FlambdaModel.Var ix_p]);
-   (1%Z, Ix_ac ix_k1 [FlambdaModel.Var ix_p])].
+  [(0%Z, Ix_ac IXI.call_k [FlambdaIdentifiers.Var ix_p]);
+   (1%Z, Ix_ac ix_k1 [FlambdaIdentifiers.Var ix_p])].
 Definition ix_e_loop : ix_expr :=
   Ix_let_cont_rec
-    [(ix_k1, ix_p, Ix_switch (FlambdaModel.Var ix_p) ix_arms_loop)]
+    [(ix_k1, ix_p, Ix_switch (FlambdaIdentifiers.Var ix_p) ix_arms_loop)]
     (Ix_apply_cont (Ix_ac ix_k1 [ix_a])).
 
 (* let_cont rec k1 p = k2 p and k2 q = k q and k3 r = k r in k1 a *)
 Definition ix_e_group : ix_expr :=
   Ix_let_cont_rec
-    [(ix_k1, ix_p, Ix_apply_cont (Ix_ac ix_k2 [FlambdaModel.Var ix_p]));
-     (ix_k2, ix_q, ix_k (FlambdaModel.Var ix_q));
-     (ix_k3, ix_r, ix_k (FlambdaModel.Var ix_r))]
+    [(ix_k1, ix_p, Ix_apply_cont (Ix_ac ix_k2 [FlambdaIdentifiers.Var ix_p]));
+     (ix_k2, ix_q, ix_k (FlambdaIdentifiers.Var ix_q));
+     (ix_k3, ix_r, ix_k (FlambdaIdentifiers.Var ix_r))]
     (Ix_apply_cont (Ix_ac ix_k1 [ix_a])).
 
 (* A recursive Let_cont, at the two ways. A loop that applies its own
@@ -1918,7 +1918,7 @@ Definition example_run_let_cont_recursive_returns_statement : Prop :=
   = GReturned
       (Ix_rebuilt_let_cont_rec
          [(ix_k1, ix_p,
-           Ix_rebuilt_switch (FlambdaModel.Var ix_p) ix_arms_loop)]
+           Ix_rebuilt_switch (FlambdaIdentifiers.Var ix_p) ix_arms_loop)]
          (Ix_rebuilt_apply_cont (Ix_ac ix_k1 [ix_a])),
        ix_names [ix_p; ix_p; ix_p; IXI.call_a] [])
       3
@@ -1926,8 +1926,8 @@ Definition example_run_let_cont_recursive_returns_statement : Prop :=
      = GReturned
          (Ix_rebuilt_let_cont_rec
             [(ix_k1, ix_p,
-              Ix_rebuilt_apply_cont (Ix_ac ix_k2 [FlambdaModel.Var ix_p]));
-             (ix_k2, ix_q, ix_rebuilt_k (FlambdaModel.Var ix_q))]
+              Ix_rebuilt_apply_cont (Ix_ac ix_k2 [FlambdaIdentifiers.Var ix_p]));
+             (ix_k2, ix_q, ix_rebuilt_k (FlambdaIdentifiers.Var ix_q))]
             (Ix_rebuilt_apply_cont (Ix_ac ix_k1 [ix_a])),
           ix_names [ix_p; ix_q; IXI.call_a] [])
          3.
@@ -1950,18 +1950,18 @@ Definition ix_up_run (n : nat) (se : ix_simplified) (uenv : ix_uenv)
    with it, the names grow by [ix_y] too, and [ix_rebuilds] does not allow the
    result for the call. *)
 Definition ix_uenv_exn : ix_uenv :=
-  Ix_ue [] [(IXI.call_exn, [FlambdaModel.Var ix_y])] [] [].
+  Ix_ue [] [(IXI.call_exn, [FlambdaIdentifiers.Var ix_y])] [] [].
 
 Definition example_apply_up_exn_rewrite_changes_call_statement : Prop :=
   ix_up_run 2 ix_se_call ix_uenv_exn
   = GReturned
       (Ix_rebuilt_apply ix_callee [ix_a] IXI.call_k IXI.call_exn
-         [FlambdaModel.Var ix_y],
+         [FlambdaIdentifiers.Var ix_y],
        Ix_ua [IXI.call_f; IXI.call_a; ix_y] ix_uenv_exn [])
       2
   /\ ~ ix_rebuilds [] IXI.call_env ix_e_apply
         (Ix_rebuilt_apply ix_callee [ix_a] IXI.call_k IXI.call_exn
-           [FlambdaModel.Var ix_y]).
+           [FlambdaIdentifiers.Var ix_y]).
 
 (* The return continuation has a shortcut to [ix_k1]: the call is rebuilt to
    [ix_k1], which [ix_rebuilds] does not allow. *)
@@ -2028,15 +2028,15 @@ Definition example_apply_cont_up_entered_handler_is_owed_statement : Prop :=
         (Ix_rebuilt_let ix_y ix_a (Ix_rebuilt_let ix_p ix_a ix_wrong)).
 
 (* let_static s0 = block (a, 7) in k s0 *)
-Definition ix_sym : FlambdaModel.symbol := 20%positive.
-Definition ix_s0 : simple := FlambdaModel.Symbol ix_sym.
+Definition ix_sym : FlambdaIdentifiers.symbol := 20%positive.
+Definition ix_s0 : simple := FlambdaIdentifiers.Symbol ix_sym.
 Definition ix_e_static : ix_expr :=
   Ix_let_static ix_sym [ix_a; ix_seven] (ix_k ix_s0).
 
 (* let y = a in let_static s0 = block (y) in k s0 *)
 Definition ix_e_static_changed : ix_expr :=
   Ix_let ix_y ix_a
-    (Ix_let_static ix_sym [FlambdaModel.Var ix_y] (ix_k ix_s0)).
+    (Ix_let_static ix_sym [FlambdaIdentifiers.Var ix_y] (ix_k ix_s0)).
 
 (* A Let of a static constant, at the two ways. Where each field is its own
    canonical simple, the constant is kept as given; where a field is a variable
@@ -2075,10 +2075,10 @@ Definition ix_e_all : ix_expr :=
        (Ix_let_cont ix_k4 ix_s
           (Ix_let_cont_rec
              [(ix_k1, ix_p,
-               Ix_switch (FlambdaModel.Var ix_p) ix_arms_loop);
+               Ix_switch (FlambdaIdentifiers.Var ix_p) ix_arms_loop);
               (ix_k2, ix_q, Ix_invalid "no result"%string)]
-             (Ix_apply ix_callee [FlambdaModel.Var ix_s; ix_s0] ix_k1 ix_k2))
-          (Ix_apply_cont (Ix_ac ix_k4 [FlambdaModel.Var ix_y])))).
+             (Ix_apply ix_callee [FlambdaIdentifiers.Var ix_s; ix_s0] ix_k1 ix_k2))
+          (Ix_apply_cont (Ix_ac ix_k4 [FlambdaIdentifiers.Var ix_y])))).
 
 (* The toplevel on that term returns, and each of the eight forms goes down and
    up in the run. *)
@@ -2090,7 +2090,7 @@ Definition example_run_all_forms_returns_statement : Prop :=
             (Ix_rebuilt_let ix_s ix_a
                (Ix_rebuilt_let_cont_rec
                   [(ix_k1, ix_p,
-                    Ix_rebuilt_switch (FlambdaModel.Var ix_p) ix_arms_loop);
+                    Ix_rebuilt_switch (FlambdaIdentifiers.Var ix_p) ix_arms_loop);
                    (ix_k2, ix_q, Ix_rebuilt_invalid "no result"%string)]
                   (Ix_rebuilt_apply ix_callee [ix_a; ix_s0] ix_k1 ix_k2
                      [])))),

@@ -36,9 +36,9 @@
    does not list them. *)
 
 From Stdlib Require Import ZArith Bool List Permutation.
-From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaPrimitiveModel
+From OxCamlFlambda2 Require Import FlambdaKind FlambdaPrimitive
   FlambdaPrimitiveSpec.
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvInvariantSpec FlambdaTypingEnvRefinementSpec
@@ -72,7 +72,7 @@ Local Open Scope Z_scope.
    FlambdaTypeWellFormedSpec.v. The head of the Spec file of these
    proofs says what follows from this, and what does not. *)
 Lemma argument_type_is_well_formed (tenv : FlambdaTypingEnv.Typing_env.t)
-    (arg : FlambdaModel.simple) (ty : FlambdaTypeGrammar.flambda_type) :
+    (arg : FlambdaIdentifiers.simple) (ty : FlambdaTypeGrammar.flambda_type) :
   FlambdaSimplifyPrimitivesSpec.argument_type tenv arg ty ->
   FlambdaTypeWellFormedSpec.type_well_formed ty = true.
 Proof.
@@ -89,7 +89,7 @@ Qed.
 (* The third conclusion of the model's [let_int_arith_tagged], at the
    port's operation read as the model's. *)
 Lemma model_first_argument (tenv : FlambdaTypingEnv.Typing_env.t)
-    (op : P.binary_int_arith_op) (arg1_m arg2_m : FlambdaModel.simple)
+    (op : P.binary_int_arith_op) (arg1_m arg2_m : FlambdaIdentifiers.simple)
     (ty1_m ty2_m : FlambdaTypeGrammar.flambda_type) :
   FlambdaSimplifyPrimitivesSpec.argument_type tenv arg1_m ty1_m ->
   FlambdaSimplifyPrimitivesSpec.argument_type tenv arg2_m ty2_m ->
@@ -115,7 +115,7 @@ Qed.
 
 (* The second conclusion. *)
 Lemma model_second_argument (tenv : FlambdaTypingEnv.Typing_env.t)
-    (op : P.binary_int_arith_op) (arg1_m arg2_m : FlambdaModel.simple)
+    (op : P.binary_int_arith_op) (arg1_m arg2_m : FlambdaIdentifiers.simple)
     (ty1_m ty2_m : FlambdaTypeGrammar.flambda_type) :
   FlambdaSimplifyPrimitivesSpec.argument_type tenv arg1_m ty1_m ->
   FlambdaSimplifyPrimitivesSpec.argument_type tenv arg2_m ty2_m ->

@@ -71,7 +71,7 @@
    ([let_cont_kept_extra_asks_monotone_statement]). *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaExitWorldSpec FlambdaAlphaSpec
   FlambdaNominalSpec FlambdaBindersSpec FlambdaSubkindSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
@@ -109,10 +109,10 @@ Local Abbreviation uses_of_type :=
 Local Abbreviation kept_type :=
   (ocaml_state -> DAt -> ocaml_state -> DAt -> Prop).
 Local Abbreviation reads_type :=
-  (ocaml_state -> FlE -> FlambdaModel.expr -> Prop).
+  (ocaml_state -> FlE -> FlambdaTermLanguage.expr -> Prop).
 Local Abbreviation asks_type :=
   (ocaml_state -> DAt -> Typing_env.t -> (Kc -> handler_metadata) -> FlE ->
-   FlambdaModel.expr -> Prop).
+   FlambdaTermLanguage.expr -> Prop).
 Local Abbreviation passes_type :=
   (env -> exit_world -> list value -> Prop).
 
@@ -136,11 +136,11 @@ Definition kept_extra_handler_asks (St : states)
     (reads : reads_type) (A : asks_type) (s : ocaml_state) (dacc : DAt)
     (tenv : Typing_env.t) (metadata_of : Kc -> handler_metadata)
     (tr : body_trace) (o : lc_opening) (s0 : ocaml_state) (dacc0 : DAt)
-    (body'' : FlambdaModel.expr) (ht : handler_trace) : Prop :=
+    (body'' : FlambdaTermLanguage.expr) (ht : handler_trace) : Prop :=
   exists (target : Typing_env.t) (metadata_h : Kc -> handler_metadata)
     (extra : list variable) (passes : passes_type),
     (forall (outers : list (Typing_env.t * env))
-       (handler'' : FlambdaModel.expr),
+       (handler'' : FlambdaTermLanguage.expr),
        outers_known tenv outers ->
        variant (lo_handler o) handler'' ->
        exits_admit_masked (within_all good outers) (within_all good outers)
@@ -176,7 +176,7 @@ Definition kept_extra_after_body_asks (St : states)
     (tr : body_trace) (o : lc_opening) : Prop :=
   let n := th_n (bt_head tr) in
   forall (s0 : ocaml_state) (dacc0 : DAt) (se0 : SEt)
-    (body'' : FlambdaModel.expr),
+    (body'' : FlambdaTermLanguage.expr),
     ok St s0 ->
     stays St (bt_t26 tr) s0 ->
     down_post_at St Rs Xs Ss Wks good uses_of kept (body_world tenv o)
@@ -202,10 +202,10 @@ Definition kept_extra_after_body_asks (St : states)
 Definition kept_extra_trace_asks (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
-    (good : good_type) (covered : FlambdaModel.expr -> Prop)
+    (good : good_type) (covered : FlambdaTermLanguage.expr -> Prop)
     (uses_of : uses_of_type) (kept : kept_type) (reads : reads_type)
     (A : asks_type) (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t)
-    (metadata_of : Kc -> handler_metadata) (e_m : FlambdaModel.expr)
+    (metadata_of : Kc -> handler_metadata) (e_m : FlambdaTermLanguage.expr)
     (tr : body_trace) : Prop :=
   create_answers_record tr
   /\ create_non_recursive_answers_constructor tr
@@ -228,11 +228,11 @@ Definition kept_extra_trace_asks (St : states)
 Definition let_cont_kept_extra_asks_clause (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
-    (good : good_type) (covered : FlambdaModel.expr -> Prop)
+    (good : good_type) (covered : FlambdaTermLanguage.expr -> Prop)
     (uses_of : uses_of_type) (kept : kept_type) (reads : reads_type)
     (A : asks_type) (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t)
     (metadata_of : Kc -> handler_metadata) (expr : FlE) (k_m : continuation)
-    (h_m : continuation_handler) (body_m : FlambdaModel.expr) : Prop :=
+    (h_m : continuation_handler) (body_m : FlambdaTermLanguage.expr) : Prop :=
   (* CR-someday mshinwell: The conjunct on [uses_of] leaves out the outer calls
      at which [uses_of] gives a continuation held at [s] a list of uses that is
      not empty. *)
@@ -272,12 +272,12 @@ Definition let_cont_kept_asks_gives_extra_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
-    (good : good_type) (covered : FlambdaModel.expr -> Prop)
+    (good : good_type) (covered : FlambdaTermLanguage.expr -> Prop)
     (uses_of : uses_of_type) (kept : kept_type) (reads : reads_type)
     (A : asks_type) (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t)
     (metadata_of : Kc -> handler_metadata) (expr : FlE)
     (k_m : continuation) (h_m : continuation_handler)
-    (body_m : FlambdaModel.expr),
+    (body_m : FlambdaTermLanguage.expr),
     let_cont_kept_asks_clause St Rs Xs Ss Wks good covered uses_of kept reads
       A s dacc tenv metadata_of expr k_m h_m body_m ->
     let_cont_kept_extra_asks_clause St Rs Xs Ss Wks good covered uses_of kept
@@ -289,18 +289,18 @@ Definition let_cont_kept_extra_asks_monotone_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
-    (good : good_type) (covered : FlambdaModel.expr -> Prop)
+    (good : good_type) (covered : FlambdaTermLanguage.expr -> Prop)
     (uses_of : uses_of_type) (kept : kept_type) (reads : reads_type)
     (A A' : asks_type),
     (forall (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t)
        (metadata_of : Kc -> handler_metadata) (expr : FlE)
-       (e_m : FlambdaModel.expr),
+       (e_m : FlambdaTermLanguage.expr),
        A s dacc tenv metadata_of expr e_m ->
        A' s dacc tenv metadata_of expr e_m) ->
     forall (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t)
       (metadata_of : Kc -> handler_metadata) (expr : FlE)
       (k_m : continuation) (h_m : continuation_handler)
-      (body_m : FlambdaModel.expr),
+      (body_m : FlambdaTermLanguage.expr),
       let_cont_kept_extra_asks_clause St Rs Xs Ss Wks good covered uses_of
         kept reads A s dacc tenv metadata_of expr k_m h_m body_m ->
       let_cont_kept_extra_asks_clause St Rs Xs Ss Wks good covered uses_of

@@ -52,7 +52,7 @@
    431).
    This file follows no file of the compiler. *)
 
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv.
 From Simplify Require Import Port_monad Kit_laws.
 From Simplify.decl Require Downwards_acc Flambda2_types Flambda_kind
@@ -63,10 +63,10 @@ From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
 Record state_laws (St : states) (Rs : ocaml_state -> readings)
     (tc : table_view Simplify.decl.Simple.t
             Simplify.decl.Int_ids.Const.Descr.t)
-    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
+    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaIdentifiers.const ->
           Prop)
     {N : Type} (tn : table_view Simplify.decl.Simple.t N)
-    (nr : N -> FlambdaModel.variable -> Prop)
+    (nr : N -> FlambdaIdentifiers.variable -> Prop)
     (alias_of : Simplify.decl.Flambda_kind.t ->
                 Simplify.decl.Simple.t ->
                 M Simplify.decl.Flambda2_types.t) : Prop := {
@@ -105,9 +105,9 @@ Record state_laws (St : states) (Rs : ocaml_state -> readings)
      seen from simples with the flags of a variable (lines 745 to 752). *)
   vars_by_table :
     forall (s : ocaml_state) (v : Simplify.decl.Simple.t)
-      (x : FlambdaModel.variable),
+      (x : FlambdaIdentifiers.variable),
       ok St s -> held St s v ->
-      (simple_reads (Rs s) v (FlambdaModel.Var x) <-> reads_at tn nr s v x);
+      (simple_reads (Rs s) v (FlambdaIdentifiers.Var x) <-> reads_at tn nr s v x);
   (* At a state with [ok], [Num.Set_.elements] of a held set returns the
      contents that the reading gives, and leaves the state unchanged.
      Compiler source read: stdlib/set.ml, [elements] in [Make], in the
@@ -139,7 +139,7 @@ Record state_laws (St : states) (Rs : ocaml_state -> readings)
       (v : Simplify.decl.Simple.t),
       if_returns_ok St (k, v) (alias_of k v)
         (fun _ ty s' =>
-           forall (m : FlambdaModel.simple)
+           forall (m : FlambdaIdentifiers.simple)
              (ty_m : OxCamlFlambda2Types.FlambdaTypeGrammar.flambda_type),
              simple_reads (Rs s') v m -> type_reads (Rs s') ty ty_m ->
              OxCamlFlambda2Types.FlambdaTypeGrammar.get_alias_opt ty_m

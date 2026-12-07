@@ -95,8 +95,8 @@ Require Simplify.env.Downwards_acc Simplify.env.Downwards_env
 From Simplify.decl Require Bound_name Bound_var Continuation_uses_env
   Downwards_acc Downwards_env Flambda2_types Flambda_kind Int_ids Name
   Name_mode Variable_.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvInvariantSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
@@ -223,8 +223,8 @@ Require Simplify.env.Downwards_acc Simplify.env.Downwards_env
 From Simplify.decl Require Bound_name Bound_parameter Bound_var
   Continuation_uses_env Downwards_acc Downwards_env Flambda2_types
   Flambda_kind Int_ids Lifted_cont_params Name Replay_history Variable_.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
   FlambdaClosuresSpec FlambdaSubkindSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv

@@ -52,7 +52,7 @@
    rewrite are in SimplifyExprUpRelationRwSpec.v. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaSemanticsSpec
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaSemanticsSpec
   FlambdaExitWorldSpec FlambdaUnusedParamsSpec FlambdaNominalSpec.
 From Simplify Require Import Port_monad Kit_laws.
 From Simplify.decl Require Continuation Upwards_acc.
@@ -63,17 +63,17 @@ From SimplifyAgainstModel Require Export SimplifyExprRewriteReadingsSpec
 Import ListNotations.
 
 (* The parts of a handler of the model. *)
-Definition handler_params (h : FlambdaModel.continuation_handler)
-    : list FlambdaModel.variable :=
-  match h with FlambdaModel.Handler params _ _ => params end.
+Definition handler_params (h : FlambdaTermLanguage.continuation_handler)
+    : list FlambdaIdentifiers.variable :=
+  match h with FlambdaTermLanguage.Handler params _ _ => params end.
 
-Definition handler_metadata_of (h : FlambdaModel.continuation_handler)
-    : FlambdaModel.handler_metadata :=
-  match h with FlambdaModel.Handler _ metadata _ => metadata end.
+Definition handler_metadata_of (h : FlambdaTermLanguage.continuation_handler)
+    : FlambdaTermLanguage.handler_metadata :=
+  match h with FlambdaTermLanguage.Handler _ metadata _ => metadata end.
 
-Definition handler_body (h : FlambdaModel.continuation_handler)
-    : FlambdaModel.expr :=
-  match h with FlambdaModel.Handler _ _ e => e end.
+Definition handler_body (h : FlambdaTermLanguage.continuation_handler)
+    : FlambdaTermLanguage.expr :=
+  match h with FlambdaTermLanguage.Handler _ _ e => e end.
 
 (* [uacc_relates] relates [uacc] to [after] at the exits by each
    continuation [k], by the entry that the upwards environment has for [k].
@@ -87,11 +87,11 @@ Definition handler_body (h : FlambdaModel.continuation_handler)
 Definition uacc_relates (R : readings) (X : expr_readings)
     (U : up_readings) (W : rewrite_readings) (I : inline_readings)
     (handler_of :
-       Simplify.decl.Continuation.t -> FlambdaModel.continuation_handler)
+       Simplify.decl.Continuation.t -> FlambdaTermLanguage.continuation_handler)
     (uacc : Simplify.decl.Upwards_acc.t)
     (after : FlambdaModelExitsSpec.answers) : Prop :=
   forall (k : Simplify.decl.Continuation.t)
-    (vars : FlambdaStateSpec.env)
+    (vars : FlambdaSemanticsStateSpec.env)
     (w : FlambdaExitWorldSpec.exit_world)
     (o : FlambdaModelExitsSpec.ending),
     FlambdaExitWorldSpec.exit_cont w = cont_of X k ->
@@ -129,7 +129,7 @@ Definition uacc_relates (R : readings) (X : expr_readings)
     (* A shortcut is recorded for [k], with no rewrite: [after] answers as the
        closure ([answers_closed]) of [answers_forwarded] does, as in the model's
        [let_cont_forwarded_closed_statement]. *)
-    /\ (forall target : FlambdaModel.apply_cont,
+    /\ (forall target : FlambdaApplyContExpr.apply_cont,
           rewrite_of X uacc k = None ->
           shortcut_to R X W uacc k (handler_params (handler_of k)) target ->
           (after vars w o
@@ -139,11 +139,11 @@ Definition uacc_relates (R : readings) (X : expr_readings)
                  vars w o))
     (* The handler of [k] is inlinable at its one use, with no shortcut and no
        rewrite: [after] answers as [answers_through] does. *)
-    /\ (forall handler' : FlambdaModel.expr,
+    /\ (forall handler' : FlambdaTermLanguage.expr,
           shortcut_of X uacc k = None ->
           rewrite_of X uacc k = None ->
           inlined_to X U I uacc k (handler_params (handler_of k))
-            (FlambdaModel.hm_params_kinds
+            (FlambdaTermLanguage.hm_params_kinds
                (handler_metadata_of (handler_of k)))
             handler' ->
           (after vars w o
@@ -154,7 +154,7 @@ Definition uacc_relates (R : readings) (X : expr_readings)
     (* The two cases above, with a rewrite that has the reading [mask]: the
        parameters of the entry are those of the handler that [mask] keeps, and
        the answers take all the parameters of the handler. *)
-    /\ (forall (mask : list bool) (target : FlambdaModel.apply_cont),
+    /\ (forall (mask : list bool) (target : FlambdaApplyContExpr.apply_cont),
           rewrite_mask X W uacc k mask ->
           shortcut_to R X W uacc k
             (FlambdaUnusedParamsSpec.keep mask
@@ -165,14 +165,14 @@ Definition uacc_relates (R : readings) (X : expr_readings)
                  (FlambdaModelExitsSpec.answers_forwarded (cont_of X k)
                     (handler_params (handler_of k)) target after)
                  vars w o))
-    /\ (forall (mask : list bool) (handler' : FlambdaModel.expr),
+    /\ (forall (mask : list bool) (handler' : FlambdaTermLanguage.expr),
           shortcut_of X uacc k = None ->
           rewrite_mask X W uacc k mask ->
           inlined_to X U I uacc k
             (FlambdaUnusedParamsSpec.keep mask
                (handler_params (handler_of k)))
             (FlambdaUnusedParamsSpec.keep mask
-               (FlambdaModel.hm_params_kinds
+               (FlambdaTermLanguage.hm_params_kinds
                   (handler_metadata_of (handler_of k))))
             handler' ->
           (after vars w o
@@ -191,23 +191,23 @@ Definition uacc_relates (R : readings) (X : expr_readings)
           rewrite_mask X W uacc k mask ->
           FlambdaModelParamsDroppedSpec.mask_fits (Some mask)
             (handler_params (handler_of k)) (handler_body (handler_of k)))
-    /\ (forall (mask : list bool) (target : FlambdaModel.apply_cont),
+    /\ (forall (mask : list bool) (target : FlambdaApplyContExpr.apply_cont),
           rewrite_mask X W uacc k mask ->
           shortcut_to R X W uacc k
             (FlambdaUnusedParamsSpec.keep mask
                (handler_params (handler_of k)))
             target ->
-          forall x : FlambdaModel.variable,
+          forall x : FlambdaIdentifiers.variable,
             In x (FlambdaModelParamsDroppedSpec.dropped mask
                     (handler_params (handler_of k))) ->
-            ~ FlambdaNominalSpec.var_free_in_simples x
-                (FlambdaModel.ac_args target)).
+            ~ FlambdaFreeNamesRelationsSpec.var_free_in_simples x
+                (FlambdaApplyContExpr.ac_args target)).
 
 (* [a] is weaker than [b] at every exit: [b] permits each ending that [a]
    permits, and where [b] permits an ending and not [Fails], [a] permits
    one. *)
 Definition answers_weaker (a b : FlambdaModelExitsSpec.answers) : Prop :=
-  forall (vars : FlambdaStateSpec.env)
+  forall (vars : FlambdaSemanticsStateSpec.env)
     (w : FlambdaExitWorldSpec.exit_world),
     (forall o : FlambdaModelExitsSpec.ending, a vars w o -> b vars w o)
     /\ ((exists o : FlambdaModelExitsSpec.ending, b vars w o) ->
@@ -218,7 +218,7 @@ Definition answers_weaker (a b : FlambdaModelExitsSpec.answers) : Prop :=
    [b]; it follows from the model's [rebuilt_answers_weaker_statement]. *)
 Definition rebuilt_weaker_statement : Prop :=
   forall good tenv (a b : FlambdaModelExitsSpec.answers)
-    (e e' : FlambdaModel.expr),
+    (e e' : FlambdaTermLanguage.expr),
     answers_weaker a b ->
     FlambdaModelExitsSpec.rebuilt_under good tenv a e e' ->
     FlambdaModelExitsSpec.rebuilt_under good tenv b e e'.
@@ -294,7 +294,7 @@ Definition relates_through_statement : Prop :=
     shortcut_of X uacc k = None ->
     rewrite_of X uacc k = None ->
     inlined_to X U I uacc k (handler_params (handler_of k))
-      (FlambdaModel.hm_params_kinds (handler_metadata_of (handler_of k)))
+      (FlambdaTermLanguage.hm_params_kinds (handler_metadata_of (handler_of k)))
       handler' ->
     answers_weaker
       (FlambdaModelExitsSpec.answers_through (cont_of X k)

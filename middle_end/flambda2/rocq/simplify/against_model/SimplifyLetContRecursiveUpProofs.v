@@ -70,8 +70,8 @@
    it. *)
 
 From Stdlib Require Import ZArith List Bool.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaValueSpec FlambdaSemanticsSpec FlambdaBindersSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaValueSpec FlambdaSemanticsSpec FlambdaBindersSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_expr.
@@ -106,7 +106,7 @@ Local Abbreviation RBS := (KLu.t LCu.rebuilt_handler).
 Local Abbreviation group_type :=
   (list (continuation * continuation_handler)).
 Local Abbreviation asks_up_type :=
-  (ocaml_state -> UAt -> Typing_env.t -> SEt -> FlambdaModel.expr -> Prop).
+  (ocaml_state -> UAt -> Typing_env.t -> SEt -> FlambdaTermLanguage.expr -> Prop).
 
 (* ======================================================================== *)
 (* 1. The loop                                                              *)
@@ -161,12 +161,12 @@ Lemma rec_up_loop (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Us : ocaml_state -> up_readings)
     (Ws : ocaml_state -> rewrite_readings)
     (Is : ocaml_state -> inline_readings) (good : good_type)
-    (covered : FlambdaModel.expr -> Prop) (answers_of : answers_of_type)
-    (answers_ok : FlambdaModel.expr -> answers -> Prop)
+    (covered : FlambdaTermLanguage.expr -> Prop) (answers_of : answers_of_type)
+    (answers_ok : FlambdaTermLanguage.expr -> answers -> Prop)
     (acc_ok : ocaml_state -> UAt -> Prop) (asks_up : asks_up_type)
     (g : fuel) (s : ocaml_state) (uacc : UAt) (tenv : Typing_env.t)
     (names : list variable) (handlers_m : group_type)
-    (body_m : FlambdaModel.expr) (after_in : answers) (n : nat) (no1 : NOt)
+    (body_m : FlambdaTermLanguage.expr) (after_in : answers) (n : nat) (no1 : NOt)
     (cm1 : CMt) (ue1 : UEt) (se_b : SEt) (LOOP : up_loop_type)
     (K : up_k_type) (out : REt * UAt) (s' : ocaml_state) :
   let St := record_states starts in

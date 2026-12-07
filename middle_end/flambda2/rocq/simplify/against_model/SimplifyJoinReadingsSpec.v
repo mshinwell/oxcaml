@@ -45,7 +45,7 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar.
 From Simplify Require Import Port_monad Kit_laws.
 From Simplify.decl Require Bound_parameter Bound_parameters Flambda_kind
@@ -61,7 +61,7 @@ Record join_readings : Type := {
   (* The model's variable for a variable. If two variables have the same
      reading, a parameter's reading may be a variable that the environment
      already binds. *)
-  var_of : Simplify.decl.Variable_.t -> FlambdaModel.variable;
+  var_of : Simplify.decl.Variable_.t -> FlambdaIdentifiers.variable;
   (* The model's name for a name, if it has one. The claims about
      [T.Typing_env.add_equation] are about names with a reading
      ([equation_asked], SimplifyTypingEnvContractsSpec.v). *)
@@ -88,49 +88,49 @@ Record join_readings : Type := {
 (* The model's kind for a kind of naked numbers of the compiler. *)
 Definition number_kind_of
     (k : Simplify.decl.Flambda_kind.Naked_number_kind.t)
-    : FlambdaKindModel.naked_number_kind :=
+    : FlambdaKind.naked_number_kind :=
   match k with
   | Simplify.decl.Flambda_kind.Naked_number_kind.Naked_immediate =>
-    FlambdaKindModel.Kind_naked_immediate
+    FlambdaKind.Kind_naked_immediate
   | Simplify.decl.Flambda_kind.Naked_number_kind.Naked_float32 =>
-    FlambdaKindModel.Kind_naked_float32
+    FlambdaKind.Kind_naked_float32
   | Simplify.decl.Flambda_kind.Naked_number_kind.Naked_float =>
-    FlambdaKindModel.Kind_naked_float
+    FlambdaKind.Kind_naked_float
   | Simplify.decl.Flambda_kind.Naked_number_kind.Naked_int8 =>
-    FlambdaKindModel.Kind_naked_int8
+    FlambdaKind.Kind_naked_int8
   | Simplify.decl.Flambda_kind.Naked_number_kind.Naked_int16 =>
-    FlambdaKindModel.Kind_naked_int16
+    FlambdaKind.Kind_naked_int16
   | Simplify.decl.Flambda_kind.Naked_number_kind.Naked_int32 =>
-    FlambdaKindModel.Kind_naked_int32
+    FlambdaKind.Kind_naked_int32
   | Simplify.decl.Flambda_kind.Naked_number_kind.Naked_int64 =>
-    FlambdaKindModel.Kind_naked_int64
+    FlambdaKind.Kind_naked_int64
   | Simplify.decl.Flambda_kind.Naked_number_kind.Naked_nativeint =>
-    FlambdaKindModel.Kind_naked_nativeint
+    FlambdaKind.Kind_naked_nativeint
   | Simplify.decl.Flambda_kind.Naked_number_kind.Naked_vec128 =>
-    FlambdaKindModel.Kind_naked_vec128
+    FlambdaKind.Kind_naked_vec128
   | Simplify.decl.Flambda_kind.Naked_number_kind.Naked_vec256 =>
-    FlambdaKindModel.Kind_naked_vec256
+    FlambdaKind.Kind_naked_vec256
   | Simplify.decl.Flambda_kind.Naked_number_kind.Naked_vec512 =>
-    FlambdaKindModel.Kind_naked_vec512
+    FlambdaKind.Kind_naked_vec512
   | Simplify.decl.Flambda_kind.Naked_number_kind.Naked_mask =>
-    FlambdaKindModel.Kind_naked_mask
+    FlambdaKind.Kind_naked_mask
   end.
 
 (* The model's kind for a kind of the compiler, constructor for
    constructor. *)
 Definition kind_of (k : Simplify.decl.Flambda_kind.t)
-    : FlambdaKindModel.flambda_kind :=
+    : FlambdaKind.flambda_kind :=
   match k with
-  | Simplify.decl.Flambda_kind.Value => FlambdaKindModel.Value
+  | Simplify.decl.Flambda_kind.Value => FlambdaKind.Value
   | Simplify.decl.Flambda_kind.Naked_number nk =>
-    FlambdaKindModel.Naked_number (number_kind_of nk)
-  | Simplify.decl.Flambda_kind.Region => FlambdaKindModel.Region
-  | Simplify.decl.Flambda_kind.Rec_info => FlambdaKindModel.Rec_info
+    FlambdaKind.Naked_number (number_kind_of nk)
+  | Simplify.decl.Flambda_kind.Region => FlambdaKind.Region
+  | Simplify.decl.Flambda_kind.Rec_info => FlambdaKind.Rec_info
   end.
 
 (* The model's variable for a parameter. *)
 Definition param_var (J : join_readings)
-    (p : Simplify.decl.Bound_parameter.t) : FlambdaModel.variable :=
+    (p : Simplify.decl.Bound_parameter.t) : FlambdaIdentifiers.variable :=
   var_of J (fst (param_parts J p)).
 
 (* In the order of [params_of J params'], [params] lists the variables that
@@ -138,9 +138,9 @@ Definition param_var (J : join_readings)
    [subkind_of X] gives (SimplifyExprReadingsSpec.v) for those parameters. *)
 Definition params_read (X : expr_readings) (J : join_readings)
     (params' : Simplify.decl.Bound_parameters.t)
-    (params : list FlambdaModel.variable)
-    (kinds : list (FlambdaKindModel.flambda_kind
-                   * FlambdaKindModel.param_subkind)) : Prop :=
+    (params : list FlambdaIdentifiers.variable)
+    (kinds : list (FlambdaKind.flambda_kind
+                   * FlambdaKind.param_subkind)) : Prop :=
   params = map (param_var J) (params_of J params')
   /\ Forall2
        (fun p k => subkind_of X (snd (param_parts J p)) = Some k)

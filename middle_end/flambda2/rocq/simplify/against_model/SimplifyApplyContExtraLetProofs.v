@@ -37,7 +37,7 @@
    file. *)
 
 From Stdlib Require Import ZArith List Bool Lia.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaExitWorldSpec
   FlambdaBindersSpec FlambdaNominalSpec FlambdaUnusedParamsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv
@@ -62,8 +62,8 @@ Import ListNotations.
 Local Abbreviation EAt :=
   Simplify.decl.Continuation_extra_params_and_args.Extra_arg.t.
 Local Abbreviation Lt :=
-  (FlambdaModel.variable * FlambdaKindModel.flambda_kind
-   * FlambdaModel.named)%type.
+  (FlambdaIdentifiers.variable * FlambdaKind.flambda_kind
+   * FlambdaTermLanguage.named)%type.
 Local Abbreviation Bt :=
   (tuple3 Simplify.decl.Bound_var.t Simplify.decl.Code_size.t
      Simplify.decl.Flambda.Named.t).
@@ -79,7 +79,7 @@ Lemma nest_lets_rebuilt
     (app app' : expr) :
   forall (lets : list Lt) (tenv tenv_in : Typing_env.t),
     lets_start good tenv lets tenv_in ->
-    (forall (x : variable) (kind : flambda_kind) (d : FlambdaModel.named),
+    (forall (x : variable) (kind : flambda_kind) (d : FlambdaTermLanguage.named),
        In (x, kind, d) lets ->
        ~ var_free_in_expr x app /\ answers_stable [x] A) ->
     rebuilt_under good tenv_in A app app' ->
@@ -102,7 +102,7 @@ Qed.
 
 (* The reading of a binding of the text is a [Let] of the model. *)
 Definition binding_reads (I : inline_readings)
-    (PRt : Simplify.decl.Flambda.Named.t -> FlambdaModel.named -> Prop)
+    (PRt : Simplify.decl.Flambda.Named.t -> FlambdaTermLanguage.named -> Prop)
     (bi : Bt) (lt : Lt) : Prop :=
   let '(T3 bv _ t) := bi in
   let '(x, kind, d) := lt in
@@ -113,7 +113,7 @@ Definition binding_reads (I : inline_readings)
 (* The extra arguments, what they pass, their [Let]s and their usages,
    item by item. *)
 Fixpoint items_read (R : readings) (I : inline_readings)
-    (PRp : Simplify.decl.Flambda_primitive.t -> FlambdaModel.named ->
+    (PRp : Simplify.decl.Flambda_primitive.t -> FlambdaTermLanguage.named ->
            Prop)
     (eas : list EAt) (ms : list simple) (lts : list (option Lt))
     (em : list bool) : Prop :=
@@ -126,7 +126,7 @@ Fixpoint items_read (R : readings) (I : inline_readings)
   end.
 
 Lemma items_of_nth (R : readings) (I : inline_readings)
-    (PRp : Simplify.decl.Flambda_primitive.t -> FlambdaModel.named ->
+    (PRp : Simplify.decl.Flambda_primitive.t -> FlambdaTermLanguage.named ->
            Prop) :
   forall (eas : list EAt) (ms : list simple) (lts : list (option Lt))
     (em : list bool),
@@ -150,7 +150,7 @@ Proof.
 Qed.
 
 Lemma items_length (R : readings) (I : inline_readings)
-    (PRp : Simplify.decl.Flambda_primitive.t -> FlambdaModel.named ->
+    (PRp : Simplify.decl.Flambda_primitive.t -> FlambdaTermLanguage.named ->
            Prop) :
   forall (eas : list EAt) (ms : list simple) (lts : list (option Lt))
     (em : list bool),
@@ -172,9 +172,9 @@ Qed.
    of the [Let]s, LAST FIRST. *)
 Lemma make_rewrite_lets (R : readings) (X : expr_readings) (U : up_readings)
     (W : rewrite_readings) (I : inline_readings)
-    (PRp : Simplify.decl.Flambda_primitive.t -> FlambdaModel.named ->
+    (PRp : Simplify.decl.Flambda_primitive.t -> FlambdaTermLanguage.named ->
            Prop)
-    (PRt : Simplify.decl.Flambda.Named.t -> FlambdaModel.named -> Prop) :
+    (PRt : Simplify.decl.Flambda.Named.t -> FlambdaTermLanguage.named -> Prop) :
   inline_terms R X U I -> rewrites R X W -> lists_extra ->
   extra_let_texts X U I PRp PRt ->
   forall (rw : Simplify.decl.Apply_cont_rewrite.t)
@@ -350,9 +350,9 @@ Qed.
    given to make of the application. *)
 Lemma eb_rewrite_lets (R : readings) (X : expr_readings) (U : up_readings)
     (W : rewrite_readings) (I : inline_readings)
-    (PRp : Simplify.decl.Flambda_primitive.t -> FlambdaModel.named ->
+    (PRp : Simplify.decl.Flambda_primitive.t -> FlambdaTermLanguage.named ->
            Prop)
-    (PRt : Simplify.decl.Flambda.Named.t -> FlambdaModel.named -> Prop) :
+    (PRt : Simplify.decl.Flambda.Named.t -> FlambdaTermLanguage.named -> Prop) :
   cmaps X -> up_texts X -> up_terms R X U -> inline_texts X ->
   inline_terms R X U I -> rewrites R X W -> lists_extra ->
   extra_let_texts X U I PRp PRt ->

@@ -38,7 +38,7 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List String.
-From OxCamlFlambda2 Require Import FlambdaModel.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage.
 From OxCamlFlambda2 Require FlambdaBindersSpec FlambdaHeapSpec.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_let_expr Simplify.Expr_builder

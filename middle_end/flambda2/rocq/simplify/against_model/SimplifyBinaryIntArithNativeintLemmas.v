@@ -64,9 +64,9 @@ From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Number_adjuncts Or_invalid Reg_width_const Simple Simplified_named
   Simplify_primitive_result Target_system Scalar.
 From Simplify.contracts Require List.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaPrimitiveSpec FlambdaValueSpec FlambdaSemanticsSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require FlambdaPrimitive.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaMeetSpec FlambdaProvers FlambdaProversSpec FlambdaTypingEnvSpec
   FlambdaTypeMeaningSpec FlambdaTypeMeaningProofs
@@ -164,12 +164,12 @@ Section Run.
     | SBP.Exactly e => n_fits Nk e /\ held St s e
     | SBP.Negation_of_the_other_side =>
       forall j : Z,
-        result j = eval_int_arith w FlambdaPrimitiveModel.Sub 0 j
+        result j = eval_int_arith w FlambdaPrimitive.Sub 0 j
     | SBP.Bitwise_not_of_the_other_side k =>
       k = NI.standard_int_kind
       /\ forall j : Z,
            result j
-           = Some (eval_unary_int_arith km FlambdaPrimitiveModel.Not j)
+           = Some (eval_unary_int_arith km FlambdaPrimitive.Not j)
     | SBP.Float_negation_of_the_other_side _ => False
     | SBP.The_other_side | SBP.Cannot_simplify | SBP.Invalid => True
     end.
@@ -237,11 +237,11 @@ Section Run.
     ok St s -> held St s mw64 -> held St s this -> n_fits Nk this ->
     let model_op :=
       match sop with
-      | IO.Add => FlambdaPrimitiveModel.Add
-      | IO.Mul => FlambdaPrimitiveModel.Mul
-      | IO.And => FlambdaPrimitiveModel.And
-      | IO.Or => FlambdaPrimitiveModel.Or
-      | IO.Xor => FlambdaPrimitiveModel.Xor
+      | IO.Add => FlambdaPrimitive.Add
+      | IO.Mul => FlambdaPrimitive.Mul
+      | IO.And => FlambdaPrimitive.And
+      | IO.Or => FlambdaPrimitive.Or
+      | IO.Xor => FlambdaPrimitive.Xor
       end
     in
     wp (IO.symmetric_op_one_side_unknown mw64 sop this)
@@ -507,7 +507,7 @@ Section Run.
         = P.Binary (P.Int_arith_ K.Standard_int.Naked_nativeint P.Sub) zero
             other
         /\ held St s zero
-        /\ simple_reads (Rs s) zero (FlambdaModel.Const (const_of_int km 0)).
+        /\ simple_reads (Rs s) zero (FlambdaIdentifiers.Const (const_of_int km 0)).
 
     Definition prim_not (p : P.t) : Prop :=
       p = P.Unary (P.Int_arith K.Standard_int.Naked_nativeint P.Not) other.
@@ -528,9 +528,9 @@ Section Run.
       | PR.Simple v => v = other /\ r = j
       | PR.Prim p =>
         (prim_neg s p
-         /\ eval_int_arith w FlambdaPrimitiveModel.Sub 0 j = Some r)
+         /\ eval_int_arith w FlambdaPrimitive.Sub 0 j = Some r)
         \/ (prim_not p
-            /\ r = eval_unary_int_arith km FlambdaPrimitiveModel.Not j)
+            /\ r = eval_unary_int_arith km FlambdaPrimitive.Not j)
       end.
 
     Lemma prim_neg_later (s s' : ocaml_state) (p : P.t) :
@@ -646,9 +646,9 @@ Section Run.
 
     #[local] Abbreviation op_m := (int_arith_op_of_port op).
     #[local] Abbreviation d :=
-      (FlambdaModel.Prim
-         (FlambdaPrimitiveModel.Binary
-            (FlambdaPrimitiveModel.Int_arith km (int_arith_op_of_port op)))
+      (FlambdaTermLanguage.Prim
+         (FlambdaPrimitive.Binary
+            (FlambdaPrimitive.Int_arith km (int_arith_op_of_port op)))
          [arg1_m; arg2_m]).
 
     Context (Hfits : typing_env_fits tenv)
@@ -716,7 +716,7 @@ Section Run.
       (forall i1 i2 r : Z,
          possible1 i1 -> possible2 i2 ->
          eval_int_arith w op_m i1 i2 = Some r -> r = c) ->
-      runs_as tenv d (FlambdaModel.Simple (FlambdaModel.Const
+      runs_as tenv d (FlambdaTermLanguage.Simple (FlambdaIdentifiers.Const
                                              (const_of_int km c))).
     Proof.
       intros H.
@@ -733,7 +733,7 @@ Section Run.
          eval_int_arith w op_m i1 i2 = Some r ->
          r = (if first then i1 else i2)) ->
       runs_as tenv d
-        (FlambdaModel.Simple (if first then arg1_m else arg2_m)).
+        (FlambdaTermLanguage.Simple (if first then arg1_m else arg2_m)).
     Proof.
       intros H.
       pose proof
@@ -751,7 +751,7 @@ Section Run.
       (forall i1 i2 r : Z,
          possible1 i1 -> possible2 i2 ->
          eval_int_arith w op_m i1 i2 = Some r ->
-         eval_int_arith w FlambdaPrimitiveModel.Sub 0
+         eval_int_arith w FlambdaPrimitive.Sub 0
            (if first then i1 else i2)
          = Some r) ->
       runs_as tenv d (negation_at km (if first then arg1_m else arg2_m)).
@@ -773,7 +773,7 @@ Section Run.
          possible1 i1 -> possible2 i2 ->
          eval_int_arith w op_m i1 i2 = Some r ->
          r
-         = eval_unary_int_arith km FlambdaPrimitiveModel.Not
+         = eval_unary_int_arith km FlambdaPrimitive.Not
              (if first then i1 else i2)) ->
       runs_as tenv d (complement_at km (if first then arg1_m else arg2_m)).
     Proof.
@@ -819,7 +819,7 @@ Section Run.
 
     Lemma alias_ok (first : bool) :
       runs_as tenv d
-        (FlambdaModel.Simple (if first then arg1_m else arg2_m)) ->
+        (FlambdaTermLanguage.Simple (if first then arg1_m else arg2_m)) ->
       arith_type_ok tenv d (kind_of_standard_int km)
         (alias_type_of (kind_of_standard_int km)
            (if first then arg1_m else arg2_m)).
@@ -963,7 +963,7 @@ Section Run.
         exists v : Simple.t,
           tm = Simplify.decl.Flambda.Simple v /\ held St s v
           /\ simple_reads (Rs s) v
-               (FlambdaModel.Const (const_of_int km (n_value Nk i)))
+               (FlambdaIdentifiers.Const (const_of_int km (n_value Nk i)))
       | [PR.Prim p] => tm = Simplify.decl.Flambda.Prim p dbg
       | [PR.Simple v] => tm = Simplify.decl.Flambda.Simple v
       | _ => tm = term
@@ -981,7 +981,7 @@ Section Run.
            \/ exists (c : NI.Num.t) (l : list Z),
                 held St s v
                 /\ simple_reads (Rs s) v
-                     (FlambdaModel.Const (const_of_int km (n_value Nk c)))
+                     (FlambdaIdentifiers.Const (const_of_int km (n_value Nk c)))
                 /\ type_reads (Rs s) (fst p) (these_of_kind km l)
                 /\ forall pr : PR.t,
                      In pr ps ->
@@ -1241,20 +1241,20 @@ Section Run.
           injection Hps as -> ->.
           pose proof (Hset _ (or_introl eq_refl)) as Hv. cbn [pr_ok] in Hv.
           subst v.
-          assert (Hruns : runs_as tenv d (FlambdaModel.Simple other_m)).
+          assert (Hruns : runs_as tenv d (FlambdaTermLanguage.Simple other_m)).
           { apply (other_runs first). intros i1 i2 r Hi1 Hi2 Heval.
             destruct (Hcover i1 i2 r Hi1 Hi2 Heval)
               as (pr & [<- | []] & _ & Hr).
             exact Hr. }
-          apply (finish s2 ty _ (Some other) tm (FlambdaModel.Simple other_m)
+          apply (finish s2 ty _ (Some other) tm (FlambdaTermLanguage.Simple other_m)
                    n Hok2 Hst02 Hh2 Hal (alias_ok first Hruns) Hruns).
           intros s' Hok' Hst' Hg'. exists other_m.
           split; [ apply Hother_at; stays_chain L | reflexivity ].
         + (* Every element is the same number. *)
           assert (Hruns :
             runs_as tenv d
-              (FlambdaModel.Simple
-                 (FlambdaModel.Const (const_of_int km (n_value Nk c))))).
+              (FlambdaTermLanguage.Simple
+                 (FlambdaIdentifiers.Const (const_of_int km (n_value Nk c))))).
           { apply constant_runs. intros i1 i2 r Hi1 Hi2 Heval.
             destruct (Hcover i1 i2 r Hi1 Hi2 Heval) as (pr & Hpr & Hcov).
             destruct (Hall pr Hpr) as (e & -> & He & _).
@@ -1287,12 +1287,12 @@ Section Run.
             subst tm.
             pose proof (Hset _ (or_introl eq_refl)) as Hv. cbn [pr_ok] in Hv.
             subst v.
-            assert (Hruns : runs_as tenv d (FlambdaModel.Simple other_m)).
+            assert (Hruns : runs_as tenv d (FlambdaTermLanguage.Simple other_m)).
             { apply (other_runs first). intros i1 i2 r Hi1 Hi2 Heval.
               destruct (Hcover i1 i2 r Hi1 Hi2 Heval)
                 as (pr & [<- | []] & _ & Hr).
               exact Hr. }
-            apply (finish s2 ty ty_m None _ (FlambdaModel.Simple other_m) n
+            apply (finish s2 ty ty_m None _ (FlambdaTermLanguage.Simple other_m) n
                      Hok2 Hst02 Hh2 Hty Hty_ok Hruns).
             intros s' Hok' Hst' Hg'. exists other_m.
             split; [ apply Hother_at; stays_chain L | reflexivity ].
@@ -1309,7 +1309,7 @@ Section Run.
                apply (finish s2 ty ty_m None _ _ n Hok2 Hst02 Hh2 Hty Hty_ok
                         Hruns).
                intros s' Hok' Hst' Hg'.
-               exists (FlambdaModel.Const (const_of_int km 0)), other_m.
+               exists (FlambdaIdentifiers.Const (const_of_int km 0)), other_m.
                split; [ | split; [ apply Hother_at; stays_chain L
                                  | reflexivity ] ].
                apply (simple_reads_later St Rs HF st s' zero _ Hz);
@@ -1329,8 +1329,8 @@ Section Run.
             destruct Hnamed as (v & -> & Hhv & Hv).
             assert (Hruns :
               runs_as tenv d
-                (FlambdaModel.Simple
-                   (FlambdaModel.Const (const_of_int km (n_value Nk i))))).
+                (FlambdaTermLanguage.Simple
+                   (FlambdaIdentifiers.Const (const_of_int km (n_value Nk i))))).
             { apply constant_runs. intros i1 i2 r Hi1 Hi2 Heval.
               destruct (Hcover i1 i2 r Hi1 Hi2 Heval)
                 as (pr & [<- | []] & Hcov).

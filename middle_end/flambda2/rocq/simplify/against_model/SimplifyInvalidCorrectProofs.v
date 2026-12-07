@@ -30,7 +30,7 @@
    file follows no file of the compiler. *)
 
 From Stdlib Require Import List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaSemanticsSpec
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaSemanticsSpec
   FlambdaExitWorldSpec FlambdaAlphaSpec.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_expr.
@@ -49,7 +49,7 @@ From SimplifyAgainstModel Require SimplifyExprGeneralChoiceProofs.
 Lemma invalid_exits_no_world :
   forall vars statics hp rd (w : FlambdaExitWorldSpec.exit_world),
     FlambdaExitWorldSpec.exits_world
-      (FlambdaModelExitsSpec.alone FlambdaModel.Invalid vars statics hp rd)
+      (FlambdaModelExitsSpec.alone FlambdaTermLanguage.Invalid vars statics hp rd)
       w ->
     False.
 Proof.
@@ -63,7 +63,7 @@ Qed.
 (* So no use shows its exits, and none is needed. *)
 Lemma invalid_exits_shown_all :
   forall good tenv k metadata,
-    FlambdaModelExitsSpec.exits_shown_all good tenv FlambdaModel.Invalid k
+    FlambdaModelExitsSpec.exits_shown_all good tenv FlambdaTermLanguage.Invalid k
       metadata [].
 Proof.
   intros good tenv k metadata outers _.
@@ -223,15 +223,15 @@ Proof.
              /\ SimplifyStatesSpec.stays (record_states starts) sB sC
              /\ grows (record_states starts) sB sC
              /\ held (record_states starts) sC re'
-             /\ (rebuilt_reads (Xs sC) re FlambdaModel.Invalid ->
-                 rebuilt_reads (Xs sC) re' FlambdaModel.Invalid)
+             /\ (rebuilt_reads (Xs sC) re FlambdaTermLanguage.Invalid ->
+                 rebuilt_reads (Xs sC) re' FlambdaTermLanguage.Invalid)
              /\ run (ar re' uacc1) n sC = Returned out s').
   { destruct cold.
     - pose proof (inv_keeps_mark_as_cold starts re n sB HokB
                     (held_later _ sA sB _ HreA GB)) as Km.
       pose proof (fun s0 H =>
                     SimplifyExprInlineContractsSpec.re_mark_as_cold _ _ _ _
-                      (HI s0) re FlambdaModel.Invalid H n sB) as Hmc.
+                      (HI s0) re FlambdaTermLanguage.Invalid H n sB) as Hmc.
       unfold wp, ends in Km, Hmc.
       destruct (run (Simplify.decl.Rebuilt_expr.mark_as_cold re) n sB)
         as [re' sC | |] eqn:Em; try discriminate.
@@ -264,7 +264,7 @@ Proof.
   { rewrite <- Fcr. rewrite Hcm. reflexivity. }
   split.
   { rewrite <- Ffr. rewrite Hcm. reflexivity. }
-  exists FlambdaModel.Invalid. rewrite Hinv.
+  exists FlambdaTermLanguage.Invalid. rewrite Hinv.
   split; [exact (Hreads (Hci sC)) |].
   split; [exact (wrong_rebuilt good (uw_tenv w) (uw_after w) _ _
                    (invalid_wrong good (uw_tenv w))) |].
@@ -334,8 +334,8 @@ Proof.
   unfold down_post. split.
   - split; [| exact Hse].
     exact (held_later _ s1 s2 dacc (held_later _ s s1 dacc Hhd G1) G2).
-  - exists FlambdaModel.Invalid. rewrite Hinv.
-    split; [exact (FlambdaAlphaSpec.Alpha_refl FlambdaModel.Invalid) |].
+  - exists FlambdaTermLanguage.Invalid. rewrite Hinv.
+    split; [exact (FlambdaAlphaSpec.Alpha_refl FlambdaTermLanguage.Invalid) |].
     split.
     + intros k0 Hk0. exists []. split; [| split].
       * exact (Hfol s s2 dacc k0 (dw_old w k0) Hok St02 (conj Hhd Hk0)

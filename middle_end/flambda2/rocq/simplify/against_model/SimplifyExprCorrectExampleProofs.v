@@ -83,7 +83,7 @@
 
 From Stdlib Require Import ZArith String List Lia.
 Require Simplify.Port_monad.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaBindingTime
   FlambdaTypingEnv.
 From SimplifyAgainstModel Require FlambdaModelCallsInstances.
@@ -92,9 +92,9 @@ From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyExprCorrectExampleSpec.
 Import ListNotations.
 
-#[local] Abbreviation simple := FlambdaModel.simple.
-#[local] Abbreviation variable := FlambdaModel.variable.
-#[local] Abbreviation continuation := FlambdaModel.continuation.
+#[local] Abbreviation simple := FlambdaIdentifiers.simple.
+#[local] Abbreviation variable := FlambdaIdentifiers.variable.
+#[local] Abbreviation continuation := FlambdaIdentifiers.continuation.
 #[local] Abbreviation fuel := Port_monad.fuel.
 #[local] Abbreviation Out := Port_monad.Out.
 #[local] Abbreviation More := Port_monad.More.
@@ -290,7 +290,7 @@ Lemma ix_simp_let_cont (f : fuel) (dacc : ix_dacc) (k0 : continuation)
 Proof. reflexivity. Qed.
 
 Lemma ix_simp_let_static (f : fuel) (dacc : ix_dacc)
-    (sym : FlambdaModel.symbol) (fields : list simple) (body : ix_expr)
+    (sym : FlambdaIdentifiers.symbol) (fields : list simple) (body : ix_expr)
     (k : ix_d2u) (n c : nat) :
   m_run ix_machine _
     (ix_simp (More f) dacc (Ix_let_static sym fields body) k) n c
@@ -424,7 +424,7 @@ Lemma ix_reb_let_cont_inlined (f : fuel) (k0 : continuation) (p : variable)
       n c.
 Proof. reflexivity. Qed.
 
-Lemma ix_reb_let_static (f : fuel) (sym : FlambdaModel.symbol)
+Lemma ix_reb_let_static (f : fuel) (sym : FlambdaIdentifiers.symbol)
     (fields : list simple) (chain : ix_chain) (t : ix_terminator)
     (uacc : ix_uacc) (k : ix_after) (n c : nat) :
   m_run ix_machine _
@@ -469,7 +469,7 @@ Lemma ix_names_let_cont_inlined (k0 : continuation) (p : variable)
   = ix_se_names handler ++ ix_se_names (Ix_se chain t).
 Proof. reflexivity. Qed.
 
-Lemma ix_names_let_static (sym : FlambdaModel.symbol) (fields : list simple)
+Lemma ix_names_let_static (sym : FlambdaIdentifiers.symbol) (fields : list simple)
     (chain : ix_chain) (t : ix_terminator) :
   ix_se_names (Ix_se (Ix_chain_let_static sym fields chain) t)
   = ix_se_names (Ix_se chain t) ++ ix_args_names fields.
@@ -1953,7 +1953,7 @@ Proof.
   generalize
     (H (Ix_da IXI.call_env [] [])
        (Ix_nr (Ix_da IXI.call_env [] [])
-          [(1%positive, Ix_bound_simple (FlambdaModel.Var 1%positive))])
+          [(1%positive, Ix_bound_simple (FlambdaIdentifiers.Var 1%positive))])
        5 0 0 I (conj (Forall_nil _) (Forall_nil _))).
   rewrite ix_map_flow_acc_run. intros (_ & [_ Hf] & _).
   cbn [ix_da_flow ix_nr_bindings map app fst] in Hf.
@@ -2116,7 +2116,7 @@ Proof.
       as (a & tenv' & handler' & _ & (args & _ & Hh)
           & (s' & tenv'' & body' & _ & _ & (args1 & Hc & Hb) & Hre)).
     cbn [ix_ac_args ix_canonicals] in Hc.
-    destruct (ix_canonical tenv'' (FlambdaModel.Var ix_y)) as [c1 |];
+    destruct (ix_canonical tenv'' (FlambdaIdentifiers.Var ix_y)) as [c1 |];
       [| discriminate Hc].
     injection Hc as Hc. subst args1. subst body'.
     apply (f_equal ix_let_body) in Hre. vm_compute in Hre.

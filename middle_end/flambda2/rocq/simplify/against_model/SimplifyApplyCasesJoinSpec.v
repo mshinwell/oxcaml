@@ -50,32 +50,32 @@
    This file follows no file of the compiler. *)
 
 From Simplify Require Import Port_monad Kit_laws.
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From SimplifyAgainstModel Require Import SimplifyExprInductionSpec
   SimplifyExprFormsSpec.
 
 (* An [Apply] whose call kind in the model is a direct call of a code id. *)
-Definition is_apply_direct (e_m : FlambdaModel.expr) : Prop :=
-  exists (ap : FlambdaModel.apply_expr) (c : FlambdaModel.code_id),
-    e_m = FlambdaModel.Apply ap
-    /\ FlambdaModel.ap_call_kind ap = FlambdaModel.Direct c.
+Definition is_apply_direct (e_m : FlambdaTermLanguage.expr) : Prop :=
+  exists (ap : FlambdaApplyExpr.apply_expr) (c : FlambdaIdentifiers.code_id),
+    e_m = FlambdaTermLanguage.Apply ap
+    /\ FlambdaApplyExpr.ap_call_kind ap = FlambdaApplyExpr.Direct c.
 
 (* An [Apply] whose call kind in the model is not a direct call. *)
-Definition is_apply_not_direct (e_m : FlambdaModel.expr) : Prop :=
-  exists ap : FlambdaModel.apply_expr,
-    e_m = FlambdaModel.Apply ap
-    /\ forall c, FlambdaModel.ap_call_kind ap <> FlambdaModel.Direct c.
+Definition is_apply_not_direct (e_m : FlambdaTermLanguage.expr) : Prop :=
+  exists ap : FlambdaApplyExpr.apply_expr,
+    e_m = FlambdaTermLanguage.Apply ap
+    /\ forall c, FlambdaApplyExpr.ap_call_kind ap <> FlambdaApplyExpr.Direct c.
 
 (* Every [Apply] is one or the other. *)
 Definition is_apply_split_statement : Prop :=
-  forall e_m : FlambdaModel.expr,
+  forall e_m : FlambdaTermLanguage.expr,
     is_apply e_m -> is_apply_direct e_m \/ is_apply_not_direct e_m.
 
 (* The join on the way down. *)
 Definition down_case_join_statement : Prop :=
   forall St Rs Xs Ss Wks Us Ws Is good covered uses_of kept reads asks
     answers_of answers_ok asks_up acc_ok
-    (P Q C : FlambdaModel.expr -> Prop),
+    (P Q C : FlambdaTermLanguage.expr -> Prop),
     (forall e_m, C e_m -> P e_m \/ Q e_m) ->
     down_case St Rs Xs Ss Wks Us Ws Is good covered uses_of kept reads asks
       answers_of answers_ok asks_up acc_ok P ->
@@ -88,7 +88,7 @@ Definition down_case_join_statement : Prop :=
 Definition up_case_join_statement : Prop :=
   forall St Rs Xs Ss Wks Us Ws Is good covered uses_of kept reads asks
     answers_of answers_ok asks_up acc_ok
-    (P Q C : FlambdaModel.expr -> Prop),
+    (P Q C : FlambdaTermLanguage.expr -> Prop),
     (forall e_m, C e_m -> P e_m \/ Q e_m) ->
     up_case St Rs Xs Ss Wks Us Ws Is good covered uses_of kept reads asks
       answers_of answers_ok asks_up acc_ok P ->
@@ -101,7 +101,7 @@ Definition up_case_join_statement : Prop :=
 Definition down_case_weaken_statement : Prop :=
   forall St Rs Xs Ss Wks Us Ws Is good covered uses_of kept reads asks
     answers_of answers_ok asks_up acc_ok
-    (P Q : FlambdaModel.expr -> Prop),
+    (P Q : FlambdaTermLanguage.expr -> Prop),
     (forall e_m, Q e_m -> P e_m) ->
     down_case St Rs Xs Ss Wks Us Ws Is good covered uses_of kept reads asks
       answers_of answers_ok asks_up acc_ok P ->
@@ -112,7 +112,7 @@ Definition down_case_weaken_statement : Prop :=
 Definition up_case_weaken_statement : Prop :=
   forall St Rs Xs Ss Wks Us Ws Is good covered uses_of kept reads asks
     answers_of answers_ok asks_up acc_ok
-    (P Q : FlambdaModel.expr -> Prop),
+    (P Q : FlambdaTermLanguage.expr -> Prop),
     (forall e_m, Q e_m -> P e_m) ->
     up_case St Rs Xs Ss Wks Us Ws Is good covered uses_of kept reads asks
       answers_of answers_ok asks_up acc_ok P ->

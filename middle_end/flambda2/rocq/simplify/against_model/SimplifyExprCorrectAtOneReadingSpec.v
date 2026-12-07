@@ -96,9 +96,9 @@ Definition simplify_expr_correct_at_one_reading_statement : Prop :=
     (Iu : ocaml_state -> SimplifyExprInlineUseReadingsSpec.inline_use_readings)
     (Ps : ocaml_state -> SimplifyExprExtraUseReadingsSpec.extra_use_readings)
     (PRp : ocaml_state -> Simplify.decl.Flambda_primitive.t ->
-           FlambdaModel.named -> Prop)
+           FlambdaTermLanguage.named -> Prop)
     (PRt : ocaml_state -> Simplify.decl.Flambda.Named.t ->
-           FlambdaModel.named -> Prop)
+           FlambdaTermLanguage.named -> Prop)
     (good : good_type)
     (name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name),
     (* (i) The groups of claims about the compiler, at the one reading. *)
@@ -170,7 +170,7 @@ Definition simplify_expr_correct_at_one_reading_statement : Prop :=
     SimplifyApplyCorrectSpec.good_declares_typed_fresh good ->
     (forall (tenv : FlambdaTypingEnv.Typing_env.t)
        (statics : FlambdaValueSpec.static_env)
-       (valuation : FlambdaStateSpec.env),
+       (valuation : FlambdaSemanticsStateSpec.env),
        SimplifyJoinUseEnvSpec.use_good tenv statics valuation ->
        good tenv statics valuation) ->
     (* CR-someday mshinwell: The conclusion requires [R], [X], [S], [G],

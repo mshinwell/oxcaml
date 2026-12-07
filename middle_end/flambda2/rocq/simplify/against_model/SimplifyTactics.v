@@ -39,7 +39,7 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import List.
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypeMeaningSpec FlambdaTypeMeaningProofs FlambdaSimplifyPassSpec.
 From Simplify Require Import Port_monad Kit_laws.
@@ -131,7 +131,7 @@ Tactic Notation "m_weaken" constr(H) "as" simple_intropattern(x)
 (* The term stays with a type that says less: a type that every value
    of a type that is right satisfies is right too. *)
 Lemma stays_with_a_weaker_type (tenv : FlambdaTypingEnv.Typing_env.t)
-    (d : FlambdaModel.named) (ty ty' : FlambdaTypeGrammar.flambda_type) :
+    (d : FlambdaTermLanguage.named) (ty ty' : FlambdaTypeGrammar.flambda_type) :
   outcome_correct tenv d (FlambdaSimplifyPassSpec.Stays_with_type ty) ->
   (forall statics vars v,
      FlambdaTypeMeaningSpec.type_satisfied statics vars v ty ->

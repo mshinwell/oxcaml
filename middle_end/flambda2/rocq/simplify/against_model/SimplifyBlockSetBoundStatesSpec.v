@@ -67,9 +67,9 @@ From Simplify.decl Require Bound_name Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Int_ids Name Name_mode Or_invalid Simple Simplified_named
   Simplify_primitive_result Target_ocaml_int Target_system Variable_.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec.
+From OxCamlFlambda2 Require FlambdaPrimitive.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvInvariantSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
@@ -225,8 +225,8 @@ Definition port_store_reads (B : block_readings) (term : Named.t)
     (block new : Simple.t) (block_m new_m : simple) (d : named) : Prop :=
   exists (kind : P.Block_access_kind.t) (init : P.Init_or_assign.t)
     (field : Simplify.decl.Target_ocaml_int.t) (dbg0 : Debuginfo.t)
-    (kind_m : FlambdaPrimitiveModel.block_access_kind)
-    (init_m : FlambdaPrimitiveModel.init_or_assign),
+    (kind_m : FlambdaPrimitive.block_access_kind)
+    (init_m : FlambdaPrimitive.init_or_assign),
     term
     = Simplify.decl.Flambda.Prim
         (P.Binary (P.Block_set kind init field) block new) dbg0

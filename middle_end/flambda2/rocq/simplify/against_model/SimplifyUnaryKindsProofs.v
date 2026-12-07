@@ -35,8 +35,8 @@
    that text, and writes out no function of it. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaPrimitiveModel FlambdaMapSpec FlambdaValueSpec FlambdaSemanticsSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaPrimitive FlambdaContainerTypesSpec FlambdaValueSpec FlambdaSemanticsSpec
   FlambdaPrimitiveSpec FlambdaHeapSpec.
 From OxCamlFlambda2 Require Import FlambdaPrimitiveLawsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
@@ -76,7 +76,7 @@ Proof. destruct k; cbn; intros H; try discriminate; injection H as <-;
 
 (* The term that a primitive reads from is a primitive. *)
 Lemma kinds_term_is_prim (R : readings) (term : Named.t)
-    (d : FlambdaModel.named) :
+    (d : FlambdaTermLanguage.named) :
   kinds_term_reads R term d ->
   exists (prim : P.t) (dbg : Debuginfo.t),
     term = Simplify.decl.Flambda.Prim prim dbg.
@@ -102,7 +102,7 @@ Section Under_the_contracts.
   (* The value of a primitive in a state that satisfies the
      environment strictly has the unknown type of its result kind. *)
   Lemma unknown_kind_correct (tenv : Typing_env.t) (p : prim)
-      (args : list FlambdaModel.simple) :
+      (args : list FlambdaIdentifiers.simple) :
     outcome_correct tenv (Prim p args)
       (Stays_with_type (unknown (prim_result_kind p))).
   Proof.
@@ -116,8 +116,8 @@ Section Under_the_contracts.
   (* [SPR.create_unknown] of the term at a kind whose reading is the result
      kind of its primitive: a result that is right. *)
   Lemma create_unknown_correct (term : Named.t) (p : prim)
-      (args : list FlambdaModel.simple) (dacc : DA.t) (tenv : Typing_env.t)
-      (x : Bound_var.t) (kind : K.t) (d : FlambdaModel.named) :
+      (args : list FlambdaIdentifiers.simple) (dacc : DA.t) (tenv : Typing_env.t)
+      (x : Bound_var.t) (kind : K.t) (d : FlambdaTermLanguage.named) :
     (exists (prim : P.t) (dbg : Debuginfo.t),
        term = Simplify.decl.Flambda.Prim prim dbg) ->
     d = Prim p args ->
@@ -150,9 +150,9 @@ Section Under_the_contracts.
      type whose reading is the unknown type of the result kind of its
      primitive: a result that is right. *)
   Lemma create_unknown_typed_correct (term : Named.t) (p : prim)
-      (args : list FlambdaModel.simple) (b : bool) (dacc' : DA.t)
+      (args : list FlambdaIdentifiers.simple) (b : bool) (dacc' : DA.t)
       (tenv : Typing_env.t) (x : Bound_var.t) (ty : T.t)
-      (d : FlambdaModel.named) :
+      (d : FlambdaTermLanguage.named) :
     (exists (prim : P.t) (dbg : Debuginfo.t),
        term = Simplify.decl.Flambda.Prim prim dbg) ->
     d = Prim p args ->
@@ -727,7 +727,7 @@ Qed.
 
 (* A unary primitive on [arg] reads, by the reading of each unit. *)
 Lemma unary_reads_prim (R : readings) (u : P.unary_primitive)
-    (u_m : unary_primitive) (arg : Simple.t) (arg_m : FlambdaModel.simple)
+    (u_m : unary_primitive) (arg : Simple.t) (arg_m : FlambdaIdentifiers.simple)
     (dbg : Debuginfo.t) :
   unary_of_compiler u = Some u_m ->
   simple_reads R arg arg_m ->
@@ -739,7 +739,7 @@ Proof.
 Qed.
 
 Lemma kinds_reads_prim (R : readings) (u : P.unary_primitive)
-    (u_m : unary_primitive) (arg : Simple.t) (arg_m : FlambdaModel.simple)
+    (u_m : unary_primitive) (arg : Simple.t) (arg_m : FlambdaIdentifiers.simple)
     (dbg : Debuginfo.t) :
   kinds_unary_of_compiler u = Some u_m ->
   simple_reads R arg arg_m ->

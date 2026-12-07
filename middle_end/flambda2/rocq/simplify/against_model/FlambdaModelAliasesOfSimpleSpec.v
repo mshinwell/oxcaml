@@ -58,7 +58,7 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
   FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaBindingTime
   FlambdaEnvAliases FlambdaEnvAliasesSpec FlambdaTypingEnv
@@ -93,7 +93,7 @@ Definition aliases_of_simple (tenv : Typing_env.t)
     (min_name_mode : Name_mode.t) (simple : simple)
     : option Aliases.Alias_set.t :=
   let aliases := Aliases.get_aliases (Typing_env.aliases tenv) simple in
-  let test (alias : FlambdaModel.simple) : option bool :=
+  let test (alias : FlambdaIdentifiers.simple) : option bool :=
     alias_name_mode_at_least tenv min_name_mode alias
   in
   if

@@ -52,7 +52,7 @@
    follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaBindersSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv.
 From Simplify Require Import Port_monad Kit_laws.
@@ -69,7 +69,7 @@ Import ListNotations.
 Local Abbreviation SEt := Simplify.decl.Simplified_expr.t.
 Local Abbreviation UAt := Simplify.decl.Upwards_acc.t.
 Local Abbreviation asks_up_type :=
-  (ocaml_state -> UAt -> Typing_env.t -> SEt -> FlambdaModel.expr -> Prop).
+  (ocaml_state -> UAt -> Typing_env.t -> SEt -> FlambdaTermLanguage.expr -> Prop).
 
 (* ======================================================================== *)
 (* 1. The clause                                                            *)
@@ -82,12 +82,12 @@ Definition let_cont_kept_or_extra_asks_up_clause (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
     (Us : ocaml_state -> up_readings) (good : good_type)
-    (covered : FlambdaModel.expr -> Prop) (answers_of : answers_of_type)
-    (answers_ok : FlambdaModel.expr -> answers -> Prop)
+    (covered : FlambdaTermLanguage.expr -> Prop) (answers_of : answers_of_type)
+    (answers_ok : FlambdaTermLanguage.expr -> answers -> Prop)
     (acc_ok : ocaml_state -> UAt -> Prop) (A : asks_up_type)
     (s : ocaml_state) (uacc : UAt) (tenv : Typing_env.t) (se : SEt)
     (k_m : continuation) (h_m : continuation_handler)
-    (body_m : FlambdaModel.expr) : Prop :=
+    (body_m : FlambdaTermLanguage.expr) : Prop :=
   (let_cont_kept_data_of (Xs s) good
      (term_data (Rs s) (Xs s) (Ss s) (Wks s) good (handler_term h_m))
      (term_data (Rs s) (Xs s) (Ss s) (Wks s) good body_m) tenv k_m h_m
@@ -109,16 +109,16 @@ Definition let_cont_two_clauses_give_statement : Prop :=
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
     (Us : ocaml_state -> up_readings) (good : good_type)
-    (covered : FlambdaModel.expr -> Prop) (answers_of : answers_of_type)
-    (answers_ok : FlambdaModel.expr -> answers -> Prop)
+    (covered : FlambdaTermLanguage.expr -> Prop) (answers_of : answers_of_type)
+    (answers_ok : FlambdaTermLanguage.expr -> answers -> Prop)
     (acc_ok : ocaml_state -> UAt -> Prop) (A : asks_up_type)
     (s : ocaml_state) (uacc : UAt) (tenv : Typing_env.t) (se : SEt)
     (k_m : continuation) (h_m : continuation_handler)
-    (body_m : FlambdaModel.expr),
+    (body_m : FlambdaTermLanguage.expr),
     let_cont_eliminators ->
     (* The data of every [Let_cont] at [Wks s] give one of the two forms. *)
     (forall (D_h D_b : inner_data) (tenv0 : Typing_env.t) (k : continuation)
-       (h : continuation_handler) (body : FlambdaModel.expr) (se0 : SEt),
+       (h : continuation_handler) (body : FlambdaTermLanguage.expr) (se0 : SEt),
        let_cont_data (Wks s) D_h D_b tenv0 k h body se0 ->
        let_cont_data_of (Xs s) D_h D_b tenv0 k h body se0
        \/ let_cont_kept_data_of (Xs s) good D_h D_b tenv0 k h body se0) ->
@@ -144,15 +144,15 @@ Definition let_cont_kept_or_extra_asks_up_monotone_statement : Prop :=
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
     (Us : ocaml_state -> up_readings) (good : good_type)
-    (covered : FlambdaModel.expr -> Prop) (answers_of : answers_of_type)
-    (answers_ok : FlambdaModel.expr -> answers -> Prop)
+    (covered : FlambdaTermLanguage.expr -> Prop) (answers_of : answers_of_type)
+    (answers_ok : FlambdaTermLanguage.expr -> answers -> Prop)
     (acc_ok : ocaml_state -> UAt -> Prop) (A A' : asks_up_type),
     (forall (s : ocaml_state) (uacc : UAt) (tenv : Typing_env.t) (se : SEt)
-       (e_m : FlambdaModel.expr),
+       (e_m : FlambdaTermLanguage.expr),
        A s uacc tenv se e_m -> A' s uacc tenv se e_m) ->
     forall (s : ocaml_state) (uacc : UAt) (tenv : Typing_env.t) (se : SEt)
       (k_m : continuation) (h_m : continuation_handler)
-      (body_m : FlambdaModel.expr),
+      (body_m : FlambdaTermLanguage.expr),
       let_cont_kept_or_extra_asks_up_clause St Rs Xs Ss Wks Us good covered
         answers_of answers_ok acc_ok A s uacc tenv se k_m h_m body_m ->
       let_cont_kept_or_extra_asks_up_clause St Rs Xs Ss Wks Us good covered

@@ -42,7 +42,7 @@
    data of the way down. This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From OxCamlFlambda2Types Require FlambdaTypingEnv
   FlambdaTypingEnvRefinementSpec.
 From Simplify Require Import Port_monad Kit_laws.
@@ -91,7 +91,7 @@ Definition arms_read (R : readings) (X : expr_readings)
     (S : switch_readings)
     (arms : list (Simplify.decl.Target_ocaml_int.t
                   * Simplify.decl.Switch_arm.t))
-    (arms_m : list (Z * FlambdaModel.apply_cont)) : Prop :=
+    (arms_m : list (Z * FlambdaApplyContExpr.apply_cont)) : Prop :=
   Forall2
     (fun arm arm_m =>
        ti_value S (fst arm) = fst arm_m
@@ -102,8 +102,8 @@ Definition arms_read (R : readings) (X : expr_readings)
    debugging information and the annotations of its arms play no part. *)
 Definition switch_reads (R : readings) (X : expr_readings)
     (S : switch_readings) (sw : Simplify.decl.Flambda.Switch.t)
-    (s_m : FlambdaModel.simple)
-    (arms_m : list (Z * FlambdaModel.apply_cont)) : Prop :=
+    (s_m : FlambdaIdentifiers.simple)
+    (arms_m : list (Z * FlambdaApplyContExpr.apply_cont)) : Prop :=
   let '(scrutinee, arms) := switch_parts S sw in
   simple_reads R scrutinee s_m
   /\ arms_read R X S (ti_bindings S _ arms) arms_m.
@@ -119,21 +119,21 @@ Definition data_arm_reads (R : readings) (X : expr_readings)
     (S : switch_readings)
     (arm : Simplify.decl.Target_ocaml_int.t
            * Simplify.decl.Simplified_expr.arms_tuple)
-    (i_m : Z) (ac_m : FlambdaModel.apply_cont)
+    (i_m : Z) (ac_m : FlambdaApplyContExpr.apply_cont)
     (tenv_i : FlambdaTypingEnv.Typing_env.t) : Prop :=
   ti_value S (fst arm) = i_m
   /\ match snd arm with
      | Simplify.decl.Simplified_expr.Arms_tuple action _ _ _ env_i =>
        env_reads R env_i tenv_i
-       /\ exists ac_m' : FlambdaModel.apply_cont,
+       /\ exists ac_m' : FlambdaApplyContExpr.apply_cont,
             apply_cont_reads R X action ac_m'
-            /\ FlambdaModel.ac_continuation ac_m'
-               = FlambdaModel.ac_continuation ac_m
-            /\ FlambdaModel.ac_trap_action ac_m'
-               = FlambdaModel.ac_trap_action ac_m
+            /\ FlambdaApplyContExpr.ac_continuation ac_m'
+               = FlambdaApplyContExpr.ac_continuation ac_m
+            /\ FlambdaApplyContExpr.ac_trap_action ac_m'
+               = FlambdaApplyContExpr.ac_trap_action ac_m
             /\ Forall2
                  (FlambdaTypingEnvRefinementSpec.canonical_in_terms tenv_i)
-                 (FlambdaModel.ac_args ac_m) (FlambdaModel.ac_args ac_m')
+                 (FlambdaApplyContExpr.ac_args ac_m) (FlambdaApplyContExpr.ac_args ac_m')
      end.
 
 (* The data of a [Switch]: its scrutinee has the reading [c_m], its typing
@@ -142,8 +142,8 @@ Definition data_arm_reads (R : readings) (X : expr_readings)
 Definition switch_data_reads (R : readings) (X : expr_readings)
     (S : switch_readings) (tenv : FlambdaTypingEnv.Typing_env.t)
     (data : Simplify.decl.Simplified_expr.simplified_switch_)
-    (c_m : FlambdaModel.simple)
-    (kept : list (Z * FlambdaModel.apply_cont
+    (c_m : FlambdaIdentifiers.simple)
+    (kept : list (Z * FlambdaApplyContExpr.apply_cont
                   * FlambdaTypingEnv.Typing_env.t)) : Prop :=
   simple_reads R (Simplify.decl.Simplified_expr.scrutinee data) c_m
   /\ env_reads R

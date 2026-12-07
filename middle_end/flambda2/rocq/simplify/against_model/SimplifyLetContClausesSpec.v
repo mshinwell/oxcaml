@@ -62,7 +62,7 @@
    monotone in [A], what it asks of the terms inside. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaAlphaSpec FlambdaNominalSpec
   FlambdaBindersSpec FlambdaSubkindSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
@@ -96,10 +96,10 @@ Local Abbreviation uses_of_type :=
 Local Abbreviation kept_type :=
   (ocaml_state -> DAt -> ocaml_state -> DAt -> Prop).
 Local Abbreviation reads_type :=
-  (ocaml_state -> FlE -> FlambdaModel.expr -> Prop).
+  (ocaml_state -> FlE -> FlambdaTermLanguage.expr -> Prop).
 Local Abbreviation asks_type :=
   (ocaml_state -> DAt -> Typing_env.t -> (Kc -> handler_metadata) -> FlE ->
-   FlambdaModel.expr -> Prop).
+   FlambdaTermLanguage.expr -> Prop).
 
 (* ======================================================================== *)
 (* 1. The clause of [reads]                                                 *)
@@ -133,14 +133,14 @@ Record lc_opening : Type := {
   lo_params : list variable;
   lo_kinds : list (flambda_kind * param_subkind);
   lo_metadata : handler_metadata;
-  lo_handler : FlambdaModel.expr;
-  lo_body : FlambdaModel.expr;
+  lo_handler : FlambdaTermLanguage.expr;
+  lo_body : FlambdaTermLanguage.expr;
   lo_metadata_of : Kc -> handler_metadata
 }.
 
 (* The [Let_cont] of an opening, around a handler and a body. *)
-Definition lo_term (o : lc_opening) (handler body : FlambdaModel.expr)
-    : FlambdaModel.expr :=
+Definition lo_term (o : lc_opening) (handler body : FlambdaTermLanguage.expr)
+    : FlambdaTermLanguage.expr :=
   Let_cont_non_recursive (lo_k o)
     (Handler (lo_params o) (lo_metadata o) handler) body.
 
@@ -190,7 +190,7 @@ Definition end_asks (St : states) (Rs : ocaml_state -> readings)
         uses_of s3 dacc3 k us_h ->
         uses_of (hd_s e) (hd_dacc e) k (us_b ++ us_h))
   /\ kept s dacc (hd_s e) (hd_dacc e)
-  /\ forall body'' handler'' : FlambdaModel.expr,
+  /\ forall body'' handler'' : FlambdaTermLanguage.expr,
        variant (lo_body o) body'' ->
        variant (lo_handler o) handler'' ->
        term_data (Rs s0) (Xs s0) (Ss s0) (Wks s0) good body'' tenv se0 ->
@@ -311,10 +311,10 @@ Definition after_body_asks (St : states) (Rs : ocaml_state -> readings)
    at those held at [s]. *)
 Definition body_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
-    (covered : FlambdaModel.expr -> Prop) (uses_of : uses_of_type)
+    (covered : FlambdaTermLanguage.expr -> Prop) (uses_of : uses_of_type)
     (reads : reads_type) (A : asks_type) (s : ocaml_state)
     (tenv : Typing_env.t) (metadata_of : Kc -> handler_metadata)
-    (e_m : FlambdaModel.expr) (tr : body_trace) (o : lc_opening) : Prop :=
+    (e_m : FlambdaTermLanguage.expr) (tr : body_trace) (o : lc_opening) : Prop :=
   variant e_m (lo_term o (lo_handler o) (lo_body o))
   /\ cont_of (Xs (bt_t26 tr)) (th_cont (bt_head tr)) = lo_k o
   /\ NoDup (lo_params o)
@@ -323,9 +323,9 @@ Definition body_asks (St : states) (Rs : ocaml_state -> readings)
   /\ covered (lo_body o)
   /\ covered (lo_handler o)
   /\ reads (bt_t26 tr) (th_body (bt_head tr)) (lo_body o)
-  /\ (forall body'' : FlambdaModel.expr,
+  /\ (forall body'' : FlambdaTermLanguage.expr,
         variant (lo_body o) body'' -> code_closed body'' = true)
-  /\ (forall (handler'' : FlambdaModel.expr) (x : variable),
+  /\ (forall (handler'' : FlambdaTermLanguage.expr) (x : variable),
         variant (lo_handler o) handler'' ->
         var_free_in_handler x
           (Handler (lo_params o) (lo_metadata o) handler'') ->
@@ -345,10 +345,10 @@ Definition body_asks (St : states) (Rs : ocaml_state -> readings)
 Definition trace_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
-    (good : good_type) (covered : FlambdaModel.expr -> Prop)
+    (good : good_type) (covered : FlambdaTermLanguage.expr -> Prop)
     (uses_of : uses_of_type) (kept : kept_type) (reads : reads_type)
     (A : asks_type) (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t)
-    (metadata_of : Kc -> handler_metadata) (e_m : FlambdaModel.expr)
+    (metadata_of : Kc -> handler_metadata) (e_m : FlambdaTermLanguage.expr)
     (tr : body_trace) : Prop :=
   create_answers_record tr
   /\ create_non_recursive_answers_constructor tr
@@ -375,11 +375,11 @@ Definition trace_asks (St : states) (Rs : ocaml_state -> readings)
 Definition let_cont_asks_clause (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
-    (good : good_type) (covered : FlambdaModel.expr -> Prop)
+    (good : good_type) (covered : FlambdaTermLanguage.expr -> Prop)
     (uses_of : uses_of_type) (kept : kept_type) (reads : reads_type)
     (A : asks_type) (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t)
     (metadata_of : Kc -> handler_metadata) (expr : FlE) (k_m : continuation)
-    (h_m : continuation_handler) (body_m : FlambdaModel.expr) : Prop :=
+    (h_m : continuation_handler) (body_m : FlambdaTermLanguage.expr) : Prop :=
   (* CR-someday mshinwell: This conjunct leaves out the outer calls at which
      [uses_of] gives a continuation held at [s] a list of uses that is not
      empty. *)
@@ -414,18 +414,18 @@ Definition let_cont_asks_monotone_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
-    (good : good_type) (covered : FlambdaModel.expr -> Prop)
+    (good : good_type) (covered : FlambdaTermLanguage.expr -> Prop)
     (uses_of : uses_of_type) (kept : kept_type) (reads : reads_type)
     (A A' : asks_type),
     (forall (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t)
        (metadata_of : Kc -> handler_metadata) (expr : FlE)
-       (e_m : FlambdaModel.expr),
+       (e_m : FlambdaTermLanguage.expr),
        A s dacc tenv metadata_of expr e_m ->
        A' s dacc tenv metadata_of expr e_m) ->
     forall (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t)
       (metadata_of : Kc -> handler_metadata) (expr : FlE)
       (k_m : continuation) (h_m : continuation_handler)
-      (body_m : FlambdaModel.expr),
+      (body_m : FlambdaTermLanguage.expr),
       let_cont_asks_clause St Rs Xs Ss Wks good covered uses_of kept reads A
         s dacc tenv metadata_of expr k_m h_m body_m ->
       let_cont_asks_clause St Rs Xs Ss Wks good covered uses_of kept reads A'

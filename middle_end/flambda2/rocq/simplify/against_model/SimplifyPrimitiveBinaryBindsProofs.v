@@ -61,10 +61,10 @@ From Simplify.decl Require Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive Name
   Name_mode Simple Simplify_binary_primitive Simplify_primitive_result
   Simplify_simple Variable_.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
   FlambdaSubkindSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel FlambdaPrimitiveSpec.
+From OxCamlFlambda2 Require FlambdaPrimitive FlambdaPrimitiveSpec.
 From OxCamlFlambda2Types Require Import FlambdaBindingTime
   FlambdaTypeGrammar FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvInvariantSpec FlambdaTypingEnvRefinementSpec
@@ -107,7 +107,7 @@ Qed.
 Lemma answer_unfolded (R : readings)
     (good good' : Typing_env.t -> static_env -> env -> Prop)
     (prim : P.binary_primitive)
-    (prim_m : FlambdaPrimitiveModel.binary_primitive) (a1 a2 : simple)
+    (prim_m : FlambdaPrimitive.binary_primitive) (a1 a2 : simple)
     (x_m : variable) (tenv : Typing_env.t) (r : SPR.t) :
   binary_primitive_reads prim = Some prim_m ->
   binary_binds_answer R good good' prim a1 a2 x_m tenv r
@@ -135,7 +135,7 @@ Qed.
 Lemma binds_at_arguments (R : readings)
     (good good' : Typing_env.t -> static_env -> env -> Prop)
     (x_m : variable) (kind : flambda_kind) (tenv : Typing_env.t)
-    (prim_m : FlambdaPrimitiveModel.binary_primitive)
+    (prim_m : FlambdaPrimitive.binary_primitive)
     (o1_m o2_m c1_m c2_m : simple) (r : SPR.t) :
   canonical_in_terms tenv o1_m c1_m ->
   canonical_in_terms tenv o2_m c2_m ->
@@ -149,7 +149,7 @@ Proof.
       env_satisfies_strictly tenv statics vars ->
       exec_named statics hp rd vars (binary_term prim_m c1_m c2_m)
       = exec_named statics hp rd vars (binary_term prim_m o1_m o2_m)).
-  { apply (prim_canonical_runs tenv (FlambdaPrimitiveModel.Binary prim_m)
+  { apply (prim_canonical_runs tenv (FlambdaPrimitive.Binary prim_m)
              [o1_m; o2_m] [c1_m; c2_m]).
     constructor; [exact Hcan1 | constructor; [exact Hcan2 | constructor]]. }
   unfold result_binds. destruct r as [simplified | f]; [ | exact (fun H => H)].
@@ -211,7 +211,7 @@ Qed.
 (* Where the type of one argument is not of the kind that the model's
    primitive takes, the primitive has no value. *)
 Lemma mismatch_never_runs (tenv : Typing_env.t)
-    (prim_m : FlambdaPrimitiveModel.binary_primitive) (o1_m o2_m : simple)
+    (prim_m : FlambdaPrimitive.binary_primitive) (o1_m o2_m : simple)
     (ty1_m ty2_m : flambda_type) :
   argument_type tenv o1_m ty1_m ->
   argument_type tenv o2_m ty2_m ->
@@ -222,7 +222,7 @@ Lemma mismatch_never_runs (tenv : Typing_env.t)
   never_runs tenv (binary_term prim_m o1_m o2_m).
 Proof.
   intros Hat1 Hat2 Hdiffer.
-  apply (kind_mismatch_never_runs tenv (FlambdaPrimitiveModel.Binary prim_m)
+  apply (kind_mismatch_never_runs tenv (FlambdaPrimitive.Binary prim_m)
            [o1_m; o2_m] [ty1_m; ty2_m]).
   - intros q Hq. discriminate Hq.
   - constructor; [exact (argument_typed_argument tenv o1_m ty1_m Hat1) | ].

@@ -53,7 +53,7 @@
    [extra_let_texts] below, whose fields are unproved claims. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaBindersSpec
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind FlambdaBindersSpec
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaExitWorldSpec
   FlambdaRunUnderSpec FlambdaNominalSpec FlambdaUnusedParamsSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnv
@@ -76,8 +76,8 @@ Import ListNotations.
 Local Abbreviation EAt :=
   Simplify.decl.Continuation_extra_params_and_args.Extra_arg.t.
 Local Abbreviation Lt :=
-  (FlambdaModel.variable * FlambdaKindModel.flambda_kind
-   * FlambdaModel.named)%type.
+  (FlambdaIdentifiers.variable * FlambdaKind.flambda_kind
+   * FlambdaTermLanguage.named)%type.
 
 (* ======================================================================== *)
 (* The readings                                                             *)
@@ -85,11 +85,11 @@ Local Abbreviation Lt :=
 
 (* [nest_lets lets e] nests the [Let]s of [lets] around [e], the first
    outermost. *)
-Fixpoint nest_lets (lets : list Lt) (e : FlambdaModel.expr)
-    : FlambdaModel.expr :=
+Fixpoint nest_lets (lets : list Lt) (e : FlambdaTermLanguage.expr)
+    : FlambdaTermLanguage.expr :=
   match lets with
   | [] => e
-  | (x, kind, d) :: lets => FlambdaModel.Let x kind d (nest_lets lets e)
+  | (x, kind, d) :: lets => FlambdaTermLanguage.Let x kind d (nest_lets lets e)
   end.
 
 (* An extra argument has the model simple [s_m] and the optional [Let] [lt].
@@ -98,18 +98,18 @@ Fixpoint nest_lets (lets : list Lt) (e : FlambdaModel.expr)
    relates to [prim]. An extra argument with named arguments has none. *)
 Definition extra_arg_reads (R : readings)
     (I : SimplifyExprInlineReadingsSpec.inline_readings)
-    (PRp : Simplify.decl.Flambda_primitive.t -> FlambdaModel.named ->
+    (PRp : Simplify.decl.Flambda_primitive.t -> FlambdaTermLanguage.named ->
            Prop)
-    (ea : EAt) (s_m : FlambdaModel.simple) (lt : option Lt) : Prop :=
+    (ea : EAt) (s_m : FlambdaIdentifiers.simple) (lt : option Lt) : Prop :=
   match ea with
   | Simplify.decl.Continuation_extra_params_and_args.Extra_arg
       .Already_in_scope s =>
     simple_reads R s s_m /\ lt = None
   | Simplify.decl.Continuation_extra_params_and_args.Extra_arg
       .New_let_binding v prim =>
-    exists (x : FlambdaModel.variable) (d : FlambdaModel.named),
+    exists (x : FlambdaIdentifiers.variable) (d : FlambdaTermLanguage.named),
       SimplifyExprInlineReadingsSpec.var_of I v = Some x
-      /\ s_m = FlambdaModel.Var x
+      /\ s_m = FlambdaIdentifiers.Var x
       /\ PRp prim d
       /\ lt = Some (x, SimplifyExprInlineReadingsSpec.var_kind I v, d)
   | Simplify.decl.Continuation_extra_params_and_args.Extra_arg
@@ -131,11 +131,11 @@ Fixpoint lets_of (lts : list (option Lt)) : list Lt :=
    each extra argument that needs a [Let]. *)
 Definition use_extra_lets (R : readings)
     (I : SimplifyExprInlineReadingsSpec.inline_readings)
-    (PRp : Simplify.decl.Flambda_primitive.t -> FlambdaModel.named ->
+    (PRp : Simplify.decl.Flambda_primitive.t -> FlambdaTermLanguage.named ->
            Prop)
     (W : rewrite_readings) (rw : Simplify.decl.Apply_cont_rewrite.t)
     (id : Simplify.decl.Apply_cont_rewrite_id.t)
-    (extra_mask : list bool) (extra_m : list FlambdaModel.simple)
+    (extra_mask : list bool) (extra_m : list FlambdaIdentifiers.simple)
     (lets : list Lt) : Prop :=
   exists (eas : list EAt) (lts : list (option Lt)),
     rid_find W _ (Simplify.Apply_cont_rewrite.extra_args (acr_text W rw))
@@ -143,7 +143,7 @@ Definition use_extra_lets (R : readings)
     = Some (Simplify.decl.Or_invalid.Ok eas)
     /\ length eas = length extra_m
     /\ length eas = length lts
-    /\ (forall (n : nat) (ea : EAt) (s_m : FlambdaModel.simple)
+    /\ (forall (n : nat) (ea : EAt) (s_m : FlambdaIdentifiers.simple)
           (lt : option Lt),
           nth_error eas n = Some ea -> nth_error extra_m n = Some s_m ->
           nth_error lts n = Some lt ->
@@ -161,15 +161,15 @@ Definition use_extra_lets (R : readings)
    middle_end/flambda2/bound_identifiers/bound_var.ml (create). *)
 Record extra_let_texts (X : expr_readings) (U : up_readings)
     (I : SimplifyExprInlineReadingsSpec.inline_readings)
-    (PRp : Simplify.decl.Flambda_primitive.t -> FlambdaModel.named ->
+    (PRp : Simplify.decl.Flambda_primitive.t -> FlambdaTermLanguage.named ->
            Prop)
-    (PRt : Simplify.decl.Flambda.Named.t -> FlambdaModel.named -> Prop)
+    (PRt : Simplify.decl.Flambda.Named.t -> FlambdaTermLanguage.named -> Prop)
     : Prop := {
   (* [Flambda.Named.create_prim] of a primitive that [PRp] relates to [d]
      gives a term that [PRt] relates to [d]. *)
   named_create_prim_reads :
     forall (prim : Simplify.decl.Flambda_primitive.t)
-      (dbg : Simplify.decl.Debuginfo.t) (d : FlambdaModel.named),
+      (dbg : Simplify.decl.Debuginfo.t) (d : FlambdaTermLanguage.named),
       PRp prim d ->
       if_returns (Simplify.decl.Flambda.Named.create_prim prim dbg)
         (fun t => PRt t d);
@@ -199,7 +199,7 @@ Record extra_let_texts (X : expr_readings) (U : up_readings)
       (body : Simplify.decl.Rebuilt_expr.t)
       (cm : Simplify.decl.Cost_metrics.t)
       (fnb : Simplify.decl.Name_occurrences.t) (lets : list Lt)
-      (b : FlambdaModel.expr),
+      (b : FlambdaTermLanguage.expr),
       SimplifyExprInlineReadingsSpec.art_rebuilds I art ->
       Forall2
         (fun (bi : tuple3 Simplify.decl.Bound_var.t
@@ -241,7 +241,7 @@ Record extra_let_texts (X : expr_readings) (U : up_readings)
    ([let_starts]); [tenv'] is the environment inside the last. *)
 Fixpoint lets_start
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
-            FlambdaStateSpec.env -> Prop)
+            FlambdaSemanticsStateSpec.env -> Prop)
     (tenv : FlambdaTypingEnv.Typing_env.t) (lets : list Lt)
     (tenv' : FlambdaTypingEnv.Typing_env.t) : Prop :=
   match lets with
@@ -264,31 +264,31 @@ Definition rebuild_apply_cont_extra_lets_statement : Prop :=
   forall (R : readings) (X : expr_readings) (U : up_readings)
     (W : rewrite_readings)
     (I : SimplifyExprInlineReadingsSpec.inline_readings)
-    (PRp : Simplify.decl.Flambda_primitive.t -> FlambdaModel.named ->
+    (PRp : Simplify.decl.Flambda_primitive.t -> FlambdaTermLanguage.named ->
            Prop)
-    (PRt : Simplify.decl.Flambda.Named.t -> FlambdaModel.named -> Prop),
+    (PRt : Simplify.decl.Flambda.Named.t -> FlambdaTermLanguage.named -> Prop),
     cmaps X -> apply_conts X -> up_texts X -> up_terms R X U ->
     SimplifyExprInlineContractsSpec.inline_texts X ->
     SimplifyExprInlineContractsSpec.inline_terms R X U I ->
     rewrites R X W -> SimplifyApplyContExtraSpec.lists_extra ->
     extra_let_texts X U I PRp PRt ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
-                   FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
+                   FlambdaValueSpec.static_env -> FlambdaSemanticsStateSpec.env ->
                    Prop)
       (tenv tenv_in : FlambdaTypingEnv.Typing_env.t)
       (after : FlambdaModelExitsSpec.answers)
-      (metadata : FlambdaModel.handler_metadata)
+      (metadata : FlambdaTermLanguage.handler_metadata)
       (mask extra_mask : list bool)
       (passes :
-         FlambdaStateSpec.env -> FlambdaExitWorldSpec.exit_world ->
+         FlambdaSemanticsStateSpec.env -> FlambdaExitWorldSpec.exit_world ->
          list FlambdaValueSpec.value -> Prop)
-      (names : list FlambdaModel.variable) (ac_m : FlambdaModel.apply_cont)
+      (names : list FlambdaIdentifiers.variable) (ac_m : FlambdaApplyContExpr.apply_cont)
       (ac : Simplify.decl.Apply_cont_expr.t)
       (args : list Simplify.decl.Simple.t)
       (id : Simplify.decl.Apply_cont_rewrite_id.t)
       (uacc : Simplify.decl.Upwards_acc.t)
       (rw : Simplify.decl.Apply_cont_rewrite.t)
-      (extra_m : list FlambdaModel.simple) (lets : list Lt)
+      (extra_m : list FlambdaIdentifiers.simple) (lets : list Lt)
       (after_rebuild : Simplify.decl.Simplify_common.after_rebuild)
       (Q : Simplify.decl.Rebuilt_expr.t * Simplify.decl.Upwards_acc.t
            -> Prop),
@@ -297,7 +297,7 @@ Definition rebuild_apply_cont_extra_lets_statement : Prop :=
          [Apply_cont] with a trap action, a use specialised to another
          continuation, a continuation with a shortcut, and a rewrite that
          uses a parameter or an extra parameter as an invariant. *)
-      FlambdaModel.ac_trap_action ac_m = None ->
+      FlambdaApplyContExpr.ac_trap_action ac_m = None ->
       specialised_to X U uacc (fst (fst (ac_parts X ac))) id = None ->
       shortcut_of X uacc (fst (fst (ac_parts X ac))) = None ->
       rewrite_of X uacc (fst (fst (ac_parts X ac))) = Some rw ->
@@ -316,7 +316,7 @@ Definition rebuild_apply_cont_extra_lets_statement : Prop :=
       SimplifyApplyContExtraSpec.stays_kept X uacc
         (fst (fst (ac_parts X ac))) ->
       SimplifyExprInlineReadingsSpec.uacc_rebuilds X I uacc ->
-      length (FlambdaModel.ac_args ac_m) = length mask ->
+      length (FlambdaApplyContExpr.ac_args ac_m) = length mask ->
       length extra_m = length extra_mask ->
       (* The premises on the model: the [Let]s start [tenv_in] from [tenv];
          whenever [tenv] gives a simple a canonical element, the two
@@ -325,28 +325,28 @@ Definition rebuild_apply_cont_extra_lets_statement : Prop :=
          [after] say the same with it bound; and [passes_at_use] holds at
          [tenv_in]. *)
       lets_start good tenv (rev lets) tenv_in ->
-      (forall s s' : FlambdaModel.simple,
+      (forall s s' : FlambdaIdentifiers.simple,
          FlambdaTypingEnvRefinementSpec.canonical_in_terms tenv s s' ->
          FlambdaModelExitsSpec.simple_as good tenv_in s s') ->
-      (forall (x : FlambdaModel.variable)
-         (kind : FlambdaKindModel.flambda_kind) (d : FlambdaModel.named),
+      (forall (x : FlambdaIdentifiers.variable)
+         (kind : FlambdaKind.flambda_kind) (d : FlambdaTermLanguage.named),
          In (x, kind, d) lets ->
-         ~ FlambdaNominalSpec.var_free_in_expr x
-             (FlambdaModel.Apply_cont ac_m)
+         ~ FlambdaFreeNamesRelationsSpec.var_free_in_expr x
+             (FlambdaTermLanguage.Apply_cont ac_m)
          /\ FlambdaModelLetContExtraMaskedSpec.passes_stable [x] passes
          /\ FlambdaModelExitsSpec.answers_stable [x] after) ->
       SimplifyApplyContExtraSpec.passes_at_use good tenv_in metadata
         extra_mask passes ac_m extra_m ->
       uacc_names X U uacc names ->
       (forall (re : Simplify.decl.Rebuilt_expr.t)
-         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
+         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaTermLanguage.expr),
          rebuilt_reads X re e' ->
          FlambdaModelExitsSpec.rebuilt_under good tenv
            (FlambdaModelLetContExtraMaskedSpec.answers_masked_at
-              (FlambdaModel.ac_continuation ac_m) metadata (Some mask)
+              (FlambdaApplyContExpr.ac_continuation ac_m) metadata (Some mask)
               (SimplifyApplyContExtraSpec.places_of mask extra_mask)
               (Some extra_mask) passes after)
-           (FlambdaModel.Apply_cont ac_m) e' ->
+           (FlambdaTermLanguage.Apply_cont ac_m) e' ->
          ue_of X uacc' = ue_of X uacc ->
          Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc')
          = Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc) ->

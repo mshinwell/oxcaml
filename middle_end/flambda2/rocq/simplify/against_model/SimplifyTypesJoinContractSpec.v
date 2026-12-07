@@ -60,7 +60,7 @@ From SimplifyAgainstModel Require Import SimplifyJoinPointsJoinSpec
   SimplifyJoinHandlerJoinSpec SimplifyTypesJoinAnalysisSoundSpec
   SimplifyTypesJoinGuaranteesOnSpec FlambdaModelJoinOnRunsSpec
   FlambdaModelJoinContractSpec.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
   FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnv FlambdaTypingEnvSpec FlambdaTypingEnvInvariantSpec

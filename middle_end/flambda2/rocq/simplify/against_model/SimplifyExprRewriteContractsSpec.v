@@ -42,7 +42,7 @@
    it returns. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaForwardSpec.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaForwardSpec.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Expr_builder Simplify.Apply_cont_rewrite.
 From Simplify.decl Require Apply_cont_expr Apply_cont_rewrite
@@ -155,17 +155,17 @@ Record rewrites (R : readings) (X : expr_readings) (W : rewrite_readings)
      variables for the same shortcut parameter. *)
   cs_apply :
     forall (sc : Simplify.decl.Continuation_shortcut.t)
-      (params : list FlambdaModel.variable)
-      (target : FlambdaModel.apply_cont)
+      (params : list FlambdaIdentifiers.variable)
+      (target : FlambdaApplyContExpr.apply_cont)
       (sargs : list Simplify.decl.Simple.t)
-      (sargs_m : list FlambdaModel.simple),
+      (sargs_m : list FlambdaIdentifiers.simple),
       shortcut_reads R X W sc params target ->
       NoDup params ->
       Forall2 (simple_reads R) sargs sargs_m ->
       if_returns (Simplify.decl.Continuation_shortcut.apply sc sargs)
         (fun p =>
-           cont_of X (fst p) = FlambdaModel.ac_continuation target
+           cont_of X (fst p) = FlambdaApplyContExpr.ac_continuation target
            /\ Forall2 (simple_reads R) (snd p)
                 (map (FlambdaForwardSpec.subst_simple params sargs_m)
-                   (FlambdaModel.ac_args target)))
+                   (FlambdaApplyContExpr.ac_args target)))
 }.

@@ -72,7 +72,7 @@
       [A], what the terms inside ask. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaAlphaSpec FlambdaNominalSpec
   FlambdaBindersSpec FlambdaSubkindSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
@@ -115,10 +115,10 @@ Local Abbreviation uses_of_type :=
 Local Abbreviation kept_type :=
   (ocaml_state -> DAt -> ocaml_state -> DAt -> Prop).
 Local Abbreviation reads_type :=
-  (ocaml_state -> FlE -> FlambdaModel.expr -> Prop).
+  (ocaml_state -> FlE -> FlambdaTermLanguage.expr -> Prop).
 Local Abbreviation asks_type :=
   (ocaml_state -> DAt -> Typing_env.t -> (Kc -> handler_metadata) -> FlE ->
-   FlambdaModel.expr -> Prop).
+   FlambdaTermLanguage.expr -> Prop).
 
 (* ======================================================================== *)
 (* 1. The nest of the clause of [asks], with the join                       *)
@@ -187,7 +187,7 @@ Definition kept_handler_join_asks (St : states)
     (reads : reads_type) (A : asks_type) (s : ocaml_state) (dacc : DAt)
     (tenv : Typing_env.t) (metadata_of : Kc -> handler_metadata)
     (tr : body_trace) (o : lc_opening) (s0 : ocaml_state) (dacc0 : DAt)
-    (body'' : FlambdaModel.expr) (ht : handler_trace) : Prop :=
+    (body'' : FlambdaTermLanguage.expr) (ht : handler_trace) : Prop :=
   exists (target : Typing_env.t) (metadata_h : Kc -> handler_metadata),
     (handler_env_joined good uses_of tenv tr o s0 dacc0 target
      \/ handler_env_unjoined good uses_of tenv tr o s0 dacc0 target)
@@ -221,7 +221,7 @@ Definition kept_after_body_join_asks (St : states)
     (tr : body_trace) (o : lc_opening) : Prop :=
   let n := th_n (bt_head tr) in
   forall (s0 : ocaml_state) (dacc0 : DAt) (se0 : SEt)
-    (body'' : FlambdaModel.expr),
+    (body'' : FlambdaTermLanguage.expr),
     ok St s0 ->
     stays St (bt_t26 tr) s0 ->
     down_post_at St Rs Xs Ss Wks good uses_of kept (body_world tenv o)
@@ -242,10 +242,10 @@ Definition kept_after_body_join_asks (St : states)
 Definition kept_trace_join_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
-    (good : good_type) (covered : FlambdaModel.expr -> Prop)
+    (good : good_type) (covered : FlambdaTermLanguage.expr -> Prop)
     (uses_of : uses_of_type) (kept : kept_type) (reads : reads_type)
     (A : asks_type) (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t)
-    (metadata_of : Kc -> handler_metadata) (e_m : FlambdaModel.expr)
+    (metadata_of : Kc -> handler_metadata) (e_m : FlambdaTermLanguage.expr)
     (tr : body_trace) : Prop :=
   create_answers_record tr
   /\ create_non_recursive_answers_constructor tr
@@ -268,11 +268,11 @@ Definition kept_trace_join_asks (St : states) (Rs : ocaml_state -> readings)
 Definition let_cont_kept_join_asks_clause (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
-    (good : good_type) (covered : FlambdaModel.expr -> Prop)
+    (good : good_type) (covered : FlambdaTermLanguage.expr -> Prop)
     (uses_of : uses_of_type) (kept : kept_type) (reads : reads_type)
     (A : asks_type) (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t)
     (metadata_of : Kc -> handler_metadata) (expr : FlE) (k_m : continuation)
-    (h_m : continuation_handler) (body_m : FlambdaModel.expr) : Prop :=
+    (h_m : continuation_handler) (body_m : FlambdaTermLanguage.expr) : Prop :=
   (forall (k : Kc) (us : uses_type),
      held St s k -> uses_of s dacc k us -> us = [])
   /\ later_ok St s expr (Simplify.decl.Flambda.Expr.descr expr)
@@ -308,7 +308,7 @@ Definition let_cont_kept_join_asks_gives_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
-    (good : good_type) (covered : FlambdaModel.expr -> Prop)
+    (good : good_type) (covered : FlambdaTermLanguage.expr -> Prop)
     (uses_of : uses_of_type) (kept : kept_type) (reads : reads_type)
     (A : asks_type),
     let St := record_states starts in
@@ -318,7 +318,7 @@ Definition let_cont_kept_join_asks_gives_statement : Prop :=
     forall (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t)
       (metadata_of : Kc -> handler_metadata) (expr : FlE)
       (k_m : continuation) (h_m : continuation_handler)
-      (body_m : FlambdaModel.expr),
+      (body_m : FlambdaTermLanguage.expr),
       let_cont_kept_join_asks_clause St Rs Xs Ss Wks good covered uses_of
         kept reads A s dacc tenv metadata_of expr k_m h_m body_m ->
       let_cont_kept_asks_clause St Rs Xs Ss Wks good covered uses_of kept
@@ -330,18 +330,18 @@ Definition let_cont_kept_join_asks_monotone_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
-    (good : good_type) (covered : FlambdaModel.expr -> Prop)
+    (good : good_type) (covered : FlambdaTermLanguage.expr -> Prop)
     (uses_of : uses_of_type) (kept : kept_type) (reads : reads_type)
     (A A' : asks_type),
     (forall (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t)
        (metadata_of : Kc -> handler_metadata) (expr : FlE)
-       (e_m : FlambdaModel.expr),
+       (e_m : FlambdaTermLanguage.expr),
        A s dacc tenv metadata_of expr e_m ->
        A' s dacc tenv metadata_of expr e_m) ->
     forall (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t)
       (metadata_of : Kc -> handler_metadata) (expr : FlE)
       (k_m : continuation) (h_m : continuation_handler)
-      (body_m : FlambdaModel.expr),
+      (body_m : FlambdaTermLanguage.expr),
       let_cont_kept_join_asks_clause St Rs Xs Ss Wks good covered uses_of
         kept reads A s dacc tenv metadata_of expr k_m h_m body_m ->
       let_cont_kept_join_asks_clause St Rs Xs Ss Wks good covered uses_of

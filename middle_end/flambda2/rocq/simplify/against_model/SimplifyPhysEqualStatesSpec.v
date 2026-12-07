@@ -50,7 +50,7 @@
    the argument types are not both the alias type of the poison constant of
    one kind, and that the reading [tenv] of the accumulator is not bottom. *)
 
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProversSpec FlambdaSimplifyPrimitivesSpec FlambdaSimplifyPassSpec.
 From Simplify Require Import Port_monad Kit_laws.
@@ -171,8 +171,8 @@ Record phys_equal_state_claims (St : states) (Rs : ocaml_state -> readings)
 Definition phys_equal_start (Rs : ocaml_state -> readings) (dacc : DA.t)
     (term : Named.t) (op : P.equality_comparison) (arg1 : Simple.t)
     (arg1_ty : T.t) (arg2 : Simple.t) (arg2_ty : T.t) (x : Bound_var.t)
-    (tenv : FlambdaTypingEnv.Typing_env.t) (arg1_m : FlambdaModel.simple)
-    (ty1_m : FlambdaTypeGrammar.flambda_type) (arg2_m : FlambdaModel.simple)
+    (tenv : FlambdaTypingEnv.Typing_env.t) (arg1_m : FlambdaIdentifiers.simple)
+    (ty1_m : FlambdaTypeGrammar.flambda_type) (arg2_m : FlambdaIdentifiers.simple)
     (ty2_m : FlambdaTypeGrammar.flambda_type) (s : ocaml_state) : Prop :=
   phys_equal_inputs_read (Rs s) dacc term op arg1 arg1_ty arg2 arg2_ty tenv
     arg1_m ty1_m arg2_m ty2_m
@@ -181,10 +181,10 @@ Definition phys_equal_start (Rs : ocaml_state -> readings) (dacc : DA.t)
 Definition phys_equal_correct_states_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (tc : table_view Simple.t Simplify.decl.Int_ids.Const.Descr.t)
-    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
+    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaIdentifiers.const ->
           Prop)
     (N : Type) (tn : table_view Simple.t N)
-    (nr : N -> FlambdaModel.variable -> Prop),
+    (nr : N -> FlambdaIdentifiers.variable -> Prop),
     state_laws (record_states starts) Rs tc cr
       tn nr T.alias_type_of ->
     phys_equal_state_claims (record_states starts)
@@ -195,9 +195,9 @@ Definition phys_equal_correct_states_statement : Prop :=
       (dbg : Debuginfo.t) (arg1 : Simple.t) (arg1_ty : T.t)
       (arg2 : Simple.t) (arg2_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg1_m : FlambdaModel.simple)
+      (arg1_m : FlambdaIdentifiers.simple)
       (ty1_m : FlambdaTypeGrammar.flambda_type)
-      (arg2_m : FlambdaModel.simple)
+      (arg2_m : FlambdaIdentifiers.simple)
       (ty2_m : FlambdaTypeGrammar.flambda_type),
       FlambdaSimplifyPrimitivesSpec.argument_type tenv arg1_m ty1_m ->
       FlambdaSimplifyPrimitivesSpec.argument_type tenv arg2_m ty2_m ->

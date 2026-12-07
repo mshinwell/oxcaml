@@ -42,7 +42,7 @@
    under simplify/. This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List Sorting.
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_simple Simplify.Simplify_apply_cont_expr.

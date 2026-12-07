@@ -52,7 +52,7 @@
    contracts hold. *)
 
 From Stdlib Require Import ZArith Bool.
-From OxCamlFlambda2 Require Import FlambdaPrimitiveModel
+From OxCamlFlambda2 Require Import FlambdaPrimitive
   FlambdaPrimitiveSpec.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From Simplify Require Import Port_monad Kit_laws.
@@ -62,11 +62,11 @@ From Simplify.decl Require Flambda_primitive Scalar Target_system.
 Local Open Scope Z_scope.
 
 (* [P] is decl/Flambda_primitive.v of the Rocq text and [Model] is
-   terms/FlambdaPrimitiveModel.v of the model. Names from
+   terms/FlambdaPrimitive.v of the model. Names from
    Simplify_binary_primitive.v are written in full, from [Simplify], since
    decl/ has a file of that name too. *)
 Module P := Simplify.decl.Flambda_primitive.
-Module Model := OxCamlFlambda2.FlambdaPrimitiveModel.
+Module Model := OxCamlFlambda2.FlambdaPrimitive.
 
 (* ======================================================================== *)
 (* Maps from the port's types to the model's                                  *)

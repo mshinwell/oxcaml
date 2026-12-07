@@ -43,7 +43,7 @@
    Assumptions] does not list them. *)
 
 From Stdlib Require Import ZArith Bool.
-From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaPrimitiveModel
+From OxCamlFlambda2 Require Import FlambdaKind FlambdaPrimitive
   FlambdaPrimitiveSpec.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec
   FlambdaSimplifyArithProofs.
@@ -177,11 +177,11 @@ Module Sound
       compatible this_side ->
       let model_op :=
         match op with
-        | Ops.Add => FlambdaPrimitiveModel.Add
-        | Ops.Mul => FlambdaPrimitiveModel.Mul
-        | Ops.And => FlambdaPrimitiveModel.And
-        | Ops.Or => FlambdaPrimitiveModel.Or
-        | Ops.Xor => FlambdaPrimitiveModel.Xor
+        | Ops.Add => FlambdaPrimitive.Add
+        | Ops.Mul => FlambdaPrimitive.Mul
+        | Ops.And => FlambdaPrimitive.And
+        | Ops.Or => FlambdaPrimitive.Or
+        | Ops.Xor => FlambdaPrimitive.Xor
         end
       in
       pure_if_returns

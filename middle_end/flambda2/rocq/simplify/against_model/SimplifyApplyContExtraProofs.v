@@ -33,7 +33,7 @@
    through the environment). Nothing is assumed in this file. *)
 
 From Stdlib Require Import ZArith List Bool Lia.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaExitWorldSpec FlambdaExitWorldProofs FlambdaBindersSpec
   FlambdaRunUnderSpec FlambdaUnusedParamsSpec.

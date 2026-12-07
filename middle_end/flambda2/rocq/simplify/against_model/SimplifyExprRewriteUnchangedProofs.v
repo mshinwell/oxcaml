@@ -28,7 +28,7 @@
 (* The proofs of SimplifyExprRewriteUnchangedSpec.v. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Apply_cont_rewrite.
 From SimplifyAgainstModel Require FlambdaModelExitsSpec.

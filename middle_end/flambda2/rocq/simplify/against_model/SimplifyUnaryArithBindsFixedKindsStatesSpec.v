@@ -55,9 +55,9 @@
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_unary_primitive.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaSemanticsSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require FlambdaPrimitive.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From SimplifyAgainstModel Require Export
   SimplifyUnaryArithBindsFullStatesSpec.
@@ -68,8 +68,8 @@ Import ListNotations.
 (* The model's unary integer arithmetic at the kind [kind_m], for the
    compiler's operation [op]. *)
 Definition arith_u (kind_m : standard_int) (op : P.unary_int_arith_op)
-    : FlambdaPrimitiveModel.unary_primitive :=
-  FlambdaPrimitiveModel.Unary_int_arith kind_m
+    : FlambdaPrimitive.unary_primitive :=
+  FlambdaPrimitive.Unary_int_arith kind_m
     (unary_int_arith_op_of_compiler op).
 
 (* ======================================================================== *)

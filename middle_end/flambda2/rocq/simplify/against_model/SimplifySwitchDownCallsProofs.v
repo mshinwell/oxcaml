@@ -73,7 +73,7 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List Sorting Lia.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaValueSpec
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind FlambdaValueSpec
   FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaBindingTime.
@@ -94,7 +94,7 @@ From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyApplyContProofs SimplifySwitchReadingsSpec
   SimplifySwitchContractsSpec.
 Import ListNotations.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaClosuresSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
@@ -1128,14 +1128,14 @@ Lemma uses_core_to_within (R : readings) (X : expr_readings) (C : cmaps X)
     exists new,
       URW R X dacc' k (new ++ old k)
       /\ FlambdaModelExitsSpec.exits_shown_all good tenv
-           (FlambdaModel.Apply_cont ac_m) (cont_of X k) (metadata_of k) new
+           (FlambdaTermLanguage.Apply_cont ac_m) (cont_of X k) (metadata_of k) new
       /\ SimplifyExprFormsSpec.uses_know tenv new.
 Proof.
   intros Hac Hmk Hms Huses k.
   destruct (Huses k) as (new & Hnew & Hne & Heq).
   exists new. split; [exact Hnew | ].
   assert (Hk : cont_of X (fst (fst (ac_parts X ac)))
-               = FlambdaModel.ac_continuation ac_m).
+               = FlambdaApplyContExpr.ac_continuation ac_m).
   { unfold apply_cont_reads in Hac.
     destruct (ac_parts X ac) as [[c a] t]. exact (proj1 Hac). }
   destruct (cont_eq_dec X C k (fst (fst (ac_parts X ac)))) as [E | E].

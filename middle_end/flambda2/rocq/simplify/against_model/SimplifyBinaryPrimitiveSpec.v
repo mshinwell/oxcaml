@@ -53,7 +53,7 @@
    Rocq text of Simplify and writes out none of them. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProversSpec FlambdaSimplifyPrimitivesSpec.
 From Simplify Require Import Port_monad Kit_laws.
@@ -121,7 +121,7 @@ Definition binary_premises (R : readings) (dacc : DA.t)
 (* [r] has a reading as a decision that is correct for the model's term [d]
    (SimplifyOutcomeSpec.v): the conclusion of each of the three theorems. *)
 Definition binary_correct (R : readings) (term : Named.t) (x : Bound_var.t)
-    (tenv : FlambdaTypingEnv.Typing_env.t) (d : FlambdaModel.named)
+    (tenv : FlambdaTypingEnv.Typing_env.t) (d : FlambdaTermLanguage.named)
     (r : SPR.t) : Prop :=
   exists a : decision,
     result_reads R term x r a /\ decision_correct tenv d a.
@@ -130,10 +130,10 @@ Definition binary_correct (R : readings) (term : Named.t) (x : Bound_var.t)
    model's term of the primitive on [arg1_m] and [arg2_m], the readings of
    the arguments, or [binary_not_covered] with the reason. *)
 Definition binary_answer (R : readings) (prim : P.binary_primitive)
-    (arg1_m arg2_m : FlambdaModel.simple) (term : Named.t)
+    (arg1_m arg2_m : FlambdaIdentifiers.simple) (term : Named.t)
     (x : Bound_var.t) (tenv : FlambdaTypingEnv.Typing_env.t) (r : SPR.t)
     : Prop :=
-  let right (d : FlambdaModel.named) := binary_correct R term x tenv d r in
+  let right (d : FlambdaTermLanguage.named) := binary_correct R term x tenv d r in
   match prim with
   (* SimplifyIntArithTaggedSpec.v *)
   | P.Int_arith_ K.Standard_int.Tagged_immediate op =>
@@ -169,9 +169,9 @@ Definition binary_primitive_correct_statement : Prop :=
       (a1 a2 arg1 : Simple.t) (arg1_ty : T.t) (arg2 : Simple.t)
       (arg2_ty : T.t) (dbg : Debuginfo.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg1_m : FlambdaModel.simple)
+      (arg1_m : FlambdaIdentifiers.simple)
       (ty1_m : FlambdaTypeGrammar.flambda_type)
-      (arg2_m : FlambdaModel.simple)
+      (arg2_m : FlambdaIdentifiers.simple)
       (ty2_m : FlambdaTypeGrammar.flambda_type),
       original_prim = P.Binary prim a1 a2 ->
       simple_reads R a1 arg1_m ->

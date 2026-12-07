@@ -53,7 +53,7 @@
    [UA.add_free_names] and [UA.add_cost_metrics] make from [uacc] keep them. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaBindersSpec
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind FlambdaBindersSpec
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaExitWorldSpec
   FlambdaRunUnderSpec FlambdaNominalSpec FlambdaUnusedParamsSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnv
@@ -73,8 +73,8 @@ From SimplifyAgainstModel Require Export SimplifyExprRewriteContractsSpec.
 Import ListNotations.
 
 Local Abbreviation Lt :=
-  (FlambdaModel.variable * FlambdaKindModel.flambda_kind
-   * FlambdaModel.named)%type.
+  (FlambdaIdentifiers.variable * FlambdaKind.flambda_kind
+   * FlambdaTermLanguage.named)%type.
 
 (* [lets] are the [Let]s that bind the new extra arguments, and [tenv_in] is
    the environment inside them ([lets_start]). The answers in the premise on
@@ -83,31 +83,31 @@ Definition rebuild_apply_cont_extra_lets_acc_statement : Prop :=
   forall (R : readings) (X : expr_readings) (U : up_readings)
     (W : rewrite_readings)
     (I : SimplifyExprInlineReadingsSpec.inline_readings)
-    (PRp : Simplify.decl.Flambda_primitive.t -> FlambdaModel.named ->
+    (PRp : Simplify.decl.Flambda_primitive.t -> FlambdaTermLanguage.named ->
            Prop)
-    (PRt : Simplify.decl.Flambda.Named.t -> FlambdaModel.named -> Prop),
+    (PRt : Simplify.decl.Flambda.Named.t -> FlambdaTermLanguage.named -> Prop),
     cmaps X -> apply_conts X -> up_texts X -> up_terms R X U ->
     SimplifyExprInlineContractsSpec.inline_texts X ->
     SimplifyExprInlineContractsSpec.inline_terms R X U I ->
     rewrites R X W -> SimplifyApplyContExtraSpec.lists_extra ->
     extra_let_texts X U I PRp PRt ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
-                   FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
+                   FlambdaValueSpec.static_env -> FlambdaSemanticsStateSpec.env ->
                    Prop)
       (tenv tenv_in : FlambdaTypingEnv.Typing_env.t)
       (after : FlambdaModelExitsSpec.answers)
-      (metadata : FlambdaModel.handler_metadata)
+      (metadata : FlambdaTermLanguage.handler_metadata)
       (mask extra_mask : list bool)
       (passes :
-         FlambdaStateSpec.env -> FlambdaExitWorldSpec.exit_world ->
+         FlambdaSemanticsStateSpec.env -> FlambdaExitWorldSpec.exit_world ->
          list FlambdaValueSpec.value -> Prop)
-      (names : list FlambdaModel.variable) (ac_m : FlambdaModel.apply_cont)
+      (names : list FlambdaIdentifiers.variable) (ac_m : FlambdaApplyContExpr.apply_cont)
       (ac : Simplify.decl.Apply_cont_expr.t)
       (args : list Simplify.decl.Simple.t)
       (id : Simplify.decl.Apply_cont_rewrite_id.t)
       (uacc : Simplify.decl.Upwards_acc.t)
       (rw : Simplify.decl.Apply_cont_rewrite.t)
-      (extra_m : list FlambdaModel.simple) (lets : list Lt)
+      (extra_m : list FlambdaIdentifiers.simple) (lets : list Lt)
       (after_rebuild : Simplify.decl.Simplify_common.after_rebuild)
       (Q : Simplify.decl.Rebuilt_expr.t * Simplify.decl.Upwards_acc.t
            -> Prop),
@@ -118,7 +118,7 @@ Definition rebuild_apply_cont_extra_lets_acc_statement : Prop :=
          shortcut, a parameter or extra parameter used as an invariant, extra
          arguments recorded as Invalid for the use, an unused extra argument
          bound by a [Let], or a new binding with named arguments. *)
-      FlambdaModel.ac_trap_action ac_m = None ->
+      FlambdaApplyContExpr.ac_trap_action ac_m = None ->
       specialised_to X U uacc (fst (fst (ac_parts X ac))) id = None ->
       shortcut_of X uacc (fst (fst (ac_parts X ac))) = None ->
       rewrite_of X uacc (fst (fst (ac_parts X ac))) = Some rw ->
@@ -129,32 +129,32 @@ Definition rebuild_apply_cont_extra_lets_acc_statement : Prop :=
       (* CR-someday mshinwell: This premise leaves out an accumulator for which
          [are_rebuilding_terms] returns a mode that does not rebuild terms. *)
       SimplifyExprInlineReadingsSpec.uacc_rebuilds X I uacc ->
-      length (FlambdaModel.ac_args ac_m) = length mask ->
+      length (FlambdaApplyContExpr.ac_args ac_m) = length mask ->
       length extra_m = length extra_mask ->
       (* The model's premises. *)
       lets_start good tenv (rev lets) tenv_in ->
-      (forall s s' : FlambdaModel.simple,
+      (forall s s' : FlambdaIdentifiers.simple,
          FlambdaTypingEnvRefinementSpec.canonical_in_terms tenv s s' ->
          FlambdaModelExitsSpec.simple_as good tenv_in s s') ->
-      (forall (x : FlambdaModel.variable)
-         (kind : FlambdaKindModel.flambda_kind) (d : FlambdaModel.named),
+      (forall (x : FlambdaIdentifiers.variable)
+         (kind : FlambdaKind.flambda_kind) (d : FlambdaTermLanguage.named),
          In (x, kind, d) lets ->
-         ~ FlambdaNominalSpec.var_free_in_expr x
-             (FlambdaModel.Apply_cont ac_m)
+         ~ FlambdaFreeNamesRelationsSpec.var_free_in_expr x
+             (FlambdaTermLanguage.Apply_cont ac_m)
          /\ FlambdaModelLetContExtraMaskedSpec.passes_stable [x] passes
          /\ FlambdaModelExitsSpec.answers_stable [x] after) ->
       SimplifyApplyContExtraSpec.passes_at_use good tenv_in metadata
         extra_mask passes ac_m extra_m ->
       uacc_names X U uacc names ->
       (forall (re : Simplify.decl.Rebuilt_expr.t)
-         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
+         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaTermLanguage.expr),
          rebuilt_reads X re e' ->
          FlambdaModelExitsSpec.rebuilt_under good tenv
            (FlambdaModelLetContExtraMaskedSpec.answers_masked_at
-              (FlambdaModel.ac_continuation ac_m) metadata (Some mask)
+              (FlambdaApplyContExpr.ac_continuation ac_m) metadata (Some mask)
               (SimplifyApplyContExtraSpec.places_of mask extra_mask)
               (Some extra_mask) passes after)
-           (FlambdaModel.Apply_cont ac_m) e' ->
+           (FlambdaTermLanguage.Apply_cont ac_m) e' ->
          ue_of X uacc' = ue_of X uacc ->
          Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc')
          = Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc) ->
@@ -179,17 +179,17 @@ Definition rebuild_apply_cont_extra_unreachable_acc_statement : Prop :=
     cmaps X -> apply_conts X -> up_texts X -> up_terms R X U ->
     rewrites R X W -> lists_extra ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
-                   FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
+                   FlambdaValueSpec.static_env -> FlambdaSemanticsStateSpec.env ->
                    Prop)
       (tenv : FlambdaTypingEnv.Typing_env.t)
       (after : FlambdaModelExitsSpec.answers) (mask extra_mask : list bool)
-      (names : list FlambdaModel.variable) (ac_m : FlambdaModel.apply_cont)
+      (names : list FlambdaIdentifiers.variable) (ac_m : FlambdaApplyContExpr.apply_cont)
       (ac : Simplify.decl.Apply_cont_expr.t)
       (args : list Simplify.decl.Simple.t)
       (id : Simplify.decl.Apply_cont_rewrite_id.t)
       (uacc : Simplify.decl.Upwards_acc.t)
       (rw : Simplify.decl.Apply_cont_rewrite.t)
-      (extra_m : list FlambdaModel.simple)
+      (extra_m : list FlambdaIdentifiers.simple)
       (after_rebuild : Simplify.decl.Simplify_common.after_rebuild)
       (Q : Simplify.decl.Rebuilt_expr.t * Simplify.decl.Upwards_acc.t
            -> Prop),
@@ -200,26 +200,26 @@ Definition rebuild_apply_cont_extra_unreachable_acc_statement : Prop :=
          shortcut, a parameter or extra parameter used as an invariant, or extra
          arguments that are recorded as Invalid for the use or are not already
          in scope. *)
-      FlambdaModel.ac_trap_action ac_m = None ->
+      FlambdaApplyContExpr.ac_trap_action ac_m = None ->
       specialised_to X U uacc (fst (fst (ac_parts X ac))) id = None ->
       shortcut_of X uacc (fst (fst (ac_parts X ac))) = None ->
       rewrite_of X uacc (fst (fst (ac_parts X ac))) = Some rw ->
       rewrite_reads_extra W rw mask extra_mask ->
       use_extras R W rw id extra_m ->
       unreachable_kept X uacc (fst (fst (ac_parts X ac))) ->
-      length (FlambdaModel.ac_args ac_m) = length mask ->
+      length (FlambdaApplyContExpr.ac_args ac_m) = length mask ->
       length extra_m = length extra_mask ->
-      (forall (vars : FlambdaStateSpec.env)
+      (forall (vars : FlambdaSemanticsStateSpec.env)
          (w : FlambdaExitWorldSpec.exit_world)
          (o : FlambdaModelExitsSpec.ending),
-         FlambdaExitWorldSpec.exit_cont w = FlambdaModel.ac_continuation ac_m
+         FlambdaExitWorldSpec.exit_cont w = FlambdaApplyContExpr.ac_continuation ac_m
          -> after vars w o) ->
       uacc_names X U uacc names ->
       (forall (re : Simplify.decl.Rebuilt_expr.t)
-         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
+         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaTermLanguage.expr),
          rebuilt_reads X re e' ->
          FlambdaModelExitsSpec.rebuilt_under good tenv after
-           (FlambdaModel.Apply_cont ac_m) e' ->
+           (FlambdaTermLanguage.Apply_cont ac_m) e' ->
          ue_of X uacc' = ue_of X uacc ->
          Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc')
          = Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc) ->

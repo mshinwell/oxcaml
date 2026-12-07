@@ -118,7 +118,7 @@ Proof.
   { apply fuel_strong. intros f IH.
     intros w se uacc after_rebuild n s out s' Hok Hpre Hrun.
     unfold up_pre in Hpre. destruct Hpre as (Hh & Hc & Hpre).
-    assert (Hu : forall is_c : FlambdaModel.expr -> Prop,
+    assert (Hu : forall is_c : FlambdaTermLanguage.expr -> Prop,
               is_c (uw_term w) ->
               up_case (record_states starts) Rs Xs Ss Wks Us Ws Is good
                 covered uses_of kept reads asks answers_of answers_ok asks_up
@@ -144,7 +144,7 @@ Proof.
   { apply fuel_strong. intros f IH.
     intros w dacc expr down_to_up n s out s' Hok Hpre Hrun.
     unfold down_pre in Hpre. destruct Hpre as (Hh & Hc & Hpre).
-    assert (Hd : forall is_c : FlambdaModel.expr -> Prop,
+    assert (Hd : forall is_c : FlambdaTermLanguage.expr -> Prop,
               is_c (dw_term w) ->
               down_case (record_states starts) Rs Xs Ss Wks Us Ws Is good
                 covered uses_of kept reads asks answers_of answers_ok asks_up

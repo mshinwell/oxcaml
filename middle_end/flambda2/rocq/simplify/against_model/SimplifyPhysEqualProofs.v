@@ -34,7 +34,7 @@
    compiler. *)
 
 From Stdlib Require Import List.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaPrimitiveModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaPrimitive
   FlambdaPrimitiveSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProversSpec FlambdaSimplifyPrimitivesSpec
@@ -67,7 +67,7 @@ Proof. reflexivity. Qed.
 (* Every value of physical equality is 0 or 1, so it has the type of the
    two booleans. *)
 Lemma phys_equal_stays_correct (tenv : FlambdaTypingEnv.Typing_env.t)
-    (op : P.equality_comparison) (arg1_m arg2_m : FlambdaModel.simple) :
+    (op : P.equality_comparison) (arg1_m arg2_m : FlambdaIdentifiers.simple) :
   outcome_correct tenv (phys_equal op arg1_m arg2_m)
     (FlambdaSimplifyPassSpec.Stays_with_type
        FlambdaTypeGrammar.any_naked_bool).
@@ -88,7 +88,7 @@ Qed.
 (* Where the model's prover proves [b], the term may become the constant
    of the answer for [op]. *)
 Lemma phys_equal_simple_correct (tenv : FlambdaTypingEnv.Typing_env.t)
-    (op : P.equality_comparison) (arg1_m arg2_m : FlambdaModel.simple)
+    (op : P.equality_comparison) (arg1_m arg2_m : FlambdaIdentifiers.simple)
     (ty1_m ty2_m : FlambdaTypeGrammar.flambda_type) (b : bool) :
   FlambdaSimplifyPrimitivesSpec.argument_type tenv arg1_m ty1_m ->
   FlambdaSimplifyPrimitivesSpec.argument_type tenv arg2_m ty2_m ->

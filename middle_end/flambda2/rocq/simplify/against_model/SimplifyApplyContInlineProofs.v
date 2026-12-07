@@ -33,11 +33,11 @@
    rules of the monad that it uses are in SimplifyApplyContProofs.v. *)
 
 From Stdlib Require Import ZArith List Setoid Bool.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
-  FlambdaExitWorldSpec FlambdaBindersSpec FlambdaMapSpec FlambdaNominalSpec
+  FlambdaExitWorldSpec FlambdaBindersSpec FlambdaContainerTypesSpec FlambdaNominalSpec
   FlambdaUnusedParamsSpec.
-From OxCamlFlambda2 Require FlambdaApplySpec.
+From OxCamlFlambda2 Require FlambdaInlineSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvRefinementSpec FlambdaTypingEnvRefinementProofs.
 From Simplify Require Import Port_monad Kit_laws.
@@ -260,7 +260,7 @@ Lemma fold_lets
       lets_inv c0 h acc ->
       if_returns (fold_of_list g (rev bs) acc)
         (lets_inv c0
-           (FlambdaApplySpec.let_params (keep (own_mask xs args) xs)
+           (FlambdaInlineSpec.let_params (keep (own_mask xs args) xs)
               (keep (own_mask xs args) (kinds_of ps))
               (keep (own_mask xs args) args) h)).
 Proof.
@@ -441,13 +441,13 @@ Lemma inline_core (R : readings) (X : expr_readings) (U : up_readings)
        | T3 e _ no =>
          length params = length args_m
          /\ rebuilt_reads X e
-              (FlambdaApplySpec.let_params
+              (FlambdaInlineSpec.let_params
                  (keep (own_mask params args_m) params)
                  (keep (own_mask params args_m) (params_kinds I bp))
                  (keep (own_mask params args_m) args_m) handler')
          /\ names_read U no
               (free_variables_of_expr
-                 (FlambdaApplySpec.let_params
+                 (FlambdaInlineSpec.let_params
                     (keep (own_mask params args_m) params)
                     (keep (own_mask params args_m) (params_kinds I bp))
                     (keep (own_mask params args_m) args_m) handler'))
@@ -544,7 +544,7 @@ Proof.
     m_ret. cbn. split; assumption. }
   intros u2 (Hn2 & Hc2).
   set (m := own_mask params args_m).
-  set (e0 := FlambdaApplySpec.let_params (keep m params)
+  set (e0 := FlambdaInlineSpec.let_params (keep m params)
                (keep m (params_kinds I bp)) (keep m args_m) handler').
   eapply if_returns_bind.
   { refine (rat_if_returns _ _ _ (lets_inv X U I c0 e0)
@@ -661,7 +661,7 @@ Proof.
   destruct r; cbn in Hr; try discriminate. injection Hr as <-.
   cbv beta iota.
   set (mask := own_mask params args_m').
-  set (e0 := FlambdaApplySpec.let_params (keep mask params)
+  set (e0 := FlambdaInlineSpec.let_params (keep mask params)
                (keep mask (hm_params_kinds metadata)) (keep mask args_m')
                handler').
   eapply (if_returns_bind _ _

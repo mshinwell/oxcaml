@@ -44,7 +44,7 @@
    file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaBindersSpec.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaBindersSpec.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Expr_builder.
 Require Simplify.env.Upwards_acc.
@@ -260,27 +260,27 @@ Record switches_up (R : readings) (X : expr_readings) (S : switch_readings)
      [Apply_cont] of each arm). *)
   switch_free_names :
     forall (sw : Simplify.decl.Flambda.Switch.t)
-      (s_m : FlambdaModel.simple)
-      (arms_m : list (Z * FlambdaModel.apply_cont)),
+      (s_m : FlambdaIdentifiers.simple)
+      (arms_m : list (Z * FlambdaApplyContExpr.apply_cont)),
       switch_reads R X S sw s_m arms_m ->
       if_returns (Simplify.decl.Flambda.Import_.Switch.free_names sw)
         (fun no =>
            names_read U no
              (FlambdaBindersSpec.free_variables_of_expr
-                (FlambdaModel.Switch s_m arms_m)));
+                (FlambdaTermLanguage.Switch s_m arms_m)));
   (* Where terms are rebuilt (every answer of [do_rebuild_terms] is
      [true]), [Rebuilt_expr.create_switch] of a [Switch] with the reading
      [Switch s_m arms_m] answers a rebuilt term with that reading
      ([rebuilt_reads]). Read: simplify/rebuilt_expr.ml (create_switch). *)
   re_create_switch :
     forall (art : Simplify.decl.Are_rebuilding_terms.t) (is_cold : bool)
-      (sw : Simplify.decl.Flambda.Switch.t) (s_m : FlambdaModel.simple)
-      (arms_m : list (Z * FlambdaModel.apply_cont)),
+      (sw : Simplify.decl.Flambda.Switch.t) (s_m : FlambdaIdentifiers.simple)
+      (arms_m : list (Z * FlambdaApplyContExpr.apply_cont)),
       if_returns (Simplify.decl.Are_rebuilding_terms.do_rebuild_terms art)
         (fun b => b = true) ->
       switch_reads R X S sw s_m arms_m ->
       if_returns (Simplify.decl.Rebuilt_expr.create_switch art is_cold sw)
-        (fun re => rebuilt_reads X re (FlambdaModel.Switch s_m arms_m))
+        (fun re => rebuilt_reads X re (FlambdaTermLanguage.Switch s_m arms_m))
   ;
   (* Each element of the answer of [List.map] is an answer of the
      function on the element at its place ([answer_of]). Read:

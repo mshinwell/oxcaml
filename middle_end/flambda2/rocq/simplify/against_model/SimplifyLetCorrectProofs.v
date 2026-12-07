@@ -75,7 +75,7 @@ From Simplify.decl Require Bound_pattern Bound_var Closure_info
   Downwards_acc Downwards_env Flambda Lifted_constant_state Named_rewrite_id
   Or_invalid Removed_operations Simplified_expr Simplified_named
   Simplify_named Simplify_named_result.
-From OxCamlFlambda2 Require Import FlambdaModel.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage.
 From OxCamlFlambda2 Require FlambdaAlphaSpec FlambdaContextSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnv FlambdaMeetKeepsSpec
   FlambdaTypeGrammar FlambdaMeetSpec.
@@ -88,7 +88,7 @@ From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyExprCorrectSpec SimplifyLetClausesSpec SimplifyLetCorrectSpec
   SimplifyExprFormsSpec SimplifyLetRebuildSpec.
 From OxCamlFlambda2 Require FlambdaBindersSpec FlambdaNominalSpec
-  FlambdaFreeNamesProofs FlambdaMapSpec FlambdaMapProofs.
+  FlambdaFreeNamesProofs FlambdaContainerTypesSpec FlambdaContainerTypesProofs.
 From SimplifyAgainstModel Require SimplifyExprCorrectProofs
   SimplifyLetRebuildProofs SimplifyLetRebuildFlowProofs.
 Import ListNotations.
@@ -754,13 +754,13 @@ Proof. intro H. cbv [run out_of_fuel] in H. discriminate H. Qed.
 
 (* The variables of a list without others. *)
 Lemma in_without_var (a : variable) (bound names : list variable) :
-  In a (FlambdaMapSpec.without bound names) <-> In a names /\ ~ In a bound.
+  In a (FlambdaContainerTypesSpec.without bound names) <-> In a names /\ ~ In a bound.
 Proof.
-  unfold FlambdaMapSpec.without. rewrite filter_In, Bool.negb_true_iff.
+  unfold FlambdaContainerTypesSpec.without. rewrite filter_In, Bool.negb_true_iff.
   split; intros [Hin Hb]; (split; [exact Hin | ]).
-  - intros Ha. apply FlambdaMapProofs.among_In in Ha. congruence.
-  - destruct (FlambdaMapSpec.among a bound) eqn:E; [ | reflexivity].
-    apply FlambdaMapProofs.among_In in E. contradiction.
+  - intros Ha. apply FlambdaContainerTypesProofs.among_In in Ha. congruence.
+  - destruct (FlambdaContainerTypesSpec.among a bound) eqn:E; [ | reflexivity].
+    apply FlambdaContainerTypesProofs.among_In in E. contradiction.
 Qed.
 
 (* The free variables of a [Let]. *)
@@ -805,14 +805,14 @@ Proof.
     destruct
       (Hinv f IH
          {| uw_tenv := tenv; uw_after := after; uw_names := names;
-            uw_term := FlambdaModel.Invalid |} se uacc ar n s out s' Hok)
+            uw_term := FlambdaTermLanguage.Invalid |} se uacc ar n s out s' Hok)
       as (s1 & re & uacc1 & Hok1 & Hst1 & Hpost & Har); [ | exact Hrun | ].
     { unfold up_pre. cbn [uw_tenv uw_after uw_names uw_term].
       split; [exact Hh | ].
       split; [split; [exact Logic.I | reflexivity] | ].
       split; [exact Hsi | ].
       split.
-      { exists (fun a => a = (s, uacc, tenv, se, FlambdaModel.Invalid)).
+      { exists (fun a => a = (s, uacc, tenv, se, FlambdaTermLanguage.Invalid)).
         split; [intros a ->; exact Logic.I | reflexivity]. }
       split; [exact Hacc | split; [exact Hans | ]].
       split; [ | exact Hnames].
@@ -944,9 +944,9 @@ Proof.
         -- left. split; [right; exact Q1 | exact Q2].
     + (* Dropped. *)
       exists e_b. split; [exact Hre | ].
-      assert (Hxb : ~ FlambdaNominalSpec.var_free_in_expr x e_b).
+      assert (Hxb : ~ FlambdaFreeNamesRelationsSpec.var_free_in_expr x e_b).
       { intros Hf. apply FlambdaFreeNamesProofs.var_free_among in Hf.
-        apply FlambdaMapProofs.among_In in Hf. apply Hnx2.
+        apply FlambdaContainerTypesProofs.among_In in Hf. apply Hnx2.
         apply (proj2 (Hnb x)). apply in_or_app. right. exact Hf. }
       split.
       { exact (let_rebuilt_unused good good tenv tenv' after x kind d d' b

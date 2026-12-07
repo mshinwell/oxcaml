@@ -66,7 +66,7 @@
    SimplifyUnaryGroupsStatesProofs.v proves them. *)
 
 From Stdlib Require Import ZArith.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProvers FlambdaProversSpec.
 From Simplify Require Import Port_monad.
@@ -127,28 +127,28 @@ Record kind_contracts_ok (St : states) (Rs : ocaml_state -> readings)
     standard_int_of_int_or_float
       Simplify.decl.Number_adjuncts.For_naked_immediates
         .standard_int_or_float_kind
-    = Some FlambdaKindModel.Standard_naked_immediate;
+    = Some FlambdaKind.Standard_naked_immediate;
   kind_int8s_ok :
     standard_int_of_int_or_float
       Simplify.decl.Number_adjuncts.For_int8s.standard_int_or_float_kind
-    = Some FlambdaKindModel.Standard_naked_int8;
+    = Some FlambdaKind.Standard_naked_int8;
   kind_int16s_ok :
     standard_int_of_int_or_float
       Simplify.decl.Number_adjuncts.For_int16s.standard_int_or_float_kind
-    = Some FlambdaKindModel.Standard_naked_int16;
+    = Some FlambdaKind.Standard_naked_int16;
   kind_int32s_ok :
     standard_int_of_int_or_float
       Simplify.decl.Number_adjuncts.For_int32s.standard_int_or_float_kind
-    = Some FlambdaKindModel.Standard_naked_int32;
+    = Some FlambdaKind.Standard_naked_int32;
   kind_int64s_ok :
     standard_int_of_int_or_float
       Simplify.decl.Number_adjuncts.For_int64s.standard_int_or_float_kind
-    = Some FlambdaKindModel.Standard_naked_int64;
+    = Some FlambdaKind.Standard_naked_int64;
   kind_nativeints_ok :
     standard_int_of_int_or_float
       Simplify.decl.Number_adjuncts.For_nativeints
         .standard_int_or_float_kind
-    = Some FlambdaKindModel.Standard_naked_nativeint;
+    = Some FlambdaKind.Standard_naked_nativeint;
   (* At every state with [ok], [T.any_naked_int64] has as a reading the
      model's unknown type of naked int64s; the type holds no identifier.
      It restates [type_any_naked_int64]; types/grammar/type_grammar.ml, line
@@ -158,7 +158,7 @@ Record kind_contracts_ok (St : states) (Rs : ocaml_state -> readings)
       ok St s ->
       type_reads (Rs s) T.any_naked_int64
         (FlambdaTypeGrammar.unknown
-           (FlambdaKindModel.Naked_number FlambdaKindModel.Kind_naked_int64))
+           (FlambdaKind.Naked_number FlambdaKind.Kind_naked_int64))
 }.
 
 Definition port_kind_contracts (St : states) (Rs : ocaml_state -> readings)
@@ -232,7 +232,7 @@ Definition port_unary_binders_iff_statement : Prop :=
    some mode [mode_m] of the model. *)
 Definition box_reads_ok (St : states) (Rs : ocaml_state -> readings)
     (box : T.t -> Simplify.decl.Alloc_mode.For_types.t -> M T.t)
-    (k : FlambdaKindModel.boxable_number) : Prop :=
+    (k : FlambdaKind.boxable_number) : Prop :=
   forall (ty : T.t) (ty_m : FlambdaTypeGrammar.flambda_type)
     (mode : Simplify.decl.Alloc_mode.For_types.t),
     if_returns_ok St (ty, mode) (box ty mode)
@@ -256,24 +256,24 @@ Record unary_makers_ok (St : states) (Rs : ocaml_state -> readings)
   (* The nine creators of the types of boxed numbers satisfy
      [box_reads_ok]. It restates [type_box_float32] to [type_box_mask]. *)
   box_float32_ok :
-    box_reads_ok St Rs T.box_float32 FlambdaKindModel.Boxable_naked_float32;
+    box_reads_ok St Rs T.box_float32 FlambdaKind.Boxable_naked_float32;
   box_float_ok :
-    box_reads_ok St Rs T.box_float FlambdaKindModel.Boxable_naked_float;
+    box_reads_ok St Rs T.box_float FlambdaKind.Boxable_naked_float;
   box_int32_ok :
-    box_reads_ok St Rs T.box_int32 FlambdaKindModel.Boxable_naked_int32;
+    box_reads_ok St Rs T.box_int32 FlambdaKind.Boxable_naked_int32;
   box_int64_ok :
-    box_reads_ok St Rs T.box_int64 FlambdaKindModel.Boxable_naked_int64;
+    box_reads_ok St Rs T.box_int64 FlambdaKind.Boxable_naked_int64;
   box_nativeint_ok :
     box_reads_ok St Rs T.box_nativeint
-      FlambdaKindModel.Boxable_naked_nativeint;
+      FlambdaKind.Boxable_naked_nativeint;
   box_vec128_ok :
-    box_reads_ok St Rs T.box_vec128 FlambdaKindModel.Boxable_naked_vec128;
+    box_reads_ok St Rs T.box_vec128 FlambdaKind.Boxable_naked_vec128;
   box_vec256_ok :
-    box_reads_ok St Rs T.box_vec256 FlambdaKindModel.Boxable_naked_vec256;
+    box_reads_ok St Rs T.box_vec256 FlambdaKind.Boxable_naked_vec256;
   box_vec512_ok :
-    box_reads_ok St Rs T.box_vec512 FlambdaKindModel.Boxable_naked_vec512;
+    box_reads_ok St Rs T.box_vec512 FlambdaKind.Boxable_naked_vec512;
   box_mask_ok :
-    box_reads_ok St Rs T.box_mask FlambdaKindModel.Boxable_naked_mask;
+    box_reads_ok St Rs T.box_mask FlambdaKind.Boxable_naked_mask;
   (* If [Target_ocaml_int.bool_ mw b] returns [i] at a state [s1], then,
      from the states after [s1], if [T.this_naked_immediate i] returns, its
      type has at the state after the reading [this_naked_immediate] of 1 or
@@ -356,7 +356,7 @@ Record unary_makers_ok (St : states) (Rs : ocaml_state -> readings)
      kinds/flambda_kind.ml ([naked_immediate]). *)
   naked_immediate_reads_ok :
     kind_of_compiler K.naked_immediate
-    = FlambdaKindModel.Naked_number FlambdaKindModel.Kind_naked_immediate
+    = FlambdaKind.Naked_number FlambdaKind.Kind_naked_immediate
 }.
 
 Definition port_unary_makers (St : states) (Rs : ocaml_state -> readings)

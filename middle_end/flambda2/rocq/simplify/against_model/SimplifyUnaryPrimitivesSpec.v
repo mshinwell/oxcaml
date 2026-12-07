@@ -53,7 +53,7 @@
    ([type_of_variable]), as Simplify's binders are fresh. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaPrimitive.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProversSpec FlambdaSimplifyPrimitivesSpec.
 From Simplify Require Import Port_monad Kit_laws.
@@ -69,7 +69,7 @@ Import ListNotations.
 (* The result has a reading as a decision that [decision_correct]
    (SimplifyOutcomeSpec.v) accepts for [d]. *)
 Definition result_correct (R : readings) (term : Named.t) (x : Bound_var.t)
-    (tenv : FlambdaTypingEnv.Typing_env.t) (d : FlambdaModel.named)
+    (tenv : FlambdaTypingEnv.Typing_env.t) (d : FlambdaTermLanguage.named)
     (r : SPR.t) : Prop :=
   exists a : decision, result_reads R term x r a /\ decision_correct tenv d a.
 
@@ -98,11 +98,11 @@ Definition simplify_tag_immediate_correct_statement : Prop :=
     makers R -> unary_makers R ->
     forall (dacc : DA.t) (term : Named.t) (arg : Simple.t) (arg_ty : T.t)
       (x : Bound_var.t) (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple)
+      (arg_m : FlambdaIdentifiers.simple)
       (ty_m : FlambdaTypeGrammar.flambda_type),
       let d :=
-        FlambdaModel.Prim
-          (FlambdaPrimitiveModel.Unary FlambdaPrimitiveModel.Tag_immediate)
+        FlambdaTermLanguage.Prim
+          (FlambdaPrimitive.Unary FlambdaPrimitive.Tag_immediate)
           [arg_m]
       in
       unary_inputs_read R dacc term arg arg_ty tenv d arg_m ty_m ->
@@ -129,12 +129,12 @@ Definition simplify_box_number_correct_statement : Prop :=
       (alloc_mode : Alloc_mode.For_allocations.t) (dacc : DA.t)
       (term : Named.t) (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple)
+      (arg_m : FlambdaIdentifiers.simple)
       (ty_m : FlambdaTypeGrammar.flambda_type),
       let d :=
-        FlambdaModel.Prim
-          (FlambdaPrimitiveModel.Unary
-             (FlambdaPrimitiveModel.Box_number (boxable_of_compiler kind)))
+        FlambdaTermLanguage.Prim
+          (FlambdaPrimitive.Unary
+             (FlambdaPrimitive.Box_number (boxable_of_compiler kind)))
           [arg_m]
       in
       unary_inputs_read R dacc term arg arg_ty tenv d arg_m ty_m ->
@@ -154,12 +154,12 @@ Definition simplify_is_int_correct_statement : Prop :=
     forall (variant_only : bool) (dacc : DA.t) (term : Named.t)
       (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple)
+      (arg_m : FlambdaIdentifiers.simple)
       (ty_m : FlambdaTypeGrammar.flambda_type),
       let d :=
-        FlambdaModel.Prim
-          (FlambdaPrimitiveModel.Unary
-             (FlambdaPrimitiveModel.Is_int variant_only))
+        FlambdaTermLanguage.Prim
+          (FlambdaPrimitive.Unary
+             (FlambdaPrimitive.Is_int variant_only))
           [arg_m]
       in
       unary_inputs_read R dacc term arg arg_ty tenv d arg_m ty_m ->
@@ -188,11 +188,11 @@ Definition simplify_get_tag_correct_statement : Prop :=
     accumulator R -> makers R -> unary_makers R -> unary_provers R ->
     forall (dacc : DA.t) (term : Named.t) (arg : Simple.t) (arg_ty : T.t)
       (x : Bound_var.t) (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple)
+      (arg_m : FlambdaIdentifiers.simple)
       (ty_m : FlambdaTypeGrammar.flambda_type),
       let d :=
-        FlambdaModel.Prim
-          (FlambdaPrimitiveModel.Unary FlambdaPrimitiveModel.Get_tag)
+        FlambdaTermLanguage.Prim
+          (FlambdaPrimitive.Unary FlambdaPrimitive.Get_tag)
           [arg_m]
       in
       unary_inputs_read R dacc term arg arg_ty tenv d arg_m ty_m ->

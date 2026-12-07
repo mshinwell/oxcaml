@@ -36,7 +36,7 @@
    theorems, and a list of what a theorem rests on does not show them. *)
 
 From Stdlib Require Import ZArith Bool List Permutation.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvInvariantSpec FlambdaTypingEnvRefinementSpec
@@ -242,8 +242,8 @@ Proof.
               exists s : Simple.t,
                 is_simple_result s r
                 /\ simple_reads n s
-                     (FlambdaModel.Const
-                        (FlambdaModel.Tagged_immediate result)))
+                     (FlambdaIdentifiers.Const
+                        (FlambdaIdentifiers.Tagged_immediate result)))
            (fun _ => model_let_is_the_constant tenv op arg1_m arg2_m result)).
   - eapply if_returns_weaken.
     + exact (gives_exactly_right_known num_simple Hlength Hfilter
@@ -277,8 +277,8 @@ Proof.
               exists s : Simple.t,
                 is_simple_result s r
                 /\ simple_reads n s
-                     (FlambdaModel.Const
-                        (FlambdaModel.Tagged_immediate result)))
+                     (FlambdaIdentifiers.Const
+                        (FlambdaIdentifiers.Tagged_immediate result)))
            (fun _ => model_let_is_the_constant tenv op arg1_m arg2_m result)).
   - eapply if_returns_weaken.
     + exact (gives_exactly_left_known num_simple Hlength Hfilter

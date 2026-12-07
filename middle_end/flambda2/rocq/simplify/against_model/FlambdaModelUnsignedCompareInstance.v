@@ -49,7 +49,7 @@
    pair of this folder that names the model only. *)
 
 From Stdlib Require Import ZArith.
-From OxCamlFlambda2 Require Import FlambdaPrimitiveModel FlambdaPrimitiveSpec.
+From OxCamlFlambda2 Require Import FlambdaPrimitive FlambdaPrimitiveSpec.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From SimplifyAgainstModel Require Import
   FlambdaModelUnsignedCompareSpec FlambdaModelUnsignedCompareProofs.

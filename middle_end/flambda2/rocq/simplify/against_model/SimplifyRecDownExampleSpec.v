@@ -58,8 +58,8 @@ Require Simplify.Port_monad.
 From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyExprInductionSpec SimplifyExprCorrectExampleSpec.
 (* The names of the model are imported last. *)
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
   FlambdaExitWorldSpec FlambdaBindersSpec FlambdaRangeSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
@@ -186,7 +186,7 @@ Definition example_rec_handler_environment_source_shown_statement : Prop :=
   forall (tenv : IXE.t) (p : variable) (metadata : handler_metadata),
     typing_env_well_formed tenv = true ->
     Typing_env.mem None tenv (Name_var p) = false ->
-    hm_params_kinds metadata = [FlambdaKindModel.Value] ->
+    hm_params_kinds metadata = [FlambdaKind.Value] ->
     handler_env tenv [p] metadata = Some (ix_add_unknown tenv p)
     /\ source_shown tenv [p] metadata (ix_add_unknown tenv p)
     /\ forall x : variable,
@@ -204,7 +204,7 @@ Definition rx_handler_reads (h : continuation * variable * ix_expr)
   fst h_m = fst (fst h)
   /\ exists (metadata : handler_metadata) (term : expr),
        snd h_m = Handler [snd (fst h)] metadata term
-       /\ hm_params_kinds metadata = [FlambdaKindModel.Value].
+       /\ hm_params_kinds metadata = [FlambdaKind.Value].
 
 Definition rx_group_reads
     (handlers : list (continuation * variable * ix_expr))

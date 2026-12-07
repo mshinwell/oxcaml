@@ -60,7 +60,7 @@
    to 990; [type_simple_in_term_exn] of FlambdaTypingEnv.v). *)
 
 From Stdlib Require Import List.
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaBindingTime
   FlambdaTypingEnv.
 From Simplify Require Import Port_monad Kit_laws.
@@ -114,7 +114,7 @@ Record simples (R : readings) : Prop := {
      values. *)
   type_simple_in_term :
     forall (te : T.Typing_env.t) (tenv : FlambdaTypingEnv.Typing_env.t)
-      (s : Simple.t) (arg_m : FlambdaModel.simple)
+      (s : Simple.t) (arg_m : FlambdaIdentifiers.simple)
       (mode : Simplify.decl.Name_mode.t),
       env_reads R te tenv ->
       simple_reads R s arg_m ->
@@ -122,7 +122,7 @@ Record simples (R : readings) : Prop := {
       if_returns (T.Typing_env.type_simple_in_term_exn te (Some mode) s)
         (fun answer =>
            exists (ty_m : FlambdaTypeGrammar.flambda_type)
-             (c_m : FlambdaModel.simple),
+             (c_m : FlambdaIdentifiers.simple),
              FlambdaTypingEnv.Typing_env.type_simple_in_term_exn tenv
                (Some (name_mode_of mode)) arg_m
              = Some (Some (ty_m, c_m))
@@ -132,7 +132,7 @@ Record simples (R : readings) : Prop := {
      [Coercion.is_id] returns a boolean for it, that boolean is true
      (identifiers/int_ids.ml 733 and 797 to 798). *)
   coercion_of_reading :
-    forall (s : Simple.t) (s_m : FlambdaModel.simple),
+    forall (s : Simple.t) (s_m : FlambdaIdentifiers.simple),
       simple_reads R s s_m ->
       if_returns (Simple.coercion s)
         (fun coercion =>

@@ -206,7 +206,7 @@ Record known_claims (St : states) (Rs : ocaml_state -> readings)
   kc_variable_one :
     forall (dacc : DA.t) (x : Bound_var.t) (ty : T.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (ty_m : FlambdaTypeGrammar.flambda_type) (c : FlambdaModel.const),
+      (ty_m : FlambdaTypeGrammar.flambda_type) (c : FlambdaIdentifiers.const),
       if_returns_ok St (dacc, x, ty) (DA.add_variable dacc x ty)
         (fun s dacc' s' =>
            env_reads (Rs s) (accumulator_typing_env (Xs s) dacc) tenv ->
@@ -250,7 +250,7 @@ Definition known_result_made (St : states) (Rs : ocaml_state -> readings)
         exists ty' : T.t,
           type_of_variable (Rs s') dacc' x = Some ty'
           /\ type_reads (Rs s') ty' ty_m)
-       /\ (forall c : FlambdaModel.const,
+       /\ (forall c : FlambdaIdentifiers.const,
              FlambdaTypeGrammar.must_be_singleton ty_m = Some (Some c) ->
              exists ty' : T.t,
                type_of_variable (Rs s') dacc' x = Some ty'
@@ -374,10 +374,10 @@ Definition port_known_claims_iff_statement : Prop :=
 Definition state_laws_give_known_laws_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (tc : table_view Simple.t Simplify.decl.Int_ids.Const.Descr.t)
-    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
+    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaIdentifiers.const ->
           Prop)
     (N : Type) (tn : table_view Simple.t N)
-    (nr : N -> FlambdaModel.variable -> Prop),
+    (nr : N -> FlambdaIdentifiers.variable -> Prop),
     state_laws St Rs tc cr tn nr T.alias_type_of -> known_laws St Rs.
 
 (* [makers_claims] and [result_flags_claims] give [known_claims]. *)

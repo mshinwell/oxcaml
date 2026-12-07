@@ -47,8 +47,8 @@
    compiler lines cited are those that were read; none is transcribed. *)
 
 From Stdlib Require Import List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel
-  FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind
+  FlambdaPrimitive.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProvers FlambdaProversSpec FlambdaSimplifyPassSpec.
 From Simplify Require Import Port_monad Kit_laws.
@@ -65,18 +65,18 @@ Import ListNotations.
 
 (* The model's comparison that corresponds to the compiler's [op]. *)
 Definition equality_of_compiler (op : P.equality_comparison)
-    : FlambdaPrimitiveModel.equality_comparison :=
+    : FlambdaPrimitive.equality_comparison :=
   match op with
-  | P.Eq_ => FlambdaPrimitiveModel.Phys_eq
-  | P.Neq_ => FlambdaPrimitiveModel.Phys_neq
+  | P.Eq_ => FlambdaPrimitive.Phys_eq
+  | P.Neq_ => FlambdaPrimitive.Phys_neq
   end.
 
 (* The model's term of physical equality on two simples. *)
 Definition phys_equal (op : P.equality_comparison)
-    (arg1_m arg2_m : FlambdaModel.simple) : FlambdaModel.named :=
-  FlambdaModel.Prim
-    (FlambdaPrimitiveModel.Binary
-       (FlambdaPrimitiveModel.Phys_equal (equality_of_compiler op)))
+    (arg1_m arg2_m : FlambdaIdentifiers.simple) : FlambdaTermLanguage.named :=
+  FlambdaTermLanguage.Prim
+    (FlambdaPrimitive.Binary
+       (FlambdaPrimitive.Phys_equal (equality_of_compiler op)))
     [arg1_m; arg2_m].
 
 (* Both types alias the poison constant of one kind. A poison constant of
@@ -85,11 +85,11 @@ Definition phys_equal (op : P.equality_comparison)
    types/provers/FlambdaProvers.v). *)
 Definition two_poisons_of_one_kind
     (ty1_m ty2_m : FlambdaTypeGrammar.flambda_type) : Prop :=
-  exists k : FlambdaKindModel.flambda_kind,
+  exists k : FlambdaKind.flambda_kind,
     FlambdaTypeGrammar.get_alias_opt ty1_m
-    = Some (FlambdaModel.Const (FlambdaModel.Poison k))
+    = Some (FlambdaIdentifiers.Const (FlambdaIdentifiers.Poison k))
     /\ FlambdaTypeGrammar.get_alias_opt ty2_m
-       = Some (FlambdaModel.Const (FlambdaModel.Poison k)).
+       = Some (FlambdaIdentifiers.Const (FlambdaIdentifiers.Poison k)).
 
 (* A reading of the inputs of [simplify_phys_equal]: [dacc] has [tenv] as a
    reading, the arguments and their types have readings, and [term] is the
@@ -98,9 +98,9 @@ Definition phys_equal_inputs_read (R : readings) (dacc : DA.t)
     (term : Named.t) (op : P.equality_comparison) (arg1 : Simple.t)
     (arg1_ty : T.t) (arg2 : Simple.t) (arg2_ty : T.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
-    (arg1_m : FlambdaModel.simple)
+    (arg1_m : FlambdaIdentifiers.simple)
     (ty1_m : FlambdaTypeGrammar.flambda_type)
-    (arg2_m : FlambdaModel.simple)
+    (arg2_m : FlambdaIdentifiers.simple)
     (ty2_m : FlambdaTypeGrammar.flambda_type) : Prop :=
   accumulator_reads R dacc tenv
   /\ simple_reads R arg1 arg1_m

@@ -34,14 +34,14 @@
    of the tags hold because [tag_names] of each type is the empty
    list: of the two types met by computation; of the types of the
    environment by a case on its five bindings, each of which a
-   lookup may find ([keyed_lookup_snd_in], FlambdaMapProofs.v).
+   lookup may find ([keyed_lookup_snd_in], FlambdaContainerTypesProofs.v).
 
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaValueSpec FlambdaSemanticsSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
+  FlambdaContainerTypesProofs FlambdaValueSpec FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
   FlambdaTypingEnvSpec FlambdaMeetGrammar FlambdaExpandHead FlambdaMeetEnv

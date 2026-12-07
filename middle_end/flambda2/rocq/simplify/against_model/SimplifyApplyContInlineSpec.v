@@ -53,9 +53,9 @@
    that no parameter that has its [Let] is free in an argument with one. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaBindersSpec FlambdaValueSpec
-  FlambdaSemanticsSpec FlambdaMapSpec FlambdaNominalSpec
-  FlambdaUnusedParamsSpec FlambdaApplySpec.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaBindersSpec FlambdaValueSpec
+  FlambdaSemanticsSpec FlambdaContainerTypesSpec FlambdaNominalSpec
+  FlambdaUnusedParamsSpec FlambdaInlineSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnv.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_apply_cont_expr.
@@ -79,13 +79,13 @@ Definition rebuild_apply_cont_inlined_statement : Prop :=
     simple_equal_is_equality R ->
     forall (good good' : FlambdaTypingEnv.Typing_env.t ->
                          FlambdaValueSpec.static_env ->
-                         FlambdaStateSpec.env -> Prop)
+                         FlambdaSemanticsStateSpec.env -> Prop)
       (tenv target_env : FlambdaTypingEnv.Typing_env.t)
       (after : FlambdaModelExitsSpec.answers)
-      (params : list FlambdaModel.variable)
-      (metadata : FlambdaModel.handler_metadata)
-      (handler handler' : FlambdaModel.expr)
-      (names : list FlambdaModel.variable) (ac_m : FlambdaModel.apply_cont)
+      (params : list FlambdaIdentifiers.variable)
+      (metadata : FlambdaTermLanguage.handler_metadata)
+      (handler handler' : FlambdaTermLanguage.expr)
+      (names : list FlambdaIdentifiers.variable) (ac_m : FlambdaApplyContExpr.apply_cont)
       (ac : Simplify.decl.Apply_cont_expr.t)
       (args : list Simplify.decl.Simple.t)
       (id : Simplify.decl.Apply_cont_rewrite_id.t)
@@ -97,7 +97,7 @@ Definition rebuild_apply_cont_inlined_statement : Prop :=
       (* CR-someday mshinwell: These three premises leave out an application
          with a trap action, a use that the specialisation map sends to
          another continuation, and a continuation with a shortcut. *)
-      FlambdaModel.ac_trap_action ac_m = None ->
+      FlambdaApplyContExpr.ac_trap_action ac_m = None ->
       specialised_to X U uacc (fst (fst (ac_parts X ac))) id = None ->
       shortcut_of X uacc (fst (fst (ac_parts X ac))) = None ->
       (* CR-someday mshinwell: This premise leaves out a continuation with a
@@ -109,40 +109,40 @@ Definition rebuild_apply_cont_inlined_statement : Prop :=
          then 1065). *)
       rewrite_of X uacc (fst (fst (ac_parts X ac))) = None ->
       inlined_to X U I uacc (fst (fst (ac_parts X ac))) params
-        (FlambdaModel.hm_params_kinds metadata) handler' ->
+        (FlambdaTermLanguage.hm_params_kinds metadata) handler' ->
       (* CR-someday mshinwell: This premise leaves out an accumulator that
          does not rebuild terms. *)
       uacc_rebuilds X I uacc ->
-      FlambdaMapSpec.distinct params = true ->
-      (forall args_m : list FlambdaModel.simple,
+      FlambdaContainerTypesSpec.distinct params = true ->
+      (forall args_m : list FlambdaIdentifiers.simple,
          Forall2 (simple_reads R) args args_m ->
-         forall x : FlambdaModel.variable,
+         forall x : FlambdaIdentifiers.variable,
            In x (FlambdaUnusedParamsSpec.keep (own_mask params args_m) params)
-           -> ~ FlambdaNominalSpec.var_free_in_simples x
+           -> ~ FlambdaFreeNamesRelationsSpec.var_free_in_simples x
                   (FlambdaUnusedParamsSpec.keep (own_mask params args_m)
                      args_m)) ->
       FlambdaModelExitsSpec.application_starts good good' params metadata
-        tenv (FlambdaModel.ac_args ac_m) target_env ->
+        tenv (FlambdaApplyContExpr.ac_args ac_m) target_env ->
       FlambdaModelExitsSpec.answers_stable params after ->
       FlambdaModelExitsSpec.rebuilt_under good' target_env after handler
         handler' ->
       uacc_names X U uacc names ->
       (forall (re : Simplify.decl.Rebuilt_expr.t)
-         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
+         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaTermLanguage.expr),
          rebuilt_reads X re e' ->
          FlambdaModelExitsSpec.rebuilt_under good tenv
            (FlambdaModelExitsSpec.answers_through
-              (FlambdaModel.ac_continuation ac_m) params metadata handler
+              (FlambdaApplyContExpr.ac_continuation ac_m) params metadata handler
               after)
-           (FlambdaModel.Apply_cont ac_m) e' ->
-         (exists args_m : list FlambdaModel.simple,
+           (FlambdaTermLanguage.Apply_cont ac_m) e' ->
+         (exists args_m : list FlambdaIdentifiers.simple,
             Forall2 (simple_reads R) args args_m
             /\ e'
-               = FlambdaApplySpec.let_params
+               = FlambdaInlineSpec.let_params
                    (FlambdaUnusedParamsSpec.keep (own_mask params args_m)
                       params)
                    (FlambdaUnusedParamsSpec.keep (own_mask params args_m)
-                      (FlambdaModel.hm_params_kinds metadata))
+                      (FlambdaTermLanguage.hm_params_kinds metadata))
                    (FlambdaUnusedParamsSpec.keep (own_mask params args_m)
                       args_m)
                    handler') ->

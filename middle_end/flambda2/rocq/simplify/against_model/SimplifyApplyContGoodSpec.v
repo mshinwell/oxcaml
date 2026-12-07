@@ -49,7 +49,7 @@ From SimplifyAgainstModel Require Export SimplifyApplyContSpec.
 (* The static environment is valid. *)
 Definition statics_are_valid
     : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
-      FlambdaStateSpec.env -> Prop :=
+      FlambdaSemanticsStateSpec.env -> Prop :=
   fun _ statics _ => FlambdaClosuresSpec.statics_valid statics.
 
 Definition valid_with_tags_meet_valued_statement : Prop :=

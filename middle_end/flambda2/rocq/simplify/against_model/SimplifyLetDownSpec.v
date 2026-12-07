@@ -62,9 +62,9 @@ From Simplify.decl Require Bound_pattern Bound_var Closure_info
   Removed_operations Simple Simplified_expr Simplified_named
   Simplify_common Simplify_let_expr Simplify_named Simplify_named_result
   Variable_.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec.
-From OxCamlFlambda2 Require FlambdaAlphaSpec FlambdaPrimitiveModel
+From OxCamlFlambda2 Require FlambdaAlphaSpec FlambdaPrimitive
   FlambdaPrimitiveSpec.
 From OxCamlFlambda2Types Require Import FlambdaBindingTime
   FlambdaTypeGrammar FlambdaTypingEnv FlambdaTypingEnvInvariantSpec
@@ -506,7 +506,7 @@ Record named_text : Prop := {
 (* The terms that are a [Let] of a binary primitive of the model on two
    simples, at the kind of the results of the primitive. *)
 Definition is_let_binary (e_m : expr) : Prop :=
-  exists (x : variable) (prim_m : FlambdaPrimitiveModel.binary_primitive)
+  exists (x : variable) (prim_m : FlambdaPrimitive.binary_primitive)
     (o1_m o2_m : simple) (b : expr),
     e_m
     = Let x (FlambdaPrimitiveLawsSpec.result_kind_of_binary_primitive prim_m)
@@ -524,7 +524,7 @@ Definition binary_named_asks (R : readings) (X : expr_readings)
     (good : Typing_env.t -> static_env -> env -> Prop) (dacc : DA.t)
     (tenv : Typing_env.t) (pattern : Simplify.decl.Bound_pattern.t)
     (xb : Bound_var.t) (x' : variable)
-    (prim_m : FlambdaPrimitiveModel.binary_primitive) (o1_m o2_m : simple)
+    (prim_m : FlambdaPrimitive.binary_primitive) (o1_m o2_m : simple)
     (named : Named.t) : Prop :=
   exists (prim : P.binary_primitive) (o1 o2 : Simple.t) (dbg : Debuginfo.t),
     named = Simplify.decl.Flambda.Prim (P.Binary prim o1 o2) dbg
@@ -589,7 +589,7 @@ Definition let_binary_asks (R : readings) (X : expr_readings)
     (dacc : DA.t) (tenv : Typing_env.t)
     (metadata_of : Simplify.decl.Continuation.t -> handler_metadata)
     (term : Simplify.decl.Flambda.Expr.t) (x : variable)
-    (prim_m : FlambdaPrimitiveModel.binary_primitive) (o1_m o2_m : simple)
+    (prim_m : FlambdaPrimitive.binary_primitive) (o1_m o2_m : simple)
     (b : expr) : Prop :=
   let kind := FlambdaPrimitiveLawsSpec.result_kind_of_binary_primitive prim_m in
   let d := binary_term prim_m o1_m o2_m in
@@ -685,7 +685,7 @@ Definition let_binary_down_step_statement : Prop :=
          (metadata_of :
             Simplify.decl.Continuation.t -> handler_metadata)
          (term : Simplify.decl.Flambda.Expr.t) (x : variable)
-         (prim_m : FlambdaPrimitiveModel.binary_primitive)
+         (prim_m : FlambdaPrimitive.binary_primitive)
          (o1_m o2_m : simple) (b : expr),
          asks dacc tenv metadata_of term
            (Let x

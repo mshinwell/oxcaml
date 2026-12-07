@@ -53,13 +53,13 @@
    every state. This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind.
 From OxCamlFlambda2Types Require FlambdaTypingEnv FlambdaBindingTime
   FlambdaTypingEnvKindedSpec FlambdaTypingEnvRefinementSpec.
 From Simplify Require Import Port_monad Kit_laws.
 From Simplify.decl Require Apply_cont_rewrite Continuation Downwards_acc
   Flambda Flambda_primitive Simplified_expr Upwards_acc.
-From OxCamlFlambda2 Require FlambdaMapSpec FlambdaNominalSpec
+From OxCamlFlambda2 Require FlambdaContainerTypesSpec FlambdaNominalSpec
   FlambdaUnusedParamsSpec.
 From SimplifyAgainstModel Require SimplifyExprInlineReadingsSpec
   SimplifyExprRewriteReadingsSpec SimplifyLetContKeptUpClausesSpec
@@ -89,12 +89,12 @@ Local Abbreviation IUt := SimplifyExprInlineUseReadingsSpec.inline_use_readings.
    term. *)
 Local Abbreviation PUt := SimplifyExprExtraUseReadingsSpec.extra_use_readings.
 Local Abbreviation PRPt :=
-  (Simplify.decl.Flambda_primitive.t -> FlambdaModel.named -> Prop).
+  (Simplify.decl.Flambda_primitive.t -> FlambdaTermLanguage.named -> Prop).
 Local Abbreviation PRTt :=
-  (Simplify.decl.Flambda.Named.t -> FlambdaModel.named -> Prop).
+  (Simplify.decl.Flambda.Named.t -> FlambdaTermLanguage.named -> Prop).
 Local Abbreviation Lt :=
-  (FlambdaModel.variable * FlambdaKindModel.flambda_kind
-   * FlambdaModel.named)%type.
+  (FlambdaIdentifiers.variable * FlambdaKind.flambda_kind
+   * FlambdaTermLanguage.named)%type.
 
 (* ======================================================================== *)
 (* 1. The greatest predicate that satisfies its clauses                     *)
@@ -125,18 +125,18 @@ Definition gfp_fold_statement : Prop :=
 (* ======================================================================== *)
 
 (* The terms that the choice covers. *)
-Definition the_covered (e_m : FlambdaModel.expr) : Prop :=
+Definition the_covered (e_m : FlambdaTermLanguage.expr) : Prop :=
   match e_m with
   (* CR-someday mshinwell: The choice leaves out [Let_set_of_closures] and
      the [Let_static]s outside [let_static_class]. Since [reads_clause],
      [asks_clause] and [asks_up_clause] are [False] at
      [Let_set_of_closures], a term that holds one inside is left out too,
      where a clause asks [A] of the term inside. *)
-  | FlambdaModel.Let_set_of_closures _ _ _ _ => False
+  | FlambdaTermLanguage.Let_set_of_closures _ _ _ _ => False
   (* The [Let_static]s that its case covers (SimplifyLetStaticCaseSpec.v):
      one symbol bound to a block, a boxed number, an immutable string or an
      immutable array of values. *)
-  | FlambdaModel.Let_static bs _ =>
+  | FlambdaTermLanguage.Let_static bs _ =>
     SimplifyLetStaticCaseSpec.let_static_class bs
   | _ => True
   end.
@@ -160,40 +160,40 @@ Definition reads_clause (St : states) (Rs : ocaml_state -> readings)
     (Ss : ocaml_state -> switch_readings)
     (Gs : ocaml_state -> GRt) (A : reads_type)
     (s : ocaml_state) (expr : Simplify.decl.Flambda.Expr.t)
-    (e_m : FlambdaModel.expr) : Prop :=
+    (e_m : FlambdaTermLanguage.expr) : Prop :=
   match e_m with
-  | FlambdaModel.Apply_cont ac_m =>
+  | FlambdaTermLanguage.Apply_cont ac_m =>
     descr_then St s expr (fun d s1 =>
       exists ac : Simplify.decl.Apply_cont_expr.t,
         d = Simplify.decl.Flambda.Apply_cont ac
         /\ apply_cont_reads (Rs s1) (Xs s1) ac ac_m)
-  | FlambdaModel.Switch s_m arms_m =>
+  | FlambdaTermLanguage.Switch s_m arms_m =>
     descr_then St s expr (fun d s1 =>
       exists sw : Simplify.decl.Flambda.Switch.t,
         d = Simplify.decl.Flambda.Switch sw
         /\ switch_reads (Rs s1) (Xs s1) (Ss s1) sw s_m arms_m)
-  | FlambdaModel.Invalid =>
+  | FlambdaTermLanguage.Invalid =>
     descr_then St s expr (fun d _ =>
       exists message : string, d = Simplify.decl.Flambda.Invalid message)
   (* The clause of the [Let] (SimplifyLetClausesSpec.v). *)
-  | FlambdaModel.Let x kind d b =>
+  | FlambdaTermLanguage.Let x kind d b =>
     SimplifyLetClausesSpec.let_reads_arm St Rs A s expr x kind d b
   (* The clause of a [Let_cont] that is not recursive
      (SimplifyLetContClausesSpec.v). *)
-  | FlambdaModel.Let_cont_non_recursive _ _ _ =>
+  | FlambdaTermLanguage.Let_cont_non_recursive _ _ _ =>
     SimplifyLetContClausesSpec.let_cont_reads_clause St s expr
   (* The clause of a recursive [Let_cont]
      (SimplifyLetContRecursiveClausesSpec.v). *)
-  | FlambdaModel.Let_cont_recursive _ _ =>
+  | FlambdaTermLanguage.Let_cont_recursive _ _ =>
     SimplifyLetContRecursiveClausesSpec.let_cont_rec_reads_clause St s expr
   (* The clause of the [Apply]
      (SimplifyApplyClausesSpec.v). *)
-  | FlambdaModel.Apply ap_m =>
+  | FlambdaTermLanguage.Apply ap_m =>
     SimplifyApplyClausesSpec.reads_apply St Rs Xs s expr ap_m
-  | FlambdaModel.Let_set_of_closures _ _ _ _ => False
+  | FlambdaTermLanguage.Let_set_of_closures _ _ _ _ => False
   (* The clause of the [Let_static]
      (SimplifyLetStaticCaseSpec.v). *)
-  | FlambdaModel.Let_static bs b =>
+  | FlambdaTermLanguage.Let_static bs b =>
     SimplifyLetStaticCaseSpec.let_static_reads_arm St Gs A s expr bs b
   end.
 
@@ -201,9 +201,9 @@ Definition reads_step (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings)
     (Gs : ocaml_state -> GRt)
-    (P : ocaml_state * Simplify.decl.Flambda.Expr.t * FlambdaModel.expr ->
+    (P : ocaml_state * Simplify.decl.Flambda.Expr.t * FlambdaTermLanguage.expr ->
          Prop)
-    (a : ocaml_state * Simplify.decl.Flambda.Expr.t * FlambdaModel.expr)
+    (a : ocaml_state * Simplify.decl.Flambda.Expr.t * FlambdaTermLanguage.expr)
     : Prop :=
   let '(s, expr, e_m) := a in
   reads_clause St Rs Xs Ss Gs (fun s' expr' e_m' => P (s', expr', e_m')) s
@@ -213,7 +213,7 @@ Definition the_reads (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings)
     (Gs : ocaml_state -> GRt) (s : ocaml_state)
-    (expr : Simplify.decl.Flambda.Expr.t) (e_m : FlambdaModel.expr)
+    (expr : Simplify.decl.Flambda.Expr.t) (e_m : FlambdaTermLanguage.expr)
     : Prop :=
   gfp (reads_step St Rs Xs Ss Gs) (s, expr, e_m).
 
@@ -255,8 +255,8 @@ Definition the_work (St : states) (Rs : ocaml_state -> readings)
 
 Definition asks_args : Type :=
   ocaml_state * DA.t * FlambdaTypingEnv.Typing_env.t
-  * (Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata)
-  * Simplify.decl.Flambda.Expr.t * FlambdaModel.expr.
+  * (Simplify.decl.Continuation.t -> FlambdaTermLanguage.handler_metadata)
+  * Simplify.decl.Flambda.Expr.t * FlambdaTermLanguage.expr.
 
 (* The clause of an [Apply_cont]: what [simplify_apply_cont_within] needs
    of its start, at the state after [Expr.descr]. Wherever the getter of
@@ -268,9 +268,9 @@ Definition asks_apply_cont (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) (s : ocaml_state) (dacc : DA.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
     (metadata_of :
-       Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata)
+       Simplify.decl.Continuation.t -> FlambdaTermLanguage.handler_metadata)
     (expr : Simplify.decl.Flambda.Expr.t)
-    (ac_m : FlambdaModel.apply_cont) : Prop :=
+    (ac_m : FlambdaApplyContExpr.apply_cont) : Prop :=
   descr_then St s expr (fun d s1 =>
     forall ac : Simplify.decl.Apply_cont_expr.t,
       d = Simplify.decl.Flambda.Apply_cont ac ->
@@ -282,11 +282,11 @@ Definition asks_apply_cont (St : states) (Rs : ocaml_state -> readings)
               FlambdaTypingEnv.Typing_env.mem_simple
                 (Some FlambdaBindingTime.Name_mode.normal) tenv arg_m
               = true)
-           (FlambdaModel.ac_args ac_m)
+           (FlambdaApplyContExpr.ac_args ac_m)
       /\ arity_recorded_as (Xs s1) dacc (fst (fst (ac_parts (Xs s1) ac)))
            (metadata_of (fst (fst (ac_parts (Xs s1) ac))))
-      /\ args_of_kinds tenv (FlambdaModel.ac_args ac_m)
-           (FlambdaModel.hm_params_kinds
+      /\ args_of_kinds tenv (FlambdaApplyContExpr.ac_args ac_m)
+           (FlambdaTermLanguage.hm_params_kinds
               (metadata_of (fst (fst (ac_parts (Xs s1) ac)))))
       /\ fold_meets_keep (Rs s1) (Xs s1) dacc ac).
 
@@ -302,9 +302,9 @@ Definition asks_switch (St : states) (Rs : ocaml_state -> readings)
     (Ss : ocaml_state -> switch_readings) (s : ocaml_state) (dacc : DA.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
     (metadata_of :
-       Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata)
-    (expr : Simplify.decl.Flambda.Expr.t) (s_m : FlambdaModel.simple)
-    (arms_m : list (Z * FlambdaModel.apply_cont)) : Prop :=
+       Simplify.decl.Continuation.t -> FlambdaTermLanguage.handler_metadata)
+    (expr : Simplify.decl.Flambda.Expr.t) (s_m : FlambdaIdentifiers.simple)
+    (arms_m : list (Z * FlambdaApplyContExpr.apply_cont)) : Prop :=
   descr_then St s expr (fun d s1 =>
     forall sw : Simplify.decl.Flambda.Switch.t,
       d = Simplify.decl.Flambda.Switch sw ->
@@ -316,16 +316,16 @@ Definition asks_switch (St : states) (Rs : ocaml_state -> readings)
            (Some FlambdaBindingTime.Name_mode.normal) tenv s_m
          = true
       /\ FlambdaTypingEnvKindedSpec.simple_of_kind tenv s_m
-           (FlambdaKindModel.Naked_number
-              FlambdaKindModel.Kind_naked_immediate)
-      /\ (forall (d : Z) (ac_m : FlambdaModel.apply_cont),
+           (FlambdaKind.Naked_number
+              FlambdaKind.Kind_naked_immediate)
+      /\ (forall (d : Z) (ac_m : FlambdaApplyContExpr.apply_cont),
             In (d, ac_m) arms_m ->
             Forall
               (fun arg_m =>
                  FlambdaTypingEnv.Typing_env.mem_simple
                    (Some FlambdaBindingTime.Name_mode.normal) tenv arg_m
                  = true)
-              (FlambdaModel.ac_args ac_m))
+              (FlambdaApplyContExpr.ac_args ac_m))
       /\ (forall arm,
             In arm (ti_bindings (Ss s1) _ (snd (switch_parts (Ss s1) sw))) ->
             arity_recorded_as (Xs s1) dacc
@@ -345,17 +345,17 @@ Definition asks_clause (St : states) (Rs : ocaml_state -> readings)
     (A : asks_type) (s : ocaml_state)
     (dacc : DA.t) (tenv : FlambdaTypingEnv.Typing_env.t)
     (metadata_of :
-       Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata)
-    (expr : Simplify.decl.Flambda.Expr.t) (e_m : FlambdaModel.expr)
+       Simplify.decl.Continuation.t -> FlambdaTermLanguage.handler_metadata)
+    (expr : Simplify.decl.Flambda.Expr.t) (e_m : FlambdaTermLanguage.expr)
     : Prop :=
   match e_m with
-  | FlambdaModel.Apply_cont ac_m =>
+  | FlambdaTermLanguage.Apply_cont ac_m =>
     asks_apply_cont St Rs Xs s dacc tenv metadata_of expr ac_m
-  | FlambdaModel.Invalid => True
-  | FlambdaModel.Switch s_m arms_m =>
+  | FlambdaTermLanguage.Invalid => True
+  | FlambdaTermLanguage.Switch s_m arms_m =>
     asks_switch St Rs Xs Ss s dacc tenv metadata_of expr s_m arms_m
   (* The clause of the [Let] (SimplifyLetClausesSpec.v). *)
-  | FlambdaModel.Let x kind d b =>
+  | FlambdaTermLanguage.Let x kind d b =>
     SimplifyLetClausesSpec.let_asks_arm St Rs Xs good A s dacc tenv
       metadata_of expr x kind d b
   (* The clause of the inlined form of a [Let_cont] that is not recursive
@@ -365,7 +365,7 @@ Definition asks_clause (St : states) (Rs : ocaml_state -> readings)
      does not offer [let_cont_kept_exn_asks_clause]
      (SimplifyLetContKeptExnClausesSpec.v), and the two kept clauses below
      exclude such a handler. *)
-  | FlambdaModel.Let_cont_non_recursive k h b =>
+  | FlambdaTermLanguage.Let_cont_non_recursive k h b =>
     SimplifyLetContClausesSpec.let_cont_asks_clause St Rs Xs Ss
       (the_work St Rs Xs Gs good) good the_covered (the_uses_of Rs Xs)
       the_kept (the_reads St Rs Xs Ss Gs) A s dacc tenv metadata_of expr k h b
@@ -383,19 +383,19 @@ Definition asks_clause (St : states) (Rs : ocaml_state -> readings)
          metadata_of expr k h b
   (* The clause of a recursive [Let_cont]
      (SimplifyLetContRecursiveClausesSpec.v). *)
-  | FlambdaModel.Let_cont_recursive hs b =>
+  | FlambdaTermLanguage.Let_cont_recursive hs b =>
     SimplifyLetContRecursiveClausesSpec.let_cont_rec_asks_clause St Rs Xs Ss
       (the_work St Rs Xs Gs good) good the_covered (the_uses_of Rs Xs)
       the_kept (the_reads St Rs Xs Ss Gs) A s dacc tenv metadata_of expr hs b
   (* The clause of the [Apply]
      (SimplifyApplyClausesSpec.v). *)
-  | FlambdaModel.Apply ap_m =>
+  | FlambdaTermLanguage.Apply ap_m =>
     SimplifyApplyClausesSpec.asks_apply St Xs s dacc tenv metadata_of expr
       ap_m
-  | FlambdaModel.Let_set_of_closures _ _ _ _ => False
+  | FlambdaTermLanguage.Let_set_of_closures _ _ _ _ => False
   (* The clause of the [Let_static]
      (SimplifyLetStaticCaseSpec.v). *)
-  | FlambdaModel.Let_static bs b =>
+  | FlambdaTermLanguage.Let_static bs b =>
     SimplifyLetStaticCaseSpec.let_static_asks_arm St Rs Xs Gs good A s dacc
       tenv metadata_of expr bs b
   end.
@@ -419,8 +419,8 @@ Definition the_asks (St : states) (Rs : ocaml_state -> readings)
     (s : ocaml_state) (dacc : DA.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
     (metadata_of :
-       Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata)
-    (expr : Simplify.decl.Flambda.Expr.t) (e_m : FlambdaModel.expr)
+       Simplify.decl.Continuation.t -> FlambdaTermLanguage.handler_metadata)
+    (expr : Simplify.decl.Flambda.Expr.t) (e_m : FlambdaTermLanguage.expr)
     : Prop :=
   gfp (asks_step St Rs Xs Ss Gs good)
     (s, dacc, tenv, metadata_of, expr, e_m).
@@ -432,7 +432,7 @@ Definition the_asks (St : states) (Rs : ocaml_state -> readings)
 Definition asks_up_args : Type :=
   ocaml_state * Simplify.decl.Upwards_acc.t
   * FlambdaTypingEnv.Typing_env.t * Simplify.decl.Simplified_expr.t
-  * FlambdaModel.expr.
+  * FlambdaTermLanguage.expr.
 
 (* The relation of an upwards accumulator to the answers, at the readings
    of the state: [answers_related_extra] (SimplifyLetContAnswersExtraSpec.v),
@@ -472,7 +472,7 @@ Definition asks_up_switch (Xs : ocaml_state -> expr_readings)
     (Ws : ocaml_state -> rewrite_readings) (s : ocaml_state)
     (uacc : Simplify.decl.Upwards_acc.t)
     (se : Simplify.decl.Simplified_expr.t)
-    (arms_m : list (Z * FlambdaModel.apply_cont)) : Prop :=
+    (arms_m : list (Z * FlambdaApplyContExpr.apply_cont)) : Prop :=
   exists (data : Simplify.decl.Simplified_expr.simplified_switch_)
     (removed : Simplify.decl.Removed_operations.t) (is_cold : bool),
     (* CR-someday mshinwell: On entry to rebuilding, this clause leaves out
@@ -483,8 +483,8 @@ Definition asks_up_switch (Xs : ocaml_state -> expr_readings)
     = (Simplify.decl.Simplified_expr.Simplified_terminator,
        Simplify.decl.Simplified_expr.Simplified_switch data, removed,
        is_cold)
-    /\ (forall (d : Z) (ac_m : FlambdaModel.apply_cont),
-          In (d, ac_m) arms_m -> FlambdaModel.ac_trap_action ac_m = None)
+    /\ (forall (d : Z) (ac_m : FlambdaApplyContExpr.apply_cont),
+          In (d, ac_m) arms_m -> FlambdaApplyContExpr.ac_trap_action ac_m = None)
     /\ (forall arm,
           In arm
             (ti_bindings (Ss s) _
@@ -514,28 +514,28 @@ Definition inlined_here (Rs : ocaml_state -> readings)
     (k : Simplify.decl.Continuation.t)
     (args : list Simplify.decl.Simple.t)
     (id : Simplify.decl.Apply_cont_rewrite_id.t)
-    (ac_m : FlambdaModel.apply_cont) : Prop :=
+    (ac_m : FlambdaApplyContExpr.apply_cont) : Prop :=
   shortcut_of (Xs s) uacc k = None
   /\ SimplifyExprInlineUseReadingsSpec.inlined_use (Iu s) uacc k
-     = Some (id, tenv, FlambdaModel.ac_args ac_m)
+     = Some (id, tenv, FlambdaApplyContExpr.ac_args ac_m)
   /\ SimplifyExprInlineReadingsSpec.uacc_rebuilds (Xs s) (Is s) uacc
-  /\ exists (mask : list bool) (params : list FlambdaModel.variable)
-       (kinds : list FlambdaKindModel.flambda_kind)
-       (handler' : FlambdaModel.expr),
+  /\ exists (mask : list bool) (params : list FlambdaIdentifiers.variable)
+       (kinds : list FlambdaKind.flambda_kind)
+       (handler' : FlambdaTermLanguage.expr),
        SimplifyExprRewriteReadingsSpec.rewrite_mask (Xs s) (Ws s) uacc k mask
        /\ SimplifyExprInlineReadingsSpec.inlined_to (Xs s) (Us s) (Is s) uacc
             k params kinds handler'
-       /\ length (FlambdaModel.ac_args ac_m) = length mask
-       /\ FlambdaMapSpec.distinct params = true
-       /\ (forall args_m : list FlambdaModel.simple,
+       /\ length (FlambdaApplyContExpr.ac_args ac_m) = length mask
+       /\ FlambdaContainerTypesSpec.distinct params = true
+       /\ (forall args_m : list FlambdaIdentifiers.simple,
              Forall2 (simple_reads (Rs s))
                (FlambdaUnusedParamsSpec.keep mask args) args_m ->
-             forall x : FlambdaModel.variable,
+             forall x : FlambdaIdentifiers.variable,
                In x
                  (FlambdaUnusedParamsSpec.keep
                     (SimplifyExprInlineReadingsSpec.own_mask params args_m)
                     params) ->
-               ~ FlambdaNominalSpec.var_free_in_simples x
+               ~ FlambdaFreeNamesRelationsSpec.var_free_in_simples x
                    (FlambdaUnusedParamsSpec.keep
                       (SimplifyExprInlineReadingsSpec.own_mask params args_m)
                       args_m)).
@@ -563,14 +563,14 @@ Definition extra_here (Rs : ocaml_state -> readings)
     (tenv : FlambdaTypingEnv.Typing_env.t)
     (k : Simplify.decl.Continuation.t)
     (id : Simplify.decl.Apply_cont_rewrite_id.t)
-    (ac_m : FlambdaModel.apply_cont) : Prop :=
+    (ac_m : FlambdaApplyContExpr.apply_cont) : Prop :=
   shortcut_of (Xs s) uacc k = None
   /\ exists (rw : Simplify.decl.Apply_cont_rewrite.t)
-       (mask extra_mask : list bool) (extra_m : list FlambdaModel.simple),
+       (mask extra_mask : list bool) (extra_m : list FlambdaIdentifiers.simple),
        rewrite_of (Xs s) uacc k = Some rw
        /\ SimplifyApplyContExtraSpec.rewrite_reads_extra (Ws s) rw mask
             extra_mask
-       /\ length (FlambdaModel.ac_args ac_m) = length mask
+       /\ length (FlambdaApplyContExpr.ac_args ac_m) = length mask
        /\ length extra_m = length extra_mask
        /\ ((exists (lets : list Lt) (tenv_in : FlambdaTypingEnv.Typing_env.t),
               SimplifyApplyContExtraSpec.stays_kept (Xs s) uacc k
@@ -579,23 +579,23 @@ Definition extra_here (Rs : ocaml_state -> readings)
               /\ SimplifyExprInlineReadingsSpec.uacc_rebuilds (Xs s) (Is s)
                    uacc
               /\ SimplifyExprExtraUseReadingsSpec.extra_use (Ps s) uacc k id
-                 = Some (tenv_in, FlambdaModel.ac_args ac_m, extra_m, lets)
+                 = Some (tenv_in, FlambdaApplyContExpr.ac_args ac_m, extra_m, lets)
               /\ SimplifyApplyContExtraLetSpec.lets_start good tenv (rev lets)
                    tenv_in
               (* CR-someday mshinwell: This conjunct asks that each simple
                  and its canonical element in [tenv] have the same value at
                  every [good] start under [tenv_in] ([simple_as]): a
                  condition on the run that nothing shows. *)
-              /\ (forall s1 s2 : FlambdaModel.simple,
+              /\ (forall s1 s2 : FlambdaIdentifiers.simple,
                     FlambdaTypingEnvRefinementSpec.canonical_in_terms tenv s1
                       s2 ->
                     FlambdaModelExitsSpec.simple_as good tenv_in s1 s2)
-              /\ (forall (x : FlambdaModel.variable)
-                    (kind : FlambdaKindModel.flambda_kind)
-                    (d : FlambdaModel.named),
+              /\ (forall (x : FlambdaIdentifiers.variable)
+                    (kind : FlambdaKind.flambda_kind)
+                    (d : FlambdaTermLanguage.named),
                     In (x, kind, d) lets ->
-                    ~ FlambdaNominalSpec.var_free_in_expr x
-                        (FlambdaModel.Apply_cont ac_m)))
+                    ~ FlambdaFreeNamesRelationsSpec.var_free_in_expr x
+                        (FlambdaTermLanguage.Apply_cont ac_m)))
            \/ (SimplifyApplyContExtraSpec.unreachable_kept (Xs s) uacc k
                /\ SimplifyApplyContExtraSpec.use_extras (Rs s) (Ws s) rw id
                     extra_m)).
@@ -622,14 +622,14 @@ Definition asks_up_apply_cont (Rs : ocaml_state -> readings)
     (uacc : Simplify.decl.Upwards_acc.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
     (se : Simplify.decl.Simplified_expr.t)
-    (ac_m : FlambdaModel.apply_cont) : Prop :=
+    (ac_m : FlambdaApplyContExpr.apply_cont) : Prop :=
   (* CR-someday mshinwell: This clause leaves out an [Apply_cont] of the
      model with a trap action. For an [Apply_cont] that the simplified
      expression is, it leaves out a specialised use, a shortcut, a rewrite
      with neither of the readings below, a handler inlined under no rewrite
      that has a mask as a reading, and an unreachable continuation with an
      extra argument that is a [New_let_binding]. *)
-  FlambdaModel.ac_trap_action ac_m = None
+  FlambdaApplyContExpr.ac_trap_action ac_m = None
   /\ forall (ac : Simplify.decl.Apply_cont_expr.t)
        (args : list Simplify.decl.Simple.t)
        (id : Simplify.decl.Apply_cont_rewrite_id.t),
@@ -662,13 +662,13 @@ Definition asks_up_clause (St : states) (Rs : ocaml_state -> readings)
     (A : asks_up_type) (s : ocaml_state)
     (uacc : Simplify.decl.Upwards_acc.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
-    (se : Simplify.decl.Simplified_expr.t) (e_m : FlambdaModel.expr)
+    (se : Simplify.decl.Simplified_expr.t) (e_m : FlambdaTermLanguage.expr)
     : Prop :=
   match e_m with
   (* The clause of the inlined form of a [Let_cont] that is not recursive
      (SimplifyLetContUpClausesSpec.v). No statement of this folder gives the
      two clauses below of a run of the compiler. *)
-  | FlambdaModel.Let_cont_non_recursive k h b =>
+  | FlambdaTermLanguage.Let_cont_non_recursive k h b =>
     SimplifyLetContUpClausesSpec.let_cont_asks_up_clause St Rs Xs Ss
       (the_work St Rs Xs Gs good) Us good the_covered
       (the_answers_of Rs Xs Us Ws Is Iu Ps good) the_answers_ok (the_acc_ok Xs)
@@ -683,28 +683,28 @@ Definition asks_up_clause (St : states) (Rs : ocaml_state -> readings)
          A s uacc tenv se k h b
   (* The clause of a recursive [Let_cont]
      (SimplifyLetContRecursiveUpClausesSpec.v). *)
-  | FlambdaModel.Let_cont_recursive hs b =>
+  | FlambdaTermLanguage.Let_cont_recursive hs b =>
     SimplifyLetContRecursiveUpClausesSpec.let_cont_rec_asks_up_clause St Rs
       Xs Ss (the_work St Rs Xs Gs good) Us good the_covered
       (the_answers_of Rs Xs Us Ws Is Iu Ps good) the_answers_ok (the_acc_ok Xs)
       A
       s uacc tenv se hs b
-  | FlambdaModel.Switch _ arms_m => asks_up_switch Xs Ss Us Ws s uacc se arms_m
-  | FlambdaModel.Apply_cont ac_m =>
+  | FlambdaTermLanguage.Switch _ arms_m => asks_up_switch Xs Ss Us Ws s uacc se arms_m
+  | FlambdaTermLanguage.Apply_cont ac_m =>
     asks_up_apply_cont Rs Xs Us Ws Is Iu Ps PRp good s uacc tenv se ac_m
   (* The clause of the [Apply] (SimplifyApplyClausesSpec.v). *)
-  | FlambdaModel.Apply ap_m =>
+  | FlambdaTermLanguage.Apply ap_m =>
     SimplifyApplyClausesSpec.asks_up_apply Xs Us Ws s uacc se ap_m
   (* The clause of the [Let] (SimplifyLetClausesSpec.v). *)
-  | FlambdaModel.Let x kind d b =>
+  | FlambdaTermLanguage.Let x kind d b =>
     SimplifyLetClausesSpec.let_asks_up_arm (Rs s) (Xs s) (Us s) (Is s) good A
       s uacc tenv se x kind d b
   (* The clause of the [Let_static]
      (SimplifyLetStaticCaseSpec.v). *)
-  | FlambdaModel.Let_static bs b =>
+  | FlambdaTermLanguage.Let_static bs b =>
     SimplifyLetStaticCaseSpec.let_static_asks_up_arm (Xs s) (Gs s) (Is s) good
       A s uacc tenv se bs b
-  | FlambdaModel.Let_set_of_closures _ _ _ _ => False
+  | FlambdaTermLanguage.Let_set_of_closures _ _ _ _ => False
   | _ => True
   end.
 
@@ -735,7 +735,7 @@ Definition the_asks_up (St : states) (Rs : ocaml_state -> readings)
     (s : ocaml_state)
     (uacc : Simplify.decl.Upwards_acc.t)
     (tenv : FlambdaTypingEnv.Typing_env.t)
-    (se : Simplify.decl.Simplified_expr.t) (e_m : FlambdaModel.expr)
+    (se : Simplify.decl.Simplified_expr.t) (e_m : FlambdaTermLanguage.expr)
     : Prop :=
   gfp (asks_up_step St Rs Xs Ss Gs Us Ws Is Iu Ps PRp PRt good)
     (s, uacc, tenv, se, e_m).
@@ -761,7 +761,7 @@ Definition correct_down_case (starts : run_start -> Prop)
     (Iu : ocaml_state -> IUt) (Ps : ocaml_state -> PUt)
     (PRp : ocaml_state -> PRPt) (PRt : ocaml_state -> PRTt)
     (good : good_type)
-    (is_c : FlambdaModel.expr -> Prop) : Prop :=
+    (is_c : FlambdaTermLanguage.expr -> Prop) : Prop :=
   down_case (record_states starts) Rs Xs Ss
     (the_work (record_states starts) Rs Xs Gs good) Us Ws Is good
     the_covered (the_uses_of Rs Xs) the_kept
@@ -782,7 +782,7 @@ Definition correct_up_case (starts : run_start -> Prop)
     (Iu : ocaml_state -> IUt) (Ps : ocaml_state -> PUt)
     (PRp : ocaml_state -> PRPt) (PRt : ocaml_state -> PRTt)
     (good : good_type)
-    (is_c : FlambdaModel.expr -> Prop) : Prop :=
+    (is_c : FlambdaTermLanguage.expr -> Prop) : Prop :=
   up_case (record_states starts) Rs Xs Ss
     (the_work (record_states starts) Rs Xs Gs good) Us Ws Is good
     the_covered (the_uses_of Rs Xs) the_kept

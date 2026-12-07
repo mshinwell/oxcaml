@@ -52,7 +52,7 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import List.
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From Simplify Require Import Port_monad Kit_laws.
 From SimplifyAgainstModel Require SimplifyLetContRebuildCallsSpec
   SimplifyLetContRecursiveRebuildCallsSpec.
@@ -75,10 +75,10 @@ Definition simplify_let_cont_recursive_up_correct_statement : Prop :=
     (Ps : ocaml_state -> SimplifyExprExtraUseReadingsSpec.extra_use_readings)
     (PRp :
        ocaml_state -> Simplify.decl.Flambda_primitive.t ->
-       FlambdaModel.named -> Prop)
+       FlambdaTermLanguage.named -> Prop)
     (PRt :
        ocaml_state -> Simplify.decl.Flambda.Named.t ->
-       FlambdaModel.named -> Prop)
+       FlambdaTermLanguage.named -> Prop)
     (good : good_type),
     (forall s : ocaml_state, simplified_eliminator (Xs s)) ->
     SimplifyLetContRebuildCallsSpec.let_cont_eliminators ->

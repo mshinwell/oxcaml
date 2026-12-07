@@ -53,8 +53,8 @@
    result variable no type in the accumulator. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel
-  FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind
+  FlambdaPrimitive.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProversSpec FlambdaSimplifyPrimitivesSpec.
 From Simplify Require Import Port_monad Kit_laws.
@@ -117,8 +117,8 @@ Definition argument_not_shown (arg : Simple.t) (r : SPR.t) : Prop :=
    [dacc]. *)
 Definition kinds_premises (R : readings) (dacc : DA.t) (term : Named.t)
     (arg : Simple.t) (x : Bound_var.t)
-    (tenv : FlambdaTypingEnv.Typing_env.t) (d : FlambdaModel.named)
-    (arg_m : FlambdaModel.simple) : Prop :=
+    (tenv : FlambdaTypingEnv.Typing_env.t) (d : FlambdaTermLanguage.named)
+    (arg_m : FlambdaIdentifiers.simple) : Prop :=
   kinds_inputs_read R dacc term arg tenv d arg_m
   (* CR-someday mshinwell: These two conjuncts leave out an accumulator
      whose typing environment is bottom, and a result variable to which the
@@ -127,9 +127,9 @@ Definition kinds_premises (R : readings) (dacc : DA.t) (term : Named.t)
   /\ type_of_variable R dacc x = None.
 
 (* The model's term of the unary primitive [u] on [arg_m]. *)
-Definition unary_term (u : FlambdaPrimitiveModel.unary_primitive)
-    (arg_m : FlambdaModel.simple) : FlambdaModel.named :=
-  FlambdaModel.Prim (FlambdaPrimitiveModel.Unary u) [arg_m].
+Definition unary_term (u : FlambdaPrimitive.unary_primitive)
+    (arg_m : FlambdaIdentifiers.simple) : FlambdaTermLanguage.named :=
+  FlambdaTermLanguage.Prim (FlambdaPrimitive.Unary u) [arg_m].
 
 (* ======================================================================== *)
 (* [Opaque_identity]                                                        *)
@@ -141,10 +141,10 @@ Definition opaque_identity_correct_statement : Prop :=
     forall (dacc : DA.t) (kind : K.t) (term : Named.t) (arg : Simple.t)
       (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
+      (arg_m : FlambdaIdentifiers.simple),
       let d :=
         unary_term
-          (FlambdaPrimitiveModel.Opaque_identity (kind_of_compiler kind))
+          (FlambdaPrimitive.Opaque_identity (kind_of_compiler kind))
           arg_m
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
@@ -167,15 +167,15 @@ Definition unary_int_arith_correct_statement : Prop :=
       (swap_byte_endianness not_ : Num_t -> M Num_t)
       (kind : K.Standard_int_or_float.t)
       (prover : T.Typing_env.t -> T.t -> M (T.meet_shortcut Num_Set_t))
-      (these : Num_Set_t -> M T.t) (kind_m : FlambdaKindModel.standard_int)
+      (these : Num_Set_t -> M T.t) (kind_m : FlambdaKind.standard_int)
       (op : P.unary_int_arith_op) (dacc : DA.t) (term : Named.t)
       (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
+      (arg_m : FlambdaIdentifiers.simple),
       standard_int_of_int_or_float kind = Some kind_m ->
       let d :=
         unary_term
-          (FlambdaPrimitiveModel.Unary_int_arith kind_m
+          (FlambdaPrimitive.Unary_int_arith kind_m
              (unary_int_arith_op_of_compiler op))
           arg_m
       in
@@ -196,11 +196,11 @@ Definition int_arith_tagged_correct_statement : Prop :=
     forall (op : P.unary_int_arith_op) (dacc : DA.t) (term : Named.t)
       (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
+      (arg_m : FlambdaIdentifiers.simple),
       let d :=
         unary_term
-          (FlambdaPrimitiveModel.Unary_int_arith
-             FlambdaKindModel.Standard_tagged_immediate
+          (FlambdaPrimitive.Unary_int_arith
+             FlambdaKind.Standard_tagged_immediate
              (unary_int_arith_op_of_compiler op))
           arg_m
       in
@@ -220,11 +220,11 @@ Definition int_arith_naked_imm_correct_statement : Prop :=
     forall (op : P.unary_int_arith_op) (dacc : DA.t) (term : Named.t)
       (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
+      (arg_m : FlambdaIdentifiers.simple),
       let d :=
         unary_term
-          (FlambdaPrimitiveModel.Unary_int_arith
-             FlambdaKindModel.Standard_naked_immediate
+          (FlambdaPrimitive.Unary_int_arith
+             FlambdaKind.Standard_naked_immediate
              (unary_int_arith_op_of_compiler op))
           arg_m
       in
@@ -244,11 +244,11 @@ Definition int_arith_int8_correct_statement : Prop :=
     forall (op : P.unary_int_arith_op) (dacc : DA.t) (term : Named.t)
       (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
+      (arg_m : FlambdaIdentifiers.simple),
       let d :=
         unary_term
-          (FlambdaPrimitiveModel.Unary_int_arith
-             FlambdaKindModel.Standard_naked_int8
+          (FlambdaPrimitive.Unary_int_arith
+             FlambdaKind.Standard_naked_int8
              (unary_int_arith_op_of_compiler op))
           arg_m
       in
@@ -268,11 +268,11 @@ Definition int_arith_int16_correct_statement : Prop :=
     forall (op : P.unary_int_arith_op) (dacc : DA.t) (term : Named.t)
       (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
+      (arg_m : FlambdaIdentifiers.simple),
       let d :=
         unary_term
-          (FlambdaPrimitiveModel.Unary_int_arith
-             FlambdaKindModel.Standard_naked_int16
+          (FlambdaPrimitive.Unary_int_arith
+             FlambdaKind.Standard_naked_int16
              (unary_int_arith_op_of_compiler op))
           arg_m
       in
@@ -292,11 +292,11 @@ Definition int_arith_int32_correct_statement : Prop :=
     forall (op : P.unary_int_arith_op) (dacc : DA.t) (term : Named.t)
       (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
+      (arg_m : FlambdaIdentifiers.simple),
       let d :=
         unary_term
-          (FlambdaPrimitiveModel.Unary_int_arith
-             FlambdaKindModel.Standard_naked_int32
+          (FlambdaPrimitive.Unary_int_arith
+             FlambdaKind.Standard_naked_int32
              (unary_int_arith_op_of_compiler op))
           arg_m
       in
@@ -316,11 +316,11 @@ Definition int_arith_int64_correct_statement : Prop :=
     forall (op : P.unary_int_arith_op) (dacc : DA.t) (term : Named.t)
       (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
+      (arg_m : FlambdaIdentifiers.simple),
       let d :=
         unary_term
-          (FlambdaPrimitiveModel.Unary_int_arith
-             FlambdaKindModel.Standard_naked_int64
+          (FlambdaPrimitive.Unary_int_arith
+             FlambdaKind.Standard_naked_int64
              (unary_int_arith_op_of_compiler op))
           arg_m
       in
@@ -340,11 +340,11 @@ Definition int_arith_nativeint_correct_statement : Prop :=
     forall (op : P.unary_int_arith_op) (dacc : DA.t) (term : Named.t)
       (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
+      (arg_m : FlambdaIdentifiers.simple),
       let d :=
         unary_term
-          (FlambdaPrimitiveModel.Unary_int_arith
-             FlambdaKindModel.Standard_naked_nativeint
+          (FlambdaPrimitive.Unary_int_arith
+             FlambdaKind.Standard_naked_nativeint
              (unary_int_arith_op_of_compiler op))
           arg_m
       in
@@ -366,8 +366,8 @@ Definition string_length_correct_statement : Prop :=
     makers R -> unary_makers R ->
     forall (dacc : DA.t) (term : Named.t) (arg : Simple.t) (arg_ty : T.t)
       (x : Bound_var.t) (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
-      let d := unary_term FlambdaPrimitiveModel.String_length arg_m in
+      (arg_m : FlambdaIdentifiers.simple),
+      let d := unary_term FlambdaPrimitive.String_length arg_m in
       kinds_premises R dacc term arg x tenv d arg_m ->
       if_returns
         (Simplify.Simplify_unary_primitive.simplify_string_length dacc
@@ -386,15 +386,15 @@ Definition int_conv_tagged_correct_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R -> kind_contracts R ->
     forall (dst : K.Standard_int_or_float.t)
-      (dst_m : FlambdaKindModel.standard_int) (dacc : DA.t)
+      (dst_m : FlambdaKind.standard_int) (dacc : DA.t)
       (term : Named.t) (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
+      (arg_m : FlambdaIdentifiers.simple),
       standard_int_of_int_or_float dst = Some dst_m ->
       let d :=
         unary_term
-          (FlambdaPrimitiveModel.Num_conv
-             FlambdaKindModel.Standard_tagged_immediate dst_m)
+          (FlambdaPrimitive.Num_conv
+             FlambdaKind.Standard_tagged_immediate dst_m)
           arg_m
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
@@ -413,15 +413,15 @@ Definition int_conv_naked_imm_correct_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R -> kind_contracts R ->
     forall (dst : K.Standard_int_or_float.t)
-      (dst_m : FlambdaKindModel.standard_int) (dacc : DA.t)
+      (dst_m : FlambdaKind.standard_int) (dacc : DA.t)
       (term : Named.t) (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
+      (arg_m : FlambdaIdentifiers.simple),
       standard_int_of_int_or_float dst = Some dst_m ->
       let d :=
         unary_term
-          (FlambdaPrimitiveModel.Num_conv
-             FlambdaKindModel.Standard_naked_immediate dst_m)
+          (FlambdaPrimitive.Num_conv
+             FlambdaKind.Standard_naked_immediate dst_m)
           arg_m
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
@@ -440,15 +440,15 @@ Definition int_conv_int8_correct_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R -> kind_contracts R ->
     forall (dst : K.Standard_int_or_float.t)
-      (dst_m : FlambdaKindModel.standard_int) (dacc : DA.t)
+      (dst_m : FlambdaKind.standard_int) (dacc : DA.t)
       (term : Named.t) (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
+      (arg_m : FlambdaIdentifiers.simple),
       standard_int_of_int_or_float dst = Some dst_m ->
       let d :=
         unary_term
-          (FlambdaPrimitiveModel.Num_conv
-             FlambdaKindModel.Standard_naked_int8 dst_m)
+          (FlambdaPrimitive.Num_conv
+             FlambdaKind.Standard_naked_int8 dst_m)
           arg_m
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
@@ -467,15 +467,15 @@ Definition int_conv_int16_correct_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R -> kind_contracts R ->
     forall (dst : K.Standard_int_or_float.t)
-      (dst_m : FlambdaKindModel.standard_int) (dacc : DA.t)
+      (dst_m : FlambdaKind.standard_int) (dacc : DA.t)
       (term : Named.t) (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
+      (arg_m : FlambdaIdentifiers.simple),
       standard_int_of_int_or_float dst = Some dst_m ->
       let d :=
         unary_term
-          (FlambdaPrimitiveModel.Num_conv
-             FlambdaKindModel.Standard_naked_int16 dst_m)
+          (FlambdaPrimitive.Num_conv
+             FlambdaKind.Standard_naked_int16 dst_m)
           arg_m
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
@@ -494,15 +494,15 @@ Definition int_conv_int32_correct_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R -> kind_contracts R ->
     forall (dst : K.Standard_int_or_float.t)
-      (dst_m : FlambdaKindModel.standard_int) (dacc : DA.t)
+      (dst_m : FlambdaKind.standard_int) (dacc : DA.t)
       (term : Named.t) (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
+      (arg_m : FlambdaIdentifiers.simple),
       standard_int_of_int_or_float dst = Some dst_m ->
       let d :=
         unary_term
-          (FlambdaPrimitiveModel.Num_conv
-             FlambdaKindModel.Standard_naked_int32 dst_m)
+          (FlambdaPrimitive.Num_conv
+             FlambdaKind.Standard_naked_int32 dst_m)
           arg_m
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
@@ -521,15 +521,15 @@ Definition int_conv_int64_correct_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R -> kind_contracts R ->
     forall (dst : K.Standard_int_or_float.t)
-      (dst_m : FlambdaKindModel.standard_int) (dacc : DA.t)
+      (dst_m : FlambdaKind.standard_int) (dacc : DA.t)
       (term : Named.t) (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
+      (arg_m : FlambdaIdentifiers.simple),
       standard_int_of_int_or_float dst = Some dst_m ->
       let d :=
         unary_term
-          (FlambdaPrimitiveModel.Num_conv
-             FlambdaKindModel.Standard_naked_int64 dst_m)
+          (FlambdaPrimitive.Num_conv
+             FlambdaKind.Standard_naked_int64 dst_m)
           arg_m
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
@@ -548,15 +548,15 @@ Definition int_conv_nativeint_correct_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R -> kind_contracts R ->
     forall (dst : K.Standard_int_or_float.t)
-      (dst_m : FlambdaKindModel.standard_int) (dacc : DA.t)
+      (dst_m : FlambdaKind.standard_int) (dacc : DA.t)
       (term : Named.t) (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
+      (arg_m : FlambdaIdentifiers.simple),
       standard_int_of_int_or_float dst = Some dst_m ->
       let d :=
         unary_term
-          (FlambdaPrimitiveModel.Num_conv
-             FlambdaKindModel.Standard_naked_nativeint dst_m)
+          (FlambdaPrimitive.Num_conv
+             FlambdaKind.Standard_naked_nativeint dst_m)
           arg_m
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
@@ -579,11 +579,11 @@ Definition reinterp_tagged_int64_correct_statement : Prop :=
     makers R -> unary_makers R -> kind_contracts R ->
     forall (dacc : DA.t) (term : Named.t) (arg : Simple.t) (arg_ty : T.t)
       (x : Bound_var.t) (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
+      (arg_m : FlambdaIdentifiers.simple),
       let d :=
         unary_term
-          (FlambdaPrimitiveModel.Reinterpret_64_bit_word
-             FlambdaPrimitiveModel.Tagged_int63_as_unboxed_int64)
+          (FlambdaPrimitive.Reinterpret_64_bit_word
+             FlambdaPrimitive.Tagged_int63_as_unboxed_int64)
           arg_m
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
@@ -624,15 +624,15 @@ Definition unary_int_arith_unknown_statement : Prop :=
       (swap_byte_endianness not_ : Num_t -> M Num_t)
       (kind : K.Standard_int_or_float.t)
       (prover : T.Typing_env.t -> T.t -> M (T.meet_shortcut Num_Set_t))
-      (these : Num_Set_t -> M T.t) (kind_m : FlambdaKindModel.standard_int)
+      (these : Num_Set_t -> M T.t) (kind_m : FlambdaKind.standard_int)
       (op : P.unary_int_arith_op) (dacc : DA.t) (term : Named.t)
       (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
+      (arg_m : FlambdaIdentifiers.simple),
       standard_int_of_int_or_float kind = Some kind_m ->
       let d :=
         unary_term
-          (FlambdaPrimitiveModel.Unary_int_arith kind_m
+          (FlambdaPrimitive.Unary_int_arith kind_m
              (unary_int_arith_op_of_compiler op))
           arg_m
       in
@@ -651,11 +651,11 @@ Definition int_arith_tagged_unknown_statement : Prop :=
     forall (op : P.unary_int_arith_op) (dacc : DA.t) (term : Named.t)
       (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
+      (arg_m : FlambdaIdentifiers.simple),
       let d :=
         unary_term
-          (FlambdaPrimitiveModel.Unary_int_arith
-             FlambdaKindModel.Standard_tagged_immediate
+          (FlambdaPrimitive.Unary_int_arith
+             FlambdaKind.Standard_tagged_immediate
              (unary_int_arith_op_of_compiler op))
           arg_m
       in
@@ -676,11 +676,11 @@ Definition int_arith_naked_imm_unknown_statement : Prop :=
     forall (op : P.unary_int_arith_op) (dacc : DA.t) (term : Named.t)
       (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
+      (arg_m : FlambdaIdentifiers.simple),
       let d :=
         unary_term
-          (FlambdaPrimitiveModel.Unary_int_arith
-             FlambdaKindModel.Standard_naked_immediate
+          (FlambdaPrimitive.Unary_int_arith
+             FlambdaKind.Standard_naked_immediate
              (unary_int_arith_op_of_compiler op))
           arg_m
       in
@@ -701,11 +701,11 @@ Definition int_arith_int8_unknown_statement : Prop :=
     forall (op : P.unary_int_arith_op) (dacc : DA.t) (term : Named.t)
       (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
+      (arg_m : FlambdaIdentifiers.simple),
       let d :=
         unary_term
-          (FlambdaPrimitiveModel.Unary_int_arith
-             FlambdaKindModel.Standard_naked_int8
+          (FlambdaPrimitive.Unary_int_arith
+             FlambdaKind.Standard_naked_int8
              (unary_int_arith_op_of_compiler op))
           arg_m
       in
@@ -726,11 +726,11 @@ Definition int_arith_int16_unknown_statement : Prop :=
     forall (op : P.unary_int_arith_op) (dacc : DA.t) (term : Named.t)
       (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
+      (arg_m : FlambdaIdentifiers.simple),
       let d :=
         unary_term
-          (FlambdaPrimitiveModel.Unary_int_arith
-             FlambdaKindModel.Standard_naked_int16
+          (FlambdaPrimitive.Unary_int_arith
+             FlambdaKind.Standard_naked_int16
              (unary_int_arith_op_of_compiler op))
           arg_m
       in
@@ -751,11 +751,11 @@ Definition int_arith_int32_unknown_statement : Prop :=
     forall (op : P.unary_int_arith_op) (dacc : DA.t) (term : Named.t)
       (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
+      (arg_m : FlambdaIdentifiers.simple),
       let d :=
         unary_term
-          (FlambdaPrimitiveModel.Unary_int_arith
-             FlambdaKindModel.Standard_naked_int32
+          (FlambdaPrimitive.Unary_int_arith
+             FlambdaKind.Standard_naked_int32
              (unary_int_arith_op_of_compiler op))
           arg_m
       in
@@ -776,11 +776,11 @@ Definition int_arith_int64_unknown_statement : Prop :=
     forall (op : P.unary_int_arith_op) (dacc : DA.t) (term : Named.t)
       (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
+      (arg_m : FlambdaIdentifiers.simple),
       let d :=
         unary_term
-          (FlambdaPrimitiveModel.Unary_int_arith
-             FlambdaKindModel.Standard_naked_int64
+          (FlambdaPrimitive.Unary_int_arith
+             FlambdaKind.Standard_naked_int64
              (unary_int_arith_op_of_compiler op))
           arg_m
       in
@@ -801,11 +801,11 @@ Definition int_arith_nativeint_unknown_statement : Prop :=
     forall (op : P.unary_int_arith_op) (dacc : DA.t) (term : Named.t)
       (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
+      (arg_m : FlambdaIdentifiers.simple),
       let d :=
         unary_term
-          (FlambdaPrimitiveModel.Unary_int_arith
-             FlambdaKindModel.Standard_naked_nativeint
+          (FlambdaPrimitive.Unary_int_arith
+             FlambdaKind.Standard_naked_nativeint
              (unary_int_arith_op_of_compiler op))
           arg_m
       in
@@ -825,8 +825,8 @@ Definition string_length_unknown_statement : Prop :=
     makers R -> unary_makers R ->
     forall (dacc : DA.t) (term : Named.t) (arg : Simple.t) (arg_ty : T.t)
       (x : Bound_var.t) (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
-      let d := unary_term FlambdaPrimitiveModel.String_length arg_m in
+      (arg_m : FlambdaIdentifiers.simple),
+      let d := unary_term FlambdaPrimitive.String_length arg_m in
       kinds_premises R dacc term arg x tenv d arg_m ->
       if_returns (DA.typing_env dacc)
         (fun te => need_meet_answered (T.meet_strings te arg_ty)) ->
@@ -839,15 +839,15 @@ Definition int_conv_tagged_unknown_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R -> kind_contracts R ->
     forall (dst : K.Standard_int_or_float.t)
-      (dst_m : FlambdaKindModel.standard_int) (dacc : DA.t)
+      (dst_m : FlambdaKind.standard_int) (dacc : DA.t)
       (term : Named.t) (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
+      (arg_m : FlambdaIdentifiers.simple),
       standard_int_of_int_or_float dst = Some dst_m ->
       let d :=
         unary_term
-          (FlambdaPrimitiveModel.Num_conv
-             FlambdaKindModel.Standard_tagged_immediate dst_m)
+          (FlambdaPrimitive.Num_conv
+             FlambdaKind.Standard_tagged_immediate dst_m)
           arg_m
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
@@ -870,15 +870,15 @@ Definition int_conv_naked_imm_unknown_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R -> kind_contracts R ->
     forall (dst : K.Standard_int_or_float.t)
-      (dst_m : FlambdaKindModel.standard_int) (dacc : DA.t)
+      (dst_m : FlambdaKind.standard_int) (dacc : DA.t)
       (term : Named.t) (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
+      (arg_m : FlambdaIdentifiers.simple),
       standard_int_of_int_or_float dst = Some dst_m ->
       let d :=
         unary_term
-          (FlambdaPrimitiveModel.Num_conv
-             FlambdaKindModel.Standard_naked_immediate dst_m)
+          (FlambdaPrimitive.Num_conv
+             FlambdaKind.Standard_naked_immediate dst_m)
           arg_m
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
@@ -901,15 +901,15 @@ Definition int_conv_int8_unknown_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R -> kind_contracts R ->
     forall (dst : K.Standard_int_or_float.t)
-      (dst_m : FlambdaKindModel.standard_int) (dacc : DA.t)
+      (dst_m : FlambdaKind.standard_int) (dacc : DA.t)
       (term : Named.t) (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
+      (arg_m : FlambdaIdentifiers.simple),
       standard_int_of_int_or_float dst = Some dst_m ->
       let d :=
         unary_term
-          (FlambdaPrimitiveModel.Num_conv
-             FlambdaKindModel.Standard_naked_int8 dst_m)
+          (FlambdaPrimitive.Num_conv
+             FlambdaKind.Standard_naked_int8 dst_m)
           arg_m
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
@@ -932,15 +932,15 @@ Definition int_conv_int16_unknown_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R -> kind_contracts R ->
     forall (dst : K.Standard_int_or_float.t)
-      (dst_m : FlambdaKindModel.standard_int) (dacc : DA.t)
+      (dst_m : FlambdaKind.standard_int) (dacc : DA.t)
       (term : Named.t) (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
+      (arg_m : FlambdaIdentifiers.simple),
       standard_int_of_int_or_float dst = Some dst_m ->
       let d :=
         unary_term
-          (FlambdaPrimitiveModel.Num_conv
-             FlambdaKindModel.Standard_naked_int16 dst_m)
+          (FlambdaPrimitive.Num_conv
+             FlambdaKind.Standard_naked_int16 dst_m)
           arg_m
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
@@ -963,15 +963,15 @@ Definition int_conv_int32_unknown_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R -> kind_contracts R ->
     forall (dst : K.Standard_int_or_float.t)
-      (dst_m : FlambdaKindModel.standard_int) (dacc : DA.t)
+      (dst_m : FlambdaKind.standard_int) (dacc : DA.t)
       (term : Named.t) (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
+      (arg_m : FlambdaIdentifiers.simple),
       standard_int_of_int_or_float dst = Some dst_m ->
       let d :=
         unary_term
-          (FlambdaPrimitiveModel.Num_conv
-             FlambdaKindModel.Standard_naked_int32 dst_m)
+          (FlambdaPrimitive.Num_conv
+             FlambdaKind.Standard_naked_int32 dst_m)
           arg_m
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
@@ -994,15 +994,15 @@ Definition int_conv_int64_unknown_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R -> kind_contracts R ->
     forall (dst : K.Standard_int_or_float.t)
-      (dst_m : FlambdaKindModel.standard_int) (dacc : DA.t)
+      (dst_m : FlambdaKind.standard_int) (dacc : DA.t)
       (term : Named.t) (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
+      (arg_m : FlambdaIdentifiers.simple),
       standard_int_of_int_or_float dst = Some dst_m ->
       let d :=
         unary_term
-          (FlambdaPrimitiveModel.Num_conv
-             FlambdaKindModel.Standard_naked_int64 dst_m)
+          (FlambdaPrimitive.Num_conv
+             FlambdaKind.Standard_naked_int64 dst_m)
           arg_m
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
@@ -1025,15 +1025,15 @@ Definition int_conv_nativeint_unknown_statement : Prop :=
   forall R : readings,
     makers R -> unary_makers R -> kind_contracts R ->
     forall (dst : K.Standard_int_or_float.t)
-      (dst_m : FlambdaKindModel.standard_int) (dacc : DA.t)
+      (dst_m : FlambdaKind.standard_int) (dacc : DA.t)
       (term : Named.t) (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t)
       (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
+      (arg_m : FlambdaIdentifiers.simple),
       standard_int_of_int_or_float dst = Some dst_m ->
       let d :=
         unary_term
-          (FlambdaPrimitiveModel.Num_conv
-             FlambdaKindModel.Standard_naked_nativeint dst_m)
+          (FlambdaPrimitive.Num_conv
+             FlambdaKind.Standard_naked_nativeint dst_m)
           arg_m
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
@@ -1060,11 +1060,11 @@ Definition reinterp_tagged_int64_unknown_statement : Prop :=
     makers R -> unary_makers R -> kind_contracts R ->
     forall (dacc : DA.t) (term : Named.t) (arg : Simple.t) (arg_ty : T.t)
       (x : Bound_var.t) (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple),
+      (arg_m : FlambdaIdentifiers.simple),
       let d :=
         unary_term
-          (FlambdaPrimitiveModel.Reinterpret_64_bit_word
-             FlambdaPrimitiveModel.Tagged_int63_as_unboxed_int64)
+          (FlambdaPrimitive.Reinterpret_64_bit_word
+             FlambdaPrimitive.Tagged_int63_as_unboxed_int64)
           arg_m
       in
       kinds_premises R dacc term arg x tenv d arg_m ->
@@ -1108,28 +1108,28 @@ Definition not_covered (g : gap) : Prop := True.
    statement about the function that it calls, or [not_covered] with the
    reason. [arg_m] is the reading of the argument. *)
 Definition unary_answer (R : readings) (prim : P.unary_primitive)
-    (arg : Simple.t) (arg_m : FlambdaModel.simple) (term : Named.t)
+    (arg : Simple.t) (arg_m : FlambdaIdentifiers.simple) (term : Named.t)
     (x : Bound_var.t) (tenv : FlambdaTypingEnv.Typing_env.t) (r : SPR.t)
     : Prop :=
-  let right (u : FlambdaPrimitiveModel.unary_primitive) :=
+  let right (u : FlambdaPrimitive.unary_primitive) :=
     result_correct R term x tenv (unary_term u arg_m) r
   in
   match prim with
   (* The primitives of SimplifyUnaryPrimitivesSpec.v *)
-  | P.Tag_immediate => right FlambdaPrimitiveModel.Tag_immediate
+  | P.Tag_immediate => right FlambdaPrimitive.Tag_immediate
   | P.Box_number kind _ =>
-    right (FlambdaPrimitiveModel.Box_number (boxable_of_compiler kind))
+    right (FlambdaPrimitive.Box_number (boxable_of_compiler kind))
   | P.Is_int variant_only =>
-    right (FlambdaPrimitiveModel.Is_int variant_only)
+    right (FlambdaPrimitive.Is_int variant_only)
     \/ (variant_only = true /\ kept_type_not_read term r)
   | P.Get_tag =>
-    right FlambdaPrimitiveModel.Get_tag \/ kept_type_not_read term r
+    right FlambdaPrimitive.Get_tag \/ kept_type_not_read term r
   (* The primitives of this file *)
   | P.Opaque_identity _ kind =>
-    right (FlambdaPrimitiveModel.Opaque_identity (kind_of_compiler kind))
+    right (FlambdaPrimitive.Opaque_identity (kind_of_compiler kind))
   | P.Int_arith kind op =>
     right
-      (FlambdaPrimitiveModel.Unary_int_arith (standard_int_of_compiler kind)
+      (FlambdaPrimitive.Unary_int_arith (standard_int_of_compiler kind)
          (unary_int_arith_op_of_compiler op))
     \/ computed_type_not_read term r
     \/ invalid_not_shown r
@@ -1137,7 +1137,7 @@ Definition unary_answer (R : readings) (prim : P.unary_primitive)
     match standard_int_of_int_or_float src,
           standard_int_of_int_or_float dst with
     | Some src_m, Some dst_m =>
-      right (FlambdaPrimitiveModel.Num_conv src_m dst_m)
+      right (FlambdaPrimitive.Num_conv src_m dst_m)
       \/ argument_not_shown arg r
       \/ computed_type_not_read term r
       \/ invalid_not_shown r
@@ -1146,15 +1146,15 @@ Definition unary_answer (R : readings) (prim : P.unary_primitive)
     | _, _ => not_covered Model_has_not_the_primitive
     end
   | P.String_length _ =>
-    right FlambdaPrimitiveModel.String_length
+    right FlambdaPrimitive.String_length
     \/ computed_type_not_read term r
     \/ invalid_not_shown r
   | P.Reinterpret_64_bit_word reinterpret =>
     match reinterpret with
     | P.Reinterpret_64_bit_word.Tagged_int63_as_unboxed_int64 =>
       right
-        (FlambdaPrimitiveModel.Reinterpret_64_bit_word
-           FlambdaPrimitiveModel.Tagged_int63_as_unboxed_int64)
+        (FlambdaPrimitive.Reinterpret_64_bit_word
+           FlambdaPrimitive.Tagged_int63_as_unboxed_int64)
       \/ computed_type_not_read term r
       \/ invalid_not_shown r
     (* CR-someday mshinwell: [Unboxed_int64_as_tagged_int63] needs a lemma of
@@ -1205,7 +1205,7 @@ Definition unary_primitive_correct_statement : Prop :=
     forall (dacc : DA.t) (original_prim : P.t) (prim : P.unary_primitive)
       (arg : Simple.t) (arg_ty : T.t) (dbg : Debuginfo.t)
       (x : Bound_var.t) (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg_m : FlambdaModel.simple)
+      (arg_m : FlambdaIdentifiers.simple)
       (ty_m : FlambdaTypeGrammar.flambda_type),
       original_prim = P.Unary prim arg ->
       accumulator_reads R dacc tenv ->

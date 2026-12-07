@@ -53,7 +53,7 @@
    shows that [arms_not_merged] gives [arms_not_single] and [merge_fails]. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaBindersSpec FlambdaValueSpec
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaBindersSpec FlambdaValueSpec
   FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnv
   FlambdaTypingEnvRefinementSpec.
@@ -80,22 +80,22 @@ Import ListNotations.
 Definition switch_data_described (R : readings) (X : expr_readings)
     (S : switch_readings)
     (good : FlambdaTypingEnv.Typing_env.t -> FlambdaValueSpec.static_env ->
-            FlambdaStateSpec.env -> Prop)
-    (tenv : FlambdaTypingEnv.Typing_env.t) (s_m : FlambdaModel.simple)
-    (arms_m : list (Z * FlambdaModel.apply_cont))
+            FlambdaSemanticsStateSpec.env -> Prop)
+    (tenv : FlambdaTypingEnv.Typing_env.t) (s_m : FlambdaIdentifiers.simple)
+    (arms_m : list (Z * FlambdaApplyContExpr.apply_cont))
     (data : Simplify.decl.Simplified_expr.simplified_switch_) : Prop :=
-  exists (c_m : FlambdaModel.simple)
-    (kept : list (Z * FlambdaModel.apply_cont
+  exists (c_m : FlambdaIdentifiers.simple)
+    (kept : list (Z * FlambdaApplyContExpr.apply_cont
                   * FlambdaTypingEnv.Typing_env.t)),
     switch_data_reads R X S tenv data c_m kept
     /\ FlambdaTypingEnvRefinementSpec.canonical_in_terms tenv s_m c_m
-    /\ (forall (d : Z) (ac_m : FlambdaModel.apply_cont)
+    /\ (forall (d : Z) (ac_m : FlambdaApplyContExpr.apply_cont)
           (tenv_d : FlambdaTypingEnv.Typing_env.t),
           In (d, ac_m, tenv_d) kept ->
-          FlambdaControlFlowSpec.find_arm d arms_m = Some ac_m
+          FlambdaSemanticsSwitchSpec.find_arm d arms_m = Some ac_m
           /\ FlambdaModelExitsSpec.arm_starts good good tenv s_m d tenv_d)
-    /\ (forall (d : Z) (ac_m : FlambdaModel.apply_cont),
-          FlambdaControlFlowSpec.find_arm d arms_m = Some ac_m ->
+    /\ (forall (d : Z) (ac_m : FlambdaApplyContExpr.apply_cont),
+          FlambdaSemanticsSwitchSpec.find_arm d arms_m = Some ac_m ->
           (forall a e, ~ In (d, a, e) kept) ->
           FlambdaModelExitsSpec.arm_not_taken good tenv s_m d).
 
@@ -291,12 +291,12 @@ Definition rebuild_switch_up_statement : Prop :=
     cmaps X -> apply_conts X -> lists -> up_texts X -> up_terms R X U ->
     switches R X S -> switches_up R X S U SU ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
-                   FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
+                   FlambdaValueSpec.static_env -> FlambdaSemanticsStateSpec.env ->
                    Prop)
       (tenv : FlambdaTypingEnv.Typing_env.t)
       (after : FlambdaModelExitsSpec.answers)
-      (names : list FlambdaModel.variable) (s_m : FlambdaModel.simple)
-      (arms_m : list (Z * FlambdaModel.apply_cont))
+      (names : list FlambdaIdentifiers.variable) (s_m : FlambdaIdentifiers.simple)
+      (arms_m : list (Z * FlambdaApplyContExpr.apply_cont))
       (data : Simplify.decl.Simplified_expr.simplified_switch_)
       (uacc : Simplify.decl.Upwards_acc.t)
       (after_rebuild : Simplify.decl.Simplify_common.after_rebuild)
@@ -305,8 +305,8 @@ Definition rebuild_switch_up_statement : Prop :=
       switch_data_described R X S good tenv s_m arms_m data ->
       (* CR-someday mshinwell: This premise leaves out an arm with a trap
          action. *)
-      (forall (d : Z) (ac_m : FlambdaModel.apply_cont),
-         In (d, ac_m) arms_m -> FlambdaModel.ac_trap_action ac_m = None) ->
+      (forall (d : Z) (ac_m : FlambdaApplyContExpr.apply_cont),
+         In (d, ac_m) arms_m -> FlambdaApplyContExpr.ac_trap_action ac_m = None) ->
       (forall arm,
          In arm (ti_bindings S _ (Simplify.decl.Simplified_expr.arms data))
          -> arm_up_ok X U uacc (snd arm)) ->
@@ -322,10 +322,10 @@ Definition rebuild_switch_up_statement : Prop :=
       uacc_answers X uacc after ->
       uacc_names X U uacc names ->
       (forall (re : Simplify.decl.Rebuilt_expr.t)
-         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
+         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaTermLanguage.expr),
          rebuilt_reads X re e' ->
          FlambdaModelExitsSpec.rebuilt_under good tenv after
-           (FlambdaModel.Switch s_m arms_m) e' ->
+           (FlambdaTermLanguage.Switch s_m arms_m) e' ->
          ue_of X uacc' = ue_of X uacc ->
          Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc')
          = Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc) ->

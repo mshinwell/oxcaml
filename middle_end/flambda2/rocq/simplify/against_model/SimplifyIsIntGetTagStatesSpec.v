@@ -63,9 +63,9 @@ From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_unary_primitive.
 From Simplify.decl Require Alloc_mode Debuginfo Target_ocaml_int
   Target_system.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaSemanticsSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require FlambdaPrimitive.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From OxCamlFlambda2Types Require FlambdaProvers FlambdaProversSpec
   FlambdaSimplifyPrimitivesSpec.
@@ -95,9 +95,9 @@ Definition get_tag_simplify (dacc : DA.t) (term : Named.t) (arg : Simple.t)
    constant is a tagged immediate. This excludes the alias types of null, of
    a naked number and of a poison. *)
 Definition constant_alias_is_tagged (ty_m : flambda_type) : Prop :=
-  forall c : FlambdaModel.const,
-    FlambdaTypeGrammar.get_alias_opt ty_m = Some (FlambdaModel.Const c) ->
-    exists i : Z, c = FlambdaModel.Tagged_immediate i.
+  forall c : FlambdaIdentifiers.const,
+    FlambdaTypeGrammar.get_alias_opt ty_m = Some (FlambdaIdentifiers.Const c) ->
+    exists i : Z, c = FlambdaIdentifiers.Tagged_immediate i.
 
 (* The guard of the claims on the prover below: [tenv] gives [ty_m] as the
    type of some argument ([argument_typed]), and [constant_alias_is_tagged]
@@ -150,7 +150,7 @@ Definition bool_type (b : bool) : flambda_type :=
 
 Definition naked_immediate_unknown : flambda_type :=
   FlambdaTypeGrammar.unknown
-    (FlambdaKindModel.Naked_number FlambdaKindModel.Kind_naked_immediate).
+    (FlambdaKind.Naked_number FlambdaKind.Kind_naked_immediate).
 
 (* The claims on the calls of [simplify_get_tag]. The claim on
    [SPR.create_invalid] is [invalid_maker]
@@ -256,9 +256,9 @@ Definition simplify_is_int_correct_states_statement : Prop :=
       (arg : Simple.t) (arg_ty : T.t) (x : Bound_var.t) (tenv : Typing_env.t)
       (arg_m : simple) (ty_m : flambda_type),
       let d :=
-        FlambdaModel.Prim
-          (FlambdaPrimitiveModel.Unary
-             (FlambdaPrimitiveModel.Is_int variant_only))
+        FlambdaTermLanguage.Prim
+          (FlambdaPrimitive.Unary
+             (FlambdaPrimitive.Is_int variant_only))
           [arg_m]
       in
       term_is_prim term ->
@@ -294,8 +294,8 @@ Definition simplify_get_tag_correct_states_statement : Prop :=
       (x : Bound_var.t) (tenv : Typing_env.t) (arg_m : simple)
       (ty_m : flambda_type),
       let d :=
-        FlambdaModel.Prim
-          (FlambdaPrimitiveModel.Unary FlambdaPrimitiveModel.Get_tag)
+        FlambdaTermLanguage.Prim
+          (FlambdaPrimitive.Unary FlambdaPrimitive.Get_tag)
           [arg_m]
       in
       term_is_prim term ->
@@ -324,7 +324,7 @@ Definition simplify_get_tag_cases_states_statement : Prop :=
       (x_m : variable) (dacc : DA.t) (term : Named.t) (arg : Simple.t)
       (arg_ty : T.t) (x : Bound_var.t) (tenv : Typing_env.t)
       (arg_m : simple) (ty_m : flambda_type),
-      let u := FlambdaPrimitiveModel.Get_tag in
+      let u := FlambdaPrimitive.Get_tag in
       let d := SimplifyUnaryKindsSpec.unary_term u arg_m in
       term_is_prim term ->
       FlambdaModelPrimitiveRunsSpec.argument_typed tenv arg_m ty_m ->
@@ -377,7 +377,7 @@ Definition row_premises_give_guard_statement : Prop :=
 Definition constant_alias_examples_statement : Prop :=
   (forall i : Z,
      constant_alias_is_tagged
-       (FlambdaTypeGrammar.this_const (FlambdaModel.Tagged_immediate i)))
+       (FlambdaTypeGrammar.this_const (FlambdaIdentifiers.Tagged_immediate i)))
   /\ (forall i : Z,
         ~ constant_alias_is_tagged
             (FlambdaTypeGrammar.this_naked_immediate i)).

@@ -51,7 +51,7 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv.
 From Simplify Require Import Port_monad.
 From SimplifyAgainstModel Require Import SimplifyMachineSpec
@@ -204,7 +204,7 @@ Section Unary_arith_known_premises.
     gkc_variable_one :
       forall (dacc : El dacc_c) (x : El bvar_c) (ty : El ty_c)
         (tenv : FlambdaTypingEnv.Typing_env.t)
-        (ty_m : FlambdaTypeGrammar.flambda_type) (c : FlambdaModel.const),
+        (ty_m : FlambdaTypeGrammar.flambda_type) (c : FlambdaIdentifiers.const),
         gif_returns_ok St (dacc, x, ty) (add_variable dacc x ty)
           (fun s dacc' s' =>
              r_env (Rs s) (acc_te s dacc) tenv ->

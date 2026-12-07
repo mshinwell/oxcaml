@@ -55,9 +55,9 @@ From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_unary_primitive.
 From Simplify.decl Require Alloc_mode Debuginfo.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaSemanticsSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require FlambdaPrimitive.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From OxCamlFlambda2Types Require FlambdaSimplifyPrimitivesSpec.
 From SimplifyAgainstModel Require Export
@@ -86,12 +86,12 @@ Definition tag_immediate_simplify (dacc : DA.t) (term : Named.t)
 Definition box_number_term (kind : K.Boxable_number.t) (arg_m : simple)
     : named :=
   Prim
-    (FlambdaPrimitiveModel.Unary
-       (FlambdaPrimitiveModel.Box_number (boxable_of_compiler kind)))
+    (FlambdaPrimitive.Unary
+       (FlambdaPrimitive.Box_number (boxable_of_compiler kind)))
     [arg_m].
 
 Definition tag_immediate_term (arg_m : simple) : named :=
-  Prim (FlambdaPrimitiveModel.Unary FlambdaPrimitiveModel.Tag_immediate)
+  Prim (FlambdaPrimitive.Unary FlambdaPrimitive.Tag_immediate)
     [arg_m].
 
 (* A form of claim on [DA.add_variable], at a state with [ok] that holds
@@ -123,29 +123,29 @@ Record box_correct_claims (St : states) (Rs : ocaml_state -> readings)
      mode ([box_reads_ok]). These are the fields [box_float32_ok] to
      [box_mask_ok] of [unary_makers_ok] (SimplifyUnaryGroupsStatesSpec.v). *)
   bx_box_float32 :
-    box_reads_ok St Rs T.box_float32 FlambdaKindModel.Boxable_naked_float32;
+    box_reads_ok St Rs T.box_float32 FlambdaKind.Boxable_naked_float32;
   bx_box_float :
-    box_reads_ok St Rs T.box_float FlambdaKindModel.Boxable_naked_float;
+    box_reads_ok St Rs T.box_float FlambdaKind.Boxable_naked_float;
   bx_box_int32 :
-    box_reads_ok St Rs T.box_int32 FlambdaKindModel.Boxable_naked_int32;
+    box_reads_ok St Rs T.box_int32 FlambdaKind.Boxable_naked_int32;
   bx_box_int64 :
-    box_reads_ok St Rs T.box_int64 FlambdaKindModel.Boxable_naked_int64;
+    box_reads_ok St Rs T.box_int64 FlambdaKind.Boxable_naked_int64;
   bx_box_nativeint :
     box_reads_ok St Rs T.box_nativeint
-      FlambdaKindModel.Boxable_naked_nativeint;
+      FlambdaKind.Boxable_naked_nativeint;
   bx_box_vec128 :
-    box_reads_ok St Rs T.box_vec128 FlambdaKindModel.Boxable_naked_vec128;
+    box_reads_ok St Rs T.box_vec128 FlambdaKind.Boxable_naked_vec128;
   bx_box_vec256 :
-    box_reads_ok St Rs T.box_vec256 FlambdaKindModel.Boxable_naked_vec256;
+    box_reads_ok St Rs T.box_vec256 FlambdaKind.Boxable_naked_vec256;
   bx_box_vec512 :
-    box_reads_ok St Rs T.box_vec512 FlambdaKindModel.Boxable_naked_vec512;
+    box_reads_ok St Rs T.box_vec512 FlambdaKind.Boxable_naked_vec512;
   bx_box_mask :
-    box_reads_ok St Rs T.box_mask FlambdaKindModel.Boxable_naked_mask;
+    box_reads_ok St Rs T.box_mask FlambdaKind.Boxable_naked_mask;
   (* [DA.add_variable] satisfies [add_variable_reads] with [ty_m] and [ty_res]
      both the same model type of boxed numbers. [make_variable_ok]
      (SimplifyMakersStatesSpec.v) gives this claim. *)
   bx_add_boxed :
-    forall (k : FlambdaKindModel.boxable_number) (ty_m : flambda_type)
+    forall (k : FlambdaKind.boxable_number) (ty_m : flambda_type)
       (mode_m : FlambdaTypeGrammar.Alloc_mode.t),
       add_variable_reads St Rs Xs
         (FlambdaTypeGrammar.box_number k ty_m mode_m)
@@ -186,7 +186,7 @@ Record tag_correct_claims (St : states) (Rs : ocaml_state -> readings)
      variable gets a type with the reading [this_const c], the model's alias
      type of [c]. [make_variable_of_one_constant_ok] gives it. *)
   tg_add_one_constant :
-    forall (ty_m : flambda_type) (c : FlambdaModel.const),
+    forall (ty_m : flambda_type) (c : FlambdaIdentifiers.const),
       FlambdaTypeGrammar.must_be_singleton
         (FlambdaTypeGrammar.tag_immediate ty_m) = Some (Some c) ->
       add_variable_reads St Rs Xs (FlambdaTypeGrammar.tag_immediate ty_m)
@@ -274,14 +274,14 @@ Definition simplify_tag_immediate_correct_states_statement : Prop :=
 Definition box_tag_terms_statement : Prop :=
   (forall (kind : K.Boxable_number.t) (arg_m : simple),
      box_number_term kind arg_m
-     = FlambdaModel.Prim
-         (FlambdaPrimitiveModel.Unary
-            (FlambdaPrimitiveModel.Box_number (boxable_of_compiler kind)))
+     = FlambdaTermLanguage.Prim
+         (FlambdaPrimitive.Unary
+            (FlambdaPrimitive.Box_number (boxable_of_compiler kind)))
          [arg_m])
   /\ (forall arg_m : simple,
         tag_immediate_term arg_m
-        = FlambdaModel.Prim
-            (FlambdaPrimitiveModel.Unary FlambdaPrimitiveModel.Tag_immediate)
+        = FlambdaTermLanguage.Prim
+            (FlambdaPrimitive.Unary FlambdaPrimitive.Tag_immediate)
             [arg_m]).
 
 (* This gives the model's [must_be_singleton] of [tag_immediate ty_m] in terms
@@ -295,14 +295,14 @@ Definition tag_immediate_singleton_statement : Prop :=
     = match FlambdaTypeGrammar.must_be_singleton ty_m with
       | None => None
       | Some None => Some None
-      | Some (Some (FlambdaModel.Naked_immediate i)) =>
-        Some (Some (FlambdaModel.Tagged_immediate i))
+      | Some (Some (FlambdaIdentifiers.Naked_immediate i)) =>
+        Some (Some (FlambdaIdentifiers.Tagged_immediate i))
       | Some
           (Some
-             (FlambdaModel.Poison
-                (FlambdaKindModel.Naked_number
-                   FlambdaKindModel.Kind_naked_immediate))) =>
-        Some (Some (FlambdaModel.Poison FlambdaKindModel.Value))
+             (FlambdaIdentifiers.Poison
+                (FlambdaKind.Naked_number
+                   FlambdaKind.Kind_naked_immediate))) =>
+        Some (Some (FlambdaIdentifiers.Poison FlambdaKind.Value))
       | Some (Some _) => None
       end.
 

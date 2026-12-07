@@ -112,7 +112,7 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import List Arith ZArith PArith Lia.
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv.
 From Simplify Require Import Port_monad.
 From SimplifyAgainstModel Require Import SimplifyMachineSpec
@@ -268,18 +268,18 @@ Definition jstates : cstates jo jEl Empty_set jEl1 jmachine :=
 (* 3. The readings and the views                                            *)
 (* ======================================================================== *)
 
-Definition mkvar (x : nat) : FlambdaModel.variable := Pos.of_succ_nat x.
+Definition mkvar (x : nat) : FlambdaIdentifiers.variable := Pos.of_succ_nat x.
 
-Definition read_entry (e : centry) : FlambdaModel.simple :=
+Definition read_entry (e : centry) : FlambdaIdentifiers.simple :=
   match e with
-  | ECst n => FlambdaModel.Const (FlambdaModel.Tagged_immediate (Z.of_nat n))
-  | EVar x => FlambdaModel.Var (mkvar x)
+  | ECst n => FlambdaIdentifiers.Const (FlambdaIdentifiers.Tagged_immediate (Z.of_nat n))
+  | EVar x => FlambdaIdentifiers.Var (mkvar x)
   end.
 
 Definition entry_alias (e : centry)
     : OxCamlFlambda2Types.FlambdaTypeGrammar.flambda_type :=
   OxCamlFlambda2Types.FlambdaTypeGrammar.alias_type_of
-    (FlambdaModel.kind_of_const (FlambdaModel.Tagged_immediate 0))
+    (FlambdaIdentifiers.kind_of_const (FlambdaIdentifiers.Tagged_immediate 0))
     (read_entry e).
 
 Definition tenv0 : OxCamlFlambda2Types.FlambdaTypingEnv.Typing_env.t :=
@@ -318,10 +318,10 @@ Definition jtn : gtable_view jmachine jid nat :=
        | _ => None
        end).
 
-Definition jcr (n : nat) (c : FlambdaModel.const) : Prop :=
-  c = FlambdaModel.Tagged_immediate (Z.of_nat n).
+Definition jcr (n : nat) (c : FlambdaIdentifiers.const) : Prop :=
+  c = FlambdaIdentifiers.Tagged_immediate (Z.of_nat n).
 
-Definition jnr (x : nat) (v : FlambdaModel.variable) : Prop := v = mkvar x.
+Definition jnr (x : nat) (v : FlambdaIdentifiers.variable) : Prop := v = mkvar x.
 
 (* ======================================================================== *)
 (* 4. The invariant of the set reached                                      *)
@@ -687,8 +687,8 @@ Definition joint_maker_statement : Prop :=
   /\ gnew_at jtc [] (Jid 0)
   /\ r_simple (jreadings []) (Jid 0) = None
   /\ r_simple (jreadings s1) (Jid 0)
-     = Some (FlambdaModel.Const (FlambdaModel.Tagged_immediate 7))
-  /\ greads_at jtc jcr s1 (Jid 0) (FlambdaModel.Tagged_immediate 7)
+     = Some (FlambdaIdentifiers.Const (FlambdaIdentifiers.Tagged_immediate 7))
+  /\ greads_at jtc jcr s1 (Jid 0) (FlambdaIdentifiers.Tagged_immediate 7)
   /\ ginterns jstates jtc 7 (j_intern 7) 7.
 
 Lemma j_intern_returns :
@@ -746,7 +746,7 @@ Definition joint_reading_of_the_new_statement : Prop :=
   /\ r_type (jreadings s1) jalias0 = Some (entry_alias (ECst 7))
   /\ OxCamlFlambda2Types.FlambdaTypeGrammar.get_alias_opt
        (entry_alias (ECst 7))
-     = Some (FlambdaModel.Const (FlambdaModel.Tagged_immediate 7))
+     = Some (FlambdaIdentifiers.Const (FlambdaIdentifiers.Tagged_immediate 7))
   /\ r_type (jreadings []) jalias0 = None.
 
 Theorem joint_reading_of_the_new : joint_reading_of_the_new_statement.

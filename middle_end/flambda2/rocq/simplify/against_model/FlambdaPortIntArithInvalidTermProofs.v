@@ -35,9 +35,9 @@
    they are not theorems, and [Print Assumptions] does not list them. *)
 
 From Stdlib Require Import ZArith Bool List.
-From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaPrimitiveModel
+From OxCamlFlambda2 Require Import FlambdaKind FlambdaPrimitive
   FlambdaPrimitiveSpec.
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvRefinementSpec FlambdaProversSpec
@@ -76,7 +76,7 @@ Qed.
 (* The fourth conclusion of the model's [let_int_arith_tagged], at the
    port's operation read as the model's. *)
 Lemma model_invalid (tenv : FlambdaTypingEnv.Typing_env.t)
-    (op : P.binary_int_arith_op) (arg1_m arg2_m : FlambdaModel.simple)
+    (op : P.binary_int_arith_op) (arg1_m arg2_m : FlambdaIdentifiers.simple)
     (ty1_m ty2_m : FlambdaTypeGrammar.flambda_type) :
   FlambdaSimplifyPrimitivesSpec.argument_type tenv arg1_m ty1_m ->
   FlambdaSimplifyPrimitivesSpec.argument_type tenv arg2_m ty2_m ->

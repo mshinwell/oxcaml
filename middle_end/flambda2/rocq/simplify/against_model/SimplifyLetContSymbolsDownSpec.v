@@ -49,7 +49,7 @@
    fuel ([down_below]). The file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaAlphaSpec FlambdaNominalSpec
   FlambdaBindersSpec FlambdaSubkindSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
@@ -86,10 +86,10 @@ Local Abbreviation uses_of_type :=
 Local Abbreviation kept_type :=
   (ocaml_state -> DAt -> ocaml_state -> DAt -> Prop).
 Local Abbreviation reads_type :=
-  (ocaml_state -> FlE -> FlambdaModel.expr -> Prop).
+  (ocaml_state -> FlE -> FlambdaTermLanguage.expr -> Prop).
 Local Abbreviation asks_type :=
   (ocaml_state -> DAt -> Typing_env.t -> (Kc -> handler_metadata) -> FlE ->
-   FlambdaModel.expr -> Prop).
+   FlambdaTermLanguage.expr -> Prop).
 
 (* This is [let_cont_down_run_statement] of SimplifyLetContBothDownSpec.v,
    word for word, with the clause [let_cont_symbols_asks_clause] in the
@@ -101,14 +101,14 @@ Definition let_cont_symbols_down_run_statement : Prop :=
     (Us : ocaml_state -> up_readings)
     (Ws : ocaml_state -> rewrite_readings)
     (Is : ocaml_state -> inline_readings) (good : good_type)
-    (covered : FlambdaModel.expr -> Prop) (uses_of : uses_of_type)
+    (covered : FlambdaTermLanguage.expr -> Prop) (uses_of : uses_of_type)
     (kept : kept_type) (reads : reads_type) (asks : asks_type)
     (answers_of : answers_of_type)
     (answers_ok :
-       FlambdaModel.expr -> FlambdaModelExitsSpec.answers -> Prop)
+       FlambdaTermLanguage.expr -> FlambdaModelExitsSpec.answers -> Prop)
     (asks_up :
        ocaml_state -> Simplify.decl.Upwards_acc.t -> Typing_env.t ->
-       SEt -> FlambdaModel.expr -> Prop)
+       SEt -> FlambdaTermLanguage.expr -> Prop)
     (acc_ok : ocaml_state -> Simplify.decl.Upwards_acc.t -> Prop),
     let St := record_states starts in
     (* A continuation held at a state keeps its reading at later states. *)
@@ -126,7 +126,7 @@ Definition let_cont_symbols_down_run_statement : Prop :=
       forall (w : down_world) (dacc : DAt) (expr : FlE)
         (down_to_up : dtu_type) (n : nat) (s : ocaml_state)
         (out : SEt * DAt) (s' : ocaml_state) (k_m : continuation)
-        (h_m : continuation_handler) (body_m : FlambdaModel.expr),
+        (h_m : continuation_handler) (body_m : FlambdaTermLanguage.expr),
         ok St s ->
         held St s (dacc, expr) ->
         dw_term w = Let_cont_non_recursive k_m h_m body_m ->

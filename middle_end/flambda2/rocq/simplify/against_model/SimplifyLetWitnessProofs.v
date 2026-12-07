@@ -50,7 +50,7 @@
 From Stdlib Require Import ZArith List.
 From Simplify Require Import Port_monad Kit_laws.
 From Simplify.decl Require Continuation Downwards_acc.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec.
 From OxCamlFlambda2 Require FlambdaNominalSpec FlambdaAlphaSpec
   FlambdaFreshBindersSpec.
@@ -69,7 +69,7 @@ Proof.
   intros kind d k.
   apply
     (FlambdaAlphaSpec.Alpha_let
-       (FlambdaFreshBindersSpec.swap_variable stored_variable shown_variable)
+       (FlambdaRenamingSpec.swap_variable stored_variable shown_variable)
        stored_variable kind d (body_on k stored_variable)).
   - reflexivity.
   - split; intros name Hin; [cbn in Hin; discriminate Hin | reflexivity].

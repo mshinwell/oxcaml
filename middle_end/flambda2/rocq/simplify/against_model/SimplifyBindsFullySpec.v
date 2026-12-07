@@ -58,7 +58,7 @@ From Simplify.decl Require Bound_pattern Bound_var Debuginfo
   Downwards_acc Downwards_env Flambda Flambda2_types Or_invalid
   Removed_operations Simple Simplified_named Simplify_named_result
   Simplify_primitive_result.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec.
 From OxCamlFlambda2 Require FlambdaBindersSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
@@ -217,11 +217,11 @@ Definition binary_result_reads (R : readings)
     (d' : named) : Prop :=
   match term with
   | Simplify.decl.Simplified_named.Simple s =>
-    exists s_m : simple, simple_reads R s s_m /\ d' = FlambdaModel.Simple s_m
+    exists s_m : simple, simple_reads R s s_m /\ d' = FlambdaTermLanguage.Simple s_m
   | Simplify.decl.Simplified_named.Prim prim _ =>
     primitive_reads R prim d'
     \/ (exists (binary : P.binary_primitive) (arg1 arg2 : Simple.t)
-         (prim_m : FlambdaPrimitiveModel.binary_primitive)
+         (prim_m : FlambdaPrimitive.binary_primitive)
          (arg1_m arg2_m : simple),
          prim = P.Binary binary arg1 arg2
          /\ binary_primitive_reads binary = Some prim_m

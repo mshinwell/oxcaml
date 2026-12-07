@@ -60,9 +60,9 @@ From Simplify.decl Require Bound_name Bound_var Debuginfo Downwards_acc
   Downwards_env Flambda Flambda2_types Flambda_kind Flambda_primitive
   Int_ids Mutability Name Name_mode Or_invalid Simple Simplified_named
   Simplify_primitive_result Target_ocaml_int Target_system Variable_.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec.
+From OxCamlFlambda2 Require FlambdaPrimitive.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvInvariantSpec FlambdaMeetSpec FlambdaMeetKeepsSpec.
@@ -197,7 +197,7 @@ Definition port_load_reads (B : block_readings) (term : Named.t)
   exists (kind : P.Block_access_kind.t)
     (mut : Simplify.decl.Mutability.t)
     (field : Simplify.decl.Target_ocaml_int.t) (dbg0 : Debuginfo.t)
-    (kind_m : FlambdaPrimitiveModel.block_access_kind),
+    (kind_m : FlambdaPrimitive.block_access_kind),
     prim = P.Unary (P.Block_load kind mut field) a
     /\ term = Simplify.decl.Flambda.Prim prim dbg0
     (* CR-someday mshinwell: This conjunct leaves out loads whose access kind
@@ -229,7 +229,7 @@ Definition block_load_inputs_read_of_text_statement : Prop :=
     (tenv : Typing_env.t) (arg_m : simple) (d : named),
     value_text_claims X ->
     block_load_inputs_read_text R X B dacc term prim arg tenv arg_m d ->
-    exists (kind_m : FlambdaPrimitiveModel.block_access_kind)
+    exists (kind_m : FlambdaPrimitive.block_access_kind)
       (mut : Simplify.decl.Mutability.t) (field_m : Z),
       block_load_inputs_read R B dacc term prim arg tenv kind_m mut field_m
         arg_m

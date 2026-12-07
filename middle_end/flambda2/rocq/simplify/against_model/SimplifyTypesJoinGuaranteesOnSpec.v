@@ -59,7 +59,7 @@ From Simplify.decl Require Flambda2_types Bound_parameters Scope
 From SimplifyAgainstModel Require Import SimplifyJoinPointsJoinSpec
   SimplifyJoinHandlerJoinSpec SimplifyTypesJoinAnalysisSoundSpec
   FlambdaModelJoinOnRunsSpec.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
   FlambdaSemanticsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnv FlambdaTypingEnvSpec FlambdaTypingEnvInvariantSpec

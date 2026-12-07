@@ -102,8 +102,8 @@
 
 From Stdlib Require Import ZArith List Bool Lia Setoid.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaMapProofs FlambdaValueSpec FlambdaPrimitiveLawsProofs
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaContainerTypesProofs FlambdaValueSpec FlambdaPrimitiveLawsProofs
   FlambdaHeapSpec FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaRoundsProofs FlambdaExitWorldSpec FlambdaExitWorldProofs
   FlambdaBindersSpec FlambdaRunUnderSpec FlambdaRunUnderProofs
@@ -120,7 +120,7 @@ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypingEnvRefinementSpec FlambdaTypingEnvRefinementProofs
   FlambdaSimplifyPassSpec FlambdaSimplifyPrimitivesSpec
   FlambdaSimplifyPrimitivesProofs FlambdaMeetSpec.
-From OxCamlFlambda2 Require FlambdaApplySpec FlambdaApplyProofs
+From OxCamlFlambda2 Require FlambdaInlineSpec FlambdaInlineProofs
   FlambdaNominalProofs.
 From SimplifyAgainstModel Require Import FlambdaModelParamsDroppedSpec
   FlambdaModelTagsSpec FlambdaModelExitsSpec.
@@ -3514,7 +3514,7 @@ Proof.
        Hbind (fun _ _ => eq_refl))
     as [hv' [Hbind' Hagree]].
   destruct
-    (FlambdaApplyProofs.let_params_run (keep_all_or mask params)
+    (FlambdaInlineProofs.let_params_run (keep_all_or mask params)
        (keep_all_or mask (hm_params_kinds metadata)) (keep_all_or mask args')
        (keep_all_or mask vs) vars hv' handler' [] statics hp rd Hkept)
     as [n Hrun].
@@ -3621,7 +3621,7 @@ Proof.
        (conj Hlength (fun _ _ Hfree => Hfree)) Hbind (fun _ _ => eq_refl))
     as [hv' [Hbind' _]].
   destruct
-    (FlambdaApplyProofs.let_params_run (keep mask params)
+    (FlambdaInlineProofs.let_params_run (keep mask params)
        (keep mask (hm_params_kinds metadata)) (keep mask args')
        (keep mask vs) vars hv' handler' [] statics hp rd Hkept)
     as [n Hrun].

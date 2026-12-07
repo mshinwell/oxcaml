@@ -44,8 +44,8 @@
    inputs as a premise. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel
-  FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind
+  FlambdaPrimitive.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaSimplifyPassSpec.
 From Simplify Require Import Port_monad Kit_laws.
@@ -78,7 +78,7 @@ Record readings : Type := {
   (* The same, for a set of pairs of numbers. *)
   pair_contents_of : Num.Pair.Set_.t -> list (Num.t * Num.t);
   (* The reading of a simple: a simple of the model, if it has one. *)
-  simple_of : Simple.t -> option FlambdaModel.simple;
+  simple_of : Simple.t -> option FlambdaIdentifiers.simple;
   (* The reading of a type: a type of the model, if it has one. *)
   type_of : T.t -> option FlambdaTypeGrammar.flambda_type;
   (* The readings of a typing environment. It is a relation because the
@@ -93,7 +93,7 @@ Record readings : Type := {
 }.
 
 Definition simple_reads (R : readings) (s : Simple.t)
-    (s_m : FlambdaModel.simple) : Prop :=
+    (s_m : FlambdaIdentifiers.simple) : Prop :=
   simple_of R s = Some s_m.
 
 Definition type_reads (R : readings) (ty : T.t)
@@ -106,10 +106,10 @@ Definition type_reads (R : readings) (ty : T.t)
 
 (* The model's term of the arithmetic [op] of two tagged immediates. *)
 Definition arith (op : P.binary_int_arith_op)
-    (arg1_m arg2_m : FlambdaModel.simple) : FlambdaModel.named :=
-  FlambdaModel.Prim
+    (arg1_m arg2_m : FlambdaIdentifiers.simple) : FlambdaTermLanguage.named :=
+  FlambdaTermLanguage.Prim
     (Model.Binary
-       (Model.Int_arith FlambdaKindModel.Standard_tagged_immediate
+       (Model.Int_arith FlambdaKind.Standard_tagged_immediate
           (int_arith_op_of_port op)))
     [arg1_m; arg2_m].
 
@@ -120,15 +120,15 @@ Definition arith (op : P.binary_int_arith_op)
    subtraction has the reading [Const (Tagged_immediate 0)] and the second
    the reading [arg_m], the reading is [negation_of arg_m]. *)
 Definition primitive_reads (R : readings) (prim : P.t)
-    (d : FlambdaModel.named) : Prop :=
+    (d : FlambdaTermLanguage.named) : Prop :=
   match prim with
   | P.Binary (P.Int_arith_ K.Standard_int.Tagged_immediate op) arg1 arg2 =>
-    exists arg1_m arg2_m : FlambdaModel.simple,
+    exists arg1_m arg2_m : FlambdaIdentifiers.simple,
       simple_reads R arg1 arg1_m
       /\ simple_reads R arg2 arg2_m
       /\ d = arith op arg1_m arg2_m
   | P.Unary (P.Int_arith K.Standard_int.Tagged_immediate P.Not) arg =>
-    exists arg_m : FlambdaModel.simple,
+    exists arg_m : FlambdaIdentifiers.simple,
       simple_reads R arg arg_m
       /\ d = FlambdaModelIntArithOtherPrimitiveSpec.complement_of arg_m
   | _ => False
@@ -137,11 +137,11 @@ Definition primitive_reads (R : readings) (prim : P.t)
 (* The reading of a term: that of a simple, or that of a primitive. The
    debugging information of a primitive plays no part. *)
 Definition term_reads (R : readings) (term : Named.t)
-    (d : FlambdaModel.named) : Prop :=
+    (d : FlambdaTermLanguage.named) : Prop :=
   match term with
   | Simplify.decl.Flambda.Simple s =>
-    exists s_m : FlambdaModel.simple,
-      simple_reads R s s_m /\ d = FlambdaModel.Simple s_m
+    exists s_m : FlambdaIdentifiers.simple,
+      simple_reads R s s_m /\ d = FlambdaTermLanguage.Simple s_m
   | Simplify.decl.Flambda.Prim prim _ => primitive_reads R prim d
   | Simplify.decl.Flambda.Set_of_closures _ _
   | Simplify.decl.Flambda.Static_consts _
@@ -193,10 +193,10 @@ Definition answer_fits (R : readings) (dacc : DA.t) (ty : T.t) : Prop :=
    to Simplify. *)
 Definition inputs_read (R : readings) (dacc : DA.t) (term : Named.t)
     (arg1 : Simple.t) (arg1_ty : T.t) (arg2 : Simple.t) (arg2_ty : T.t)
-    (tenv : FlambdaTypingEnv.Typing_env.t) (d : FlambdaModel.named)
-    (arg1_m : FlambdaModel.simple)
+    (tenv : FlambdaTypingEnv.Typing_env.t) (d : FlambdaTermLanguage.named)
+    (arg1_m : FlambdaIdentifiers.simple)
     (ty1_m : FlambdaTypeGrammar.flambda_type)
-    (arg2_m : FlambdaModel.simple)
+    (arg2_m : FlambdaIdentifiers.simple)
     (ty2_m : FlambdaTypeGrammar.flambda_type) : Prop :=
   accumulator_reads R dacc tenv
   /\ simple_reads R arg1 arg1_m
@@ -231,7 +231,7 @@ Definition result_reads (R : readings) (term : Named.t) (x : Bound_var.t)
     | Simplify.decl.Or_invalid.Ok sn =>
       match Simplify.decl.Simplified_named.named sn with
       | Simplify.decl.Simplified_named.Simple s =>
-        exists s_m : FlambdaModel.simple,
+        exists s_m : FlambdaIdentifiers.simple,
           simple_reads R s s_m
           /\ a = Decides (FlambdaSimplifyPassSpec.Becomes_simple s_m)
       | Simplify.decl.Simplified_named.Prim prim dbg =>
@@ -240,7 +240,7 @@ Definition result_reads (R : readings) (term : Named.t) (x : Bound_var.t)
           /\ type_reads R ty ty_m
           /\ ((term = Simplify.decl.Flambda.Prim prim dbg
                /\ a = Decides (FlambdaSimplifyPassSpec.Stays_with_type ty_m))
-              \/ exists d' : FlambdaModel.named,
+              \/ exists d' : FlambdaTermLanguage.named,
                    primitive_reads R prim d'
                    /\ a = Becomes_primitive d' ty_m)
       | Simplify.decl.Simplified_named.Set_of_closures _ _

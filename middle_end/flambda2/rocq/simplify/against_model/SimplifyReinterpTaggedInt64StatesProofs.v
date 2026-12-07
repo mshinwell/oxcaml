@@ -216,9 +216,9 @@
 From Stdlib Require Import ZArith Bool List.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_unary_primitive.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaSemanticsSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require FlambdaPrimitive.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv.
 From SimplifyAgainstModel Require Import
   SimplifyReinterpTaggedInt64StatesSpec.
@@ -271,9 +271,9 @@ From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_unary_primitive.
 From Simplify.abbrev.simplify_unary_primitive Require Port_abbreviations.
 From Simplify.decl Require Target_ocaml_int Target_system.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec.
+From OxCamlFlambda2 Require FlambdaPrimitive.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaTypingEnv FlambdaTypingEnvSpec
   FlambdaTypingEnvInvariantSpec FlambdaMeetSpec FlambdaMeetKeepsSpec
@@ -450,7 +450,7 @@ Proof.
     split; [exact Hv | split; [exact Hty | left; split; reflexivity]].
   - exact
       (SimplifyUnaryKindsProofs.unknown_kind_correct tenv
-         (FlambdaPrimitiveModel.Unary reinterp_u) [arg_m]).
+         (FlambdaPrimitive.Unary reinterp_u) [arg_m]).
 Qed.
 
 (* ======================================================================== *)
@@ -653,7 +653,7 @@ Section The_binds.
         destruct Hin.
       - exact
           (SimplifyUnaryKindsProofs.unknown_kind_correct tenv
-             (FlambdaPrimitiveModel.Unary reinterp_u) [arg_m]).
+             (FlambdaPrimitive.Unary reinterp_u) [arg_m]).
       - exact Hgv.
       - exact (SimplifyUnaryBindsProofs.unknown_tags_hold good tenv x_m d _).
       - unfold naked_int64_unknown.

@@ -64,8 +64,8 @@ From Simplify.decl Require Bound_pattern Bound_var Debuginfo
   Downwards_acc Flambda Flambda_kind Flambda_primitive Or_invalid
   Reification Simplified_named Simplify_common Simplify_named_result
   Simplify_primitive_result Variable_.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
   FlambdaClosuresSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv

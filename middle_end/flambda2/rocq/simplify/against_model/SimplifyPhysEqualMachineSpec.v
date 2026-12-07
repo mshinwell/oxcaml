@@ -50,7 +50,7 @@
    theorem of that file. The proofs are in SimplifyPhysEqualMachineProofs.v.
    This file follows no file of the compiler. *)
 
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProvers FlambdaProversSpec FlambdaSimplifyPrimitivesSpec
   FlambdaSimplifyPassSpec.
@@ -175,9 +175,9 @@ Section Machine.
       (prim_args : Named -> Smp -> Smp -> Prop) (dacc : Dacc)
       (term : Named) (arg1 : Smp) (arg1_ty : Ty) (arg2 : Smp) (arg2_ty : Ty)
       (x : BVar) (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg1_m : FlambdaModel.simple)
+      (arg1_m : FlambdaIdentifiers.simple)
       (ty1_m : FlambdaTypeGrammar.flambda_type)
-      (arg2_m : FlambdaModel.simple)
+      (arg2_m : FlambdaIdentifiers.simple)
       (ty2_m : FlambdaTypeGrammar.flambda_type) (s : m_state MC) : Prop :=
     r_accumulator (Rs s) dacc tenv
     /\ r_simple (Rs s) arg1 = Some arg1_m
@@ -199,9 +199,9 @@ Section Machine.
   Definition gphys_equal_premise (St : gstates) {CD VD : Type}
       (Rs : m_state MC -> greadings Dacc Te Ty Smp BVar)
       (Ns : m_state MC -> gnum_readings (El num_c) (El nset_c) (El pset_c))
-      (tc : gtable_view MC Smp CD) (cr : CD -> FlambdaModel.const -> Prop)
+      (tc : gtable_view MC Smp CD) (cr : CD -> FlambdaIdentifiers.const -> Prop)
       (tn : gtable_view MC Smp VD)
-      (nr : VD -> FlambdaModel.variable -> Prop)
+      (nr : VD -> FlambdaIdentifiers.variable -> Prop)
       (alias_of : El k_c -> Smp -> m_comp MC Ty)
       (elements : El nset_c -> m_comp MC (list (El num_c)))
       (pair_elements :
@@ -219,9 +219,9 @@ Section Machine.
       (add_variable : Dacc -> BVar -> Ty -> m_comp MC Dacc)
       (dacc : Dacc) (term : Named) (arg1 : Smp) (arg1_ty : Ty) (arg2 : Smp)
       (arg2_ty : Ty) (x : BVar) (tenv : FlambdaTypingEnv.Typing_env.t)
-      (arg1_m : FlambdaModel.simple)
+      (arg1_m : FlambdaIdentifiers.simple)
       (ty1_m : FlambdaTypeGrammar.flambda_type)
-      (arg2_m : FlambdaModel.simple)
+      (arg2_m : FlambdaIdentifiers.simple)
       (ty2_m : FlambdaTypeGrammar.flambda_type) (s0 : m_state MC) : Prop :=
     gstate_laws O El_o O1 El_o1 MC dacc_c te_c ty_c smp_c bvar_c num_c
       nset_c pset_c k_c St Rs Ns tc cr tn nr alias_of elements pair_elements
@@ -291,8 +291,8 @@ Definition port_phys_equal_start (Rs : ocaml_state -> readings)
     (op : P.equality_comparison) (dacc : DA.t) (term : Named.t)
     (arg1 : Simple.t) (arg1_ty : T.t) (arg2 : Simple.t) (arg2_ty : T.t)
     (x : Bound_var.t) (tenv : FlambdaTypingEnv.Typing_env.t)
-    (arg1_m : FlambdaModel.simple) (ty1_m : FlambdaTypeGrammar.flambda_type)
-    (arg2_m : FlambdaModel.simple) (ty2_m : FlambdaTypeGrammar.flambda_type)
+    (arg1_m : FlambdaIdentifiers.simple) (ty1_m : FlambdaTypeGrammar.flambda_type)
+    (arg2_m : FlambdaIdentifiers.simple) (ty2_m : FlambdaTypeGrammar.flambda_type)
     (s : ocaml_state) : Prop :=
   gphys_equal_start opaque0 El_o0 opaque1 El_o1 port_machine
     (dcode_of DA.t) (dcode_of T.Typing_env.t) (dcode_of T.t)
@@ -303,15 +303,15 @@ Definition port_phys_equal_start (Rs : ocaml_state -> readings)
 Definition port_phys_equal_premise (St : states)
     (Rs : ocaml_state -> readings)
     (tc : table_view Simple.t Simplify.decl.Int_ids.Const.Descr.t)
-    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
+    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaIdentifiers.const ->
           Prop)
     {N : Type} (tn : table_view Simple.t N)
-    (nr : N -> FlambdaModel.variable -> Prop)
+    (nr : N -> FlambdaIdentifiers.variable -> Prop)
     (op : P.equality_comparison) (dacc : DA.t) (term : Named.t)
     (arg1 : Simple.t) (arg1_ty : T.t) (arg2 : Simple.t) (arg2_ty : T.t)
     (x : Bound_var.t) (tenv : FlambdaTypingEnv.Typing_env.t)
-    (arg1_m : FlambdaModel.simple) (ty1_m : FlambdaTypeGrammar.flambda_type)
-    (arg2_m : FlambdaModel.simple) (ty2_m : FlambdaTypeGrammar.flambda_type)
+    (arg1_m : FlambdaIdentifiers.simple) (ty1_m : FlambdaTypeGrammar.flambda_type)
+    (arg2_m : FlambdaIdentifiers.simple) (ty2_m : FlambdaTypeGrammar.flambda_type)
     (s0 : ocaml_state) : Prop :=
   gphys_equal_premise opaque0 El_o0 opaque1 El_o1 port_machine
     (dcode_of DA.t) (dcode_of T.Typing_env.t) (dcode_of T.t)
@@ -345,8 +345,8 @@ Definition port_phys_equal_start_iff_statement : Prop :=
   forall (Rs : ocaml_state -> readings) (op : P.equality_comparison)
     (dacc : DA.t) (term : Named.t) (arg1 : Simple.t) (arg1_ty : T.t)
     (arg2 : Simple.t) (arg2_ty : T.t) (x : Bound_var.t)
-    (tenv : FlambdaTypingEnv.Typing_env.t) (arg1_m : FlambdaModel.simple)
-    (ty1_m : FlambdaTypeGrammar.flambda_type) (arg2_m : FlambdaModel.simple)
+    (tenv : FlambdaTypingEnv.Typing_env.t) (arg1_m : FlambdaIdentifiers.simple)
+    (ty1_m : FlambdaTypeGrammar.flambda_type) (arg2_m : FlambdaIdentifiers.simple)
     (ty2_m : FlambdaTypeGrammar.flambda_type) (s : ocaml_state),
     port_phys_equal_start Rs op dacc term arg1 arg1_ty arg2 arg2_ty x tenv
       arg1_m ty1_m arg2_m ty2_m s
@@ -356,15 +356,15 @@ Definition port_phys_equal_start_iff_statement : Prop :=
 Definition port_phys_equal_premise_iff_statement : Prop :=
   forall (St : states) (Rs : ocaml_state -> readings)
     (tc : table_view Simple.t Simplify.decl.Int_ids.Const.Descr.t)
-    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
+    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaIdentifiers.const ->
           Prop)
     (N : Type) (tn : table_view Simple.t N)
-    (nr : N -> FlambdaModel.variable -> Prop)
+    (nr : N -> FlambdaIdentifiers.variable -> Prop)
     (op : P.equality_comparison) (dacc : DA.t) (term : Named.t)
     (arg1 : Simple.t) (arg1_ty : T.t) (arg2 : Simple.t) (arg2_ty : T.t)
     (x : Bound_var.t) (tenv : FlambdaTypingEnv.Typing_env.t)
-    (arg1_m : FlambdaModel.simple) (ty1_m : FlambdaTypeGrammar.flambda_type)
-    (arg2_m : FlambdaModel.simple) (ty2_m : FlambdaTypeGrammar.flambda_type)
+    (arg1_m : FlambdaIdentifiers.simple) (ty1_m : FlambdaTypeGrammar.flambda_type)
+    (arg2_m : FlambdaIdentifiers.simple) (ty2_m : FlambdaTypeGrammar.flambda_type)
     (s0 : ocaml_state),
     port_phys_equal_premise St Rs tc cr tn nr op dacc term arg1 arg1_ty arg2
       arg2_ty x tenv arg1_m ty1_m arg2_m ty2_m s0
@@ -391,15 +391,15 @@ Definition port_phys_equal_premise_iff_statement : Prop :=
 Definition phys_equal_correct_machine_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (tc : table_view Simple.t Simplify.decl.Int_ids.Const.Descr.t)
-    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
+    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaIdentifiers.const ->
           Prop)
     (N : Type) (tn : table_view Simple.t N)
-    (nr : N -> FlambdaModel.variable -> Prop)
+    (nr : N -> FlambdaIdentifiers.variable -> Prop)
     (op : P.equality_comparison) (dacc : DA.t) (term : Named.t)
     (dbg : Debuginfo.t) (arg1 : Simple.t) (arg1_ty : T.t) (arg2 : Simple.t)
     (arg2_ty : T.t) (x : Bound_var.t) (tenv : FlambdaTypingEnv.Typing_env.t)
-    (arg1_m : FlambdaModel.simple) (ty1_m : FlambdaTypeGrammar.flambda_type)
-    (arg2_m : FlambdaModel.simple) (ty2_m : FlambdaTypeGrammar.flambda_type)
+    (arg1_m : FlambdaIdentifiers.simple) (ty1_m : FlambdaTypeGrammar.flambda_type)
+    (arg2_m : FlambdaIdentifiers.simple) (ty2_m : FlambdaTypeGrammar.flambda_type)
     (n : nat) (s0 : ocaml_state),
     port_phys_equal_premise (record_states starts) Rs tc cr tn nr op dacc term
       arg1 arg1_ty arg2 arg2_ty x tenv arg1_m ty1_m arg2_m ty2_m s0 ->

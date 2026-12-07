@@ -49,8 +49,8 @@ From SimplifyAgainstModel Require Import SimplifyMachineSpec
   SimplifyExprInductionSpec SimplifyExprCorrectExampleSpec
   SimplifyExprCorrectExampleProofs.
 (* The names of the model, last. *)
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaValueSpec FlambdaHeapSpec FlambdaSemanticsSpec
   FlambdaExitWorldSpec FlambdaBindersSpec FlambdaRangeSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeMeaningSpec FlambdaBindingTime FlambdaTypingEnv
@@ -522,7 +522,7 @@ Proof.
   { unfold handler_env. cbv zeta. rewrite Hkinds.
     change
       (FlambdaSimplifyCodeEnvSpec.define_variables_checked tenv
-         [(p, FlambdaKindModel.Value)]
+         [(p, FlambdaKind.Value)]
        = Some (ix_add_unknown tenv p)).
     cbn [FlambdaSimplifyCodeEnvSpec.define_variables_checked].
     rewrite Hwf, Hp. reflexivity. }
@@ -551,7 +551,7 @@ Lemma rx_reads_lookup (handlers : list (continuation * variable * ix_expr))
     exists h : continuation * variable * ix_expr,
       rx_first handlers k = Some h
       /\ params = [snd (fst h)]
-      /\ hm_params_kinds metadata = [FlambdaKindModel.Value].
+      /\ hm_params_kinds metadata = [FlambdaKind.Value].
 Proof.
   intros Hreads. unfold rx_group_reads in Hreads.
   induction Hreads as [| h h_m rest rest_m Hone Hrest IH];

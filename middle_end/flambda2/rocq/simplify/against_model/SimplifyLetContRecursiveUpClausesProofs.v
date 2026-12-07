@@ -35,8 +35,8 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List Bool.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaValueSpec FlambdaSemanticsSpec FlambdaBindersSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaValueSpec FlambdaSemanticsSpec FlambdaBindersSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_expr Simplify.env.Upwards_acc.
@@ -64,7 +64,7 @@ Local Abbreviation RBS := (KLu.t LCu.rebuilt_handler).
 Local Abbreviation group_type :=
   (list (continuation * continuation_handler)).
 Local Abbreviation asks_up_type :=
-  (ocaml_state -> UAt -> Typing_env.t -> SEt -> FlambdaModel.expr -> Prop).
+  (ocaml_state -> UAt -> Typing_env.t -> SEt -> FlambdaTermLanguage.expr -> Prop).
 Local Abbreviation next_type :=
   (list rec_up_turn -> UAt -> option BPs -> HMAP -> RBS -> ocaml_state ->
    Prop).
@@ -75,11 +75,11 @@ Lemma rec_up_turn_asks_mono (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
     (Us : ocaml_state -> up_readings) (good : good_type)
-    (covered : FlambdaModel.expr -> Prop) (answers_of : answers_of_type)
-    (answers_ok : FlambdaModel.expr -> answers -> Prop)
+    (covered : FlambdaTermLanguage.expr -> Prop) (answers_of : answers_of_type)
+    (answers_ok : FlambdaTermLanguage.expr -> answers -> Prop)
     (acc_ok : ocaml_state -> UAt -> Prop) (A A' : asks_up_type) :
   (forall (s : ocaml_state) (uacc : UAt) (tenv : Typing_env.t) (se : SEt)
-     (e_m : FlambdaModel.expr),
+     (e_m : FlambdaTermLanguage.expr),
      A s uacc tenv se e_m -> A' s uacc tenv se e_m) ->
   forall (handlers_m : group_type) (after_in : answers) (n : nat)
     (hist : list rec_up_turn) (uacc_l : UAt) (inv : option BPs)
@@ -120,15 +120,15 @@ Lemma rec_up_k_asks_mono (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
     (Us : ocaml_state -> up_readings) (good : good_type)
-    (covered : FlambdaModel.expr -> Prop) (answers_of : answers_of_type)
-    (answers_ok : FlambdaModel.expr -> answers -> Prop)
+    (covered : FlambdaTermLanguage.expr -> Prop) (answers_of : answers_of_type)
+    (answers_ok : FlambdaTermLanguage.expr -> answers -> Prop)
     (acc_ok : ocaml_state -> UAt -> Prop) (A A' : asks_up_type) :
   (forall (s : ocaml_state) (uacc : UAt) (tenv : Typing_env.t) (se : SEt)
-     (e_m : FlambdaModel.expr),
+     (e_m : FlambdaTermLanguage.expr),
      A s uacc tenv se e_m -> A' s uacc tenv se e_m) ->
   forall (s : ocaml_state) (uacc : UAt) (tenv : Typing_env.t)
     (names : list variable) (handlers_m : group_type)
-    (body_m : FlambdaModel.expr) (after_in : answers) (n : nat) (no1 : NOt)
+    (body_m : FlambdaTermLanguage.expr) (after_in : answers) (n : nat) (no1 : NOt)
     (cm1 : CMt) (ue1 : UEt) (se_b : SEt) (hist : list rec_up_turn)
     (xl : ocaml_state) (ip : BPs) (rebuilt : RBS) (uacc_k : UAt)
     (x2 : ocaml_state),
@@ -155,15 +155,15 @@ Lemma rec_up_loop_asks_mono (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
     (Us : ocaml_state -> up_readings) (good : good_type)
-    (covered : FlambdaModel.expr -> Prop) (answers_of : answers_of_type)
-    (answers_ok : FlambdaModel.expr -> answers -> Prop)
+    (covered : FlambdaTermLanguage.expr -> Prop) (answers_of : answers_of_type)
+    (answers_ok : FlambdaTermLanguage.expr -> answers -> Prop)
     (acc_ok : ocaml_state -> UAt -> Prop) (A A' : asks_up_type) :
   (forall (s : ocaml_state) (uacc : UAt) (tenv : Typing_env.t) (se : SEt)
-     (e_m : FlambdaModel.expr),
+     (e_m : FlambdaTermLanguage.expr),
      A s uacc tenv se e_m -> A' s uacc tenv se e_m) ->
   forall (s : ocaml_state) (uacc : UAt) (tenv : Typing_env.t)
     (names : list variable) (handlers_m : group_type)
-    (body_m : FlambdaModel.expr) (after_in : answers) (n : nat) (no1 : NOt)
+    (body_m : FlambdaTermLanguage.expr) (after_in : answers) (n : nat) (no1 : NOt)
     (cm1 : CMt) (ue1 : UEt) (se_b : SEt) (fl : fuel)
     (hist : list rec_up_turn) (uacc_l : UAt) (inv : option BPs)
     (remaining : HMAP) (rebuilt : RBS) (xl : ocaml_state),

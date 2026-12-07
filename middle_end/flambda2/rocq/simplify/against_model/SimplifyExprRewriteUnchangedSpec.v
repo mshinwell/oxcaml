@@ -56,7 +56,7 @@
    [relates_kept_at_unchanged_statement]. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaSemanticsSpec
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaSemanticsSpec
   FlambdaExitWorldSpec.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Apply_cont_rewrite.
@@ -102,11 +102,11 @@ Definition stays_unchanged (X : expr_readings) (W : rewrite_readings)
    term does; where it does not, [after] permits every ending. *)
 Definition relates_unchanged (X : expr_readings) (W : rewrite_readings)
     (handler_of :
-       Simplify.decl.Continuation.t -> FlambdaModel.continuation_handler)
+       Simplify.decl.Continuation.t -> FlambdaTermLanguage.continuation_handler)
     (uacc : Simplify.decl.Upwards_acc.t)
     (after : FlambdaModelExitsSpec.answers) : Prop :=
   forall (k : Simplify.decl.Continuation.t)
-    (vars : FlambdaStateSpec.env)
+    (vars : FlambdaSemanticsStateSpec.env)
     (w : FlambdaExitWorldSpec.exit_world)
     (o : FlambdaModelExitsSpec.ending),
     FlambdaExitWorldSpec.exit_cont w = cont_of X k ->
@@ -120,7 +120,7 @@ Definition relates_unchanged (X : expr_readings) (W : rewrite_readings)
 Definition uacc_relates_unchanged (R : readings) (X : expr_readings)
     (U : up_readings) (W : rewrite_readings) (I : inline_readings)
     (handler_of :
-       Simplify.decl.Continuation.t -> FlambdaModel.continuation_handler)
+       Simplify.decl.Continuation.t -> FlambdaTermLanguage.continuation_handler)
     (uacc : Simplify.decl.Upwards_acc.t)
     (after : FlambdaModelExitsSpec.answers) : Prop :=
   uacc_relates R X U W I handler_of uacc after

@@ -65,10 +65,10 @@
    an [Apply_cont]. No function of the compiler is transcribed here. *)
 
 From Stdlib Require Import ZArith Bool List.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaValueSpec FlambdaSemanticsSpec FlambdaBindersSpec FlambdaMapSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaValueSpec FlambdaSemanticsSpec FlambdaBindersSpec FlambdaContainerTypesSpec
   FlambdaNominalSpec FlambdaUnusedParamsSpec.
-From OxCamlFlambda2 Require FlambdaApplySpec.
+From OxCamlFlambda2 Require FlambdaInlineSpec.
 From OxCamlFlambda2Types Require FlambdaTypingEnv.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Simplify_apply_cont_expr.
@@ -187,13 +187,13 @@ Definition inline_at_calls_statement : Prop :=
            | T3 e _ no =>
              length params = length args_m
              /\ rebuilt_reads X e
-                  (FlambdaApplySpec.let_params
+                  (FlambdaInlineSpec.let_params
                      (keep (own_mask params args_m) params)
                      (keep (own_mask params args_m) (params_kinds I bp))
                      (keep (own_mask params args_m) args_m) handler')
              /\ names_read U no
                   (free_variables_of_expr
-                     (FlambdaApplySpec.let_params
+                     (FlambdaInlineSpec.let_params
                         (keep (own_mask params args_m) params)
                         (keep (own_mask params args_m) (params_kinds I bp))
                         (keep (own_mask params args_m) args_m) handler'))
@@ -214,13 +214,13 @@ Definition rebuild_ac_dropped_inlined_at_calls_statement : Prop :=
     rewrites R X W ->
     forall (good good' : FlambdaTypingEnv.Typing_env.t ->
                          FlambdaValueSpec.static_env ->
-                         FlambdaStateSpec.env -> Prop)
+                         FlambdaSemanticsStateSpec.env -> Prop)
       (tenv target_env : FlambdaTypingEnv.Typing_env.t)
       (after : FlambdaModelExitsSpec.answers) (mask : list bool)
-      (params : list FlambdaModel.variable)
-      (metadata : FlambdaModel.handler_metadata)
-      (handler handler' : FlambdaModel.expr)
-      (names : list FlambdaModel.variable) (ac_m : FlambdaModel.apply_cont)
+      (params : list FlambdaIdentifiers.variable)
+      (metadata : FlambdaTermLanguage.handler_metadata)
+      (handler handler' : FlambdaTermLanguage.expr)
+      (names : list FlambdaIdentifiers.variable) (ac_m : FlambdaApplyContExpr.apply_cont)
       (ac : Simplify.decl.Apply_cont_expr.t)
       (args : list Simplify.decl.Simple.t)
       (id : Simplify.decl.Apply_cont_rewrite_id.t)
@@ -232,48 +232,48 @@ Definition rebuild_ac_dropped_inlined_at_calls_statement : Prop :=
       ok (record_states starts) s ->
       held (record_states starts) s (args, id, ac, uacc) ->
       apply_cont_described R X tenv ac_m ac args ->
-      FlambdaModel.ac_trap_action ac_m = None ->
+      FlambdaApplyContExpr.ac_trap_action ac_m = None ->
       specialised_to X U uacc (fst (fst (ac_parts X ac))) id = None ->
       shortcut_of X uacc (fst (fst (ac_parts X ac))) = None ->
       rewrite_mask X W uacc (fst (fst (ac_parts X ac))) mask ->
       inlined_to X U I uacc (fst (fst (ac_parts X ac))) params
-        (FlambdaModel.hm_params_kinds metadata) handler' ->
+        (FlambdaTermLanguage.hm_params_kinds metadata) handler' ->
       uacc_rebuilds X I uacc ->
-      FlambdaMapSpec.distinct params = true ->
-      (forall args_m : list FlambdaModel.simple,
+      FlambdaContainerTypesSpec.distinct params = true ->
+      (forall args_m : list FlambdaIdentifiers.simple,
          Forall2 (simple_reads R) (FlambdaUnusedParamsSpec.keep mask args)
            args_m ->
-         forall x : FlambdaModel.variable,
+         forall x : FlambdaIdentifiers.variable,
            In x (FlambdaUnusedParamsSpec.keep (own_mask params args_m) params)
-           -> ~ FlambdaNominalSpec.var_free_in_simples x
+           -> ~ FlambdaFreeNamesRelationsSpec.var_free_in_simples x
                   (FlambdaUnusedParamsSpec.keep (own_mask params args_m)
                      args_m)) ->
       FlambdaModelExitsSpec.application_starts good good' params metadata
-        tenv (FlambdaUnusedParamsSpec.keep mask (FlambdaModel.ac_args ac_m))
+        tenv (FlambdaUnusedParamsSpec.keep mask (FlambdaApplyContExpr.ac_args ac_m))
         target_env ->
       FlambdaModelExitsSpec.answers_stable params after ->
       FlambdaModelExitsSpec.rebuilt_under good' target_env after handler
         handler' ->
       uacc_names X U uacc names ->
       (forall (re : Simplify.decl.Rebuilt_expr.t)
-         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
+         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaTermLanguage.expr),
          rebuilt_reads X re e' ->
          FlambdaModelExitsSpec.rebuilt_under good tenv
            (FlambdaModelExitsSpec.answers_dropping
-              (FlambdaModel.ac_continuation ac_m) (Some mask)
+              (FlambdaApplyContExpr.ac_continuation ac_m) (Some mask)
               (FlambdaModelExitsSpec.answers_through
-                 (FlambdaModel.ac_continuation ac_m) params metadata handler
+                 (FlambdaApplyContExpr.ac_continuation ac_m) params metadata handler
                  after))
-           (FlambdaModel.Apply_cont ac_m) e' ->
-         (exists args_m : list FlambdaModel.simple,
+           (FlambdaTermLanguage.Apply_cont ac_m) e' ->
+         (exists args_m : list FlambdaIdentifiers.simple,
             Forall2 (simple_reads R) (FlambdaUnusedParamsSpec.keep mask args)
               args_m
             /\ e'
-               = FlambdaApplySpec.let_params
+               = FlambdaInlineSpec.let_params
                    (FlambdaUnusedParamsSpec.keep (own_mask params args_m)
                       params)
                    (FlambdaUnusedParamsSpec.keep (own_mask params args_m)
-                      (FlambdaModel.hm_params_kinds metadata))
+                      (FlambdaTermLanguage.hm_params_kinds metadata))
                    (FlambdaUnusedParamsSpec.keep (own_mask params args_m)
                       args_m)
                    handler') ->

@@ -34,8 +34,8 @@
    This file follows no file of the compiler. *)
 
 From Stdlib Require Import ZArith List Bool.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaValueSpec FlambdaSemanticsSpec FlambdaAlphaSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaValueSpec FlambdaSemanticsSpec FlambdaAlphaSpec
   FlambdaNominalSpec FlambdaBindersSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaBindingTime FlambdaTypingEnv FlambdaTypingEnvSpec
@@ -61,7 +61,7 @@ Local Abbreviation CUEt := Simplify.decl.Continuation_uses_env.t.
 Local Abbreviation HADT := LCx.handler_after_downwards_traversal.
 Local Abbreviation asks_type :=
   (ocaml_state -> DAt -> Typing_env.t -> (Kc -> handler_metadata) -> FlE ->
-   FlambdaModel.expr -> Prop).
+   FlambdaTermLanguage.expr -> Prop).
 Local Abbreviation next_type :=
   (list rec_turn -> LCSt -> CUEt -> KSx.t -> KSx.t -> KMx.t HADT -> DAt ->
    ocaml_state -> Prop).
@@ -71,14 +71,14 @@ Local Abbreviation next_type :=
 Lemma rec_turn_asks_mono (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
-    (good : good_type) (covered : FlambdaModel.expr -> Prop)
+    (good : good_type) (covered : FlambdaTermLanguage.expr -> Prop)
     (uses_of : ocaml_state -> DAt -> Kc -> uses_type -> Prop)
     (kept : ocaml_state -> DAt -> ocaml_state -> DAt -> Prop)
-    (reads : ocaml_state -> FlE -> FlambdaModel.expr -> Prop)
+    (reads : ocaml_state -> FlE -> FlambdaTermLanguage.expr -> Prop)
     (A A' : asks_type) :
   (forall (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t)
      (metadata_of : Kc -> handler_metadata) (expr : FlE)
-     (e_m : FlambdaModel.expr),
+     (e_m : FlambdaTermLanguage.expr),
      A s dacc tenv metadata_of expr e_m ->
      A' s dacc tenv metadata_of expr e_m) ->
   forall (s : ocaml_state) (tenv : Typing_env.t)
@@ -116,20 +116,20 @@ Qed.
 Lemma rec_loop_asks_mono (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
-    (good : good_type) (covered : FlambdaModel.expr -> Prop)
+    (good : good_type) (covered : FlambdaTermLanguage.expr -> Prop)
     (uses_of : ocaml_state -> DAt -> Kc -> uses_type -> Prop)
     (kept : ocaml_state -> DAt -> ocaml_state -> DAt -> Prop)
-    (reads : ocaml_state -> FlE -> FlambdaModel.expr -> Prop)
+    (reads : ocaml_state -> FlE -> FlambdaTermLanguage.expr -> Prop)
     (A A' : asks_type) :
   (forall (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t)
      (metadata_of : Kc -> handler_metadata) (expr : FlE)
-     (e_m : FlambdaModel.expr),
+     (e_m : FlambdaTermLanguage.expr),
      A s dacc tenv metadata_of expr e_m ->
      A' s dacc tenv metadata_of expr e_m) ->
   forall (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t)
     (metadata_of : Kc -> handler_metadata) (n : nat) (o : rec_opening)
     (s0 : ocaml_state) (dacc0 : DAt) (se0 : SEt)
-    (body'' : FlambdaModel.expr) (cx : rec_context)
+    (body'' : FlambdaTermLanguage.expr) (cx : rec_context)
     (fl : fuel) (hist : list rec_turn) (c : LCSt) (cue : CUEt)
     (reach done : KSx.t) (hs : KMx.t HADT) (dacc_l : DAt) (xl : ocaml_state),
     rec_loop_asks St Rs Xs Ss Wks good covered uses_of kept reads A s dacc

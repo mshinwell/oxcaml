@@ -65,7 +65,7 @@
    the state and remain parameters. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaMapSpec
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind FlambdaContainerTypesSpec
   FlambdaExitWorldSpec FlambdaRunUnderSpec FlambdaPrimitiveSpec
   FlambdaSemanticsSpec FlambdaSubkindSpec FlambdaValueSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
@@ -106,7 +106,7 @@ Local Abbreviation CK := Simplify.decl.Call_kind.t.
    machine binds parameters, to values in range of their kinds that satisfy
    [ts]. The typed form of [FlambdaModelCallsSpec.good_declares]. *)
 Definition good_declares_typed (good : good_type) (tenv : TEm)
-    (params : list (FlambdaModel.variable * FlambdaKindModel.flambda_kind))
+    (params : list (FlambdaIdentifiers.variable * FlambdaKind.flambda_kind))
     (ts : list FlambdaTypeGrammar.flambda_type) : Prop :=
   forall statics vars valuation valuation' vs,
     FlambdaModelExitsSpec.starts good tenv statics vars valuation ->
@@ -115,7 +115,7 @@ Definition good_declares_typed (good : good_type) (tenv : TEm)
       (fun v t => FlambdaTypeMeaningSpec.type_satisfied statics valuation v t)
       vs ts ->
     forallb FlambdaPrimitiveLawsSpec.value_in_range vs = true ->
-    FlambdaEvalSpec.bind_params (map fst params) vs valuation
+    FlambdaSemanticsStateSpec.bind_params (map fst params) vs valuation
     = Some valuation' ->
     good (typed_params_env tenv params ts) statics valuation'.
 
@@ -123,11 +123,11 @@ Definition good_declares_typed (good : good_type) (tenv : TEm)
    parameters that [tenv] does not bind, and types that satisfy [types_fit]. *)
 Definition good_declares_typed_fresh (good : good_type) : Prop :=
   forall (tenv : TEm)
-    (params : list (FlambdaModel.variable * FlambdaKindModel.flambda_kind))
+    (params : list (FlambdaIdentifiers.variable * FlambdaKind.flambda_kind))
     (ts : list FlambdaTypeGrammar.flambda_type),
     FlambdaMeetSpec.typing_env_fits tenv ->
-    FlambdaMapSpec.distinct (map fst params) = true ->
-    (forall x : FlambdaModel.variable,
+    FlambdaContainerTypesSpec.distinct (map fst params) = true ->
+    (forall x : FlambdaIdentifiers.variable,
        In x (map fst params) ->
        FlambdaTypingEnv.Typing_env.mem None tenv
          (FlambdaTypeGrammar.Name_var x)
@@ -175,14 +175,14 @@ Definition uses_carried (Rs : ocaml_state -> readings)
 (* The types [tys] have the types [ts] of the model as readings, one for one,
    and [ts] have the kinds [kinds]. *)
 Definition types_read (R : readings) (tys : list Tt)
-    (kinds : list FlambdaKindModel.flambda_kind)
+    (kinds : list FlambdaKind.flambda_kind)
     (ts : list FlambdaTypeGrammar.flambda_type) : Prop :=
   Forall2 (type_reads R) tys ts /\ map FlambdaTypeGrammar.kind ts = kinds.
 
 (* Each type of [ts] is satisfied by every value that satisfies the matching
    type of [tgs] and has the matching subkind of [sks] (their meet). *)
 Definition meet_kept (tgs : list FlambdaTypeGrammar.flambda_type)
-    (sks : list FlambdaKindModel.param_subkind)
+    (sks : list FlambdaKind.param_subkind)
     (ts : list FlambdaTypeGrammar.flambda_type) : Prop :=
   Forall2
     (fun p t =>
@@ -196,16 +196,16 @@ Definition meet_kept (tgs : list FlambdaTypeGrammar.flambda_type)
    for one, under the statics of the exit and the valuation of the start: from
    every start under [tenv] (for every [good']) whose static code is closed and
    that is in range. *)
-Definition returns_satisfy (tenv : TEm) (ap : FlambdaModel.apply_expr)
-    (k : FlambdaModel.continuation)
+Definition returns_satisfy (tenv : TEm) (ap : FlambdaApplyExpr.apply_expr)
+    (k : FlambdaIdentifiers.continuation)
     (ts : list FlambdaTypeGrammar.flambda_type) : Prop :=
   forall good' vars statics hp rd w valuation,
     FlambdaModelExitsSpec.starts good' tenv statics vars valuation ->
     FlambdaRunUnderSpec.static_code_closed statics ->
-    FlambdaModelExitsSpec.start_in_range (FlambdaModel.Apply ap) vars statics
+    FlambdaModelExitsSpec.start_in_range (FlambdaTermLanguage.Apply ap) vars statics
       hp ->
     FlambdaExitWorldSpec.exits_world
-      (FlambdaModelExitsSpec.alone (FlambdaModel.Apply ap) vars statics hp rd)
+      (FlambdaModelExitsSpec.alone (FlambdaTermLanguage.Apply ap) vars statics hp rd)
       w ->
     FlambdaExitWorldSpec.exit_cont w = k ->
     Forall2
@@ -216,22 +216,22 @@ Definition returns_satisfy (tenv : TEm) (ap : FlambdaModel.apply_expr)
 
 (* As [returns_satisfy], for the exits by [k] whose values the handler of
    metadata [md] accepts: values of the kinds and subkinds of its parameters. *)
-Definition exits_satisfy (tenv : TEm) (ap : FlambdaModel.apply_expr)
-    (k : FlambdaModel.continuation) (md : FlambdaModel.handler_metadata)
+Definition exits_satisfy (tenv : TEm) (ap : FlambdaApplyExpr.apply_expr)
+    (k : FlambdaIdentifiers.continuation) (md : FlambdaTermLanguage.handler_metadata)
     (ts : list FlambdaTypeGrammar.flambda_type) : Prop :=
   forall good' vars statics hp rd w valuation,
     FlambdaModelExitsSpec.starts good' tenv statics vars valuation ->
     FlambdaRunUnderSpec.static_code_closed statics ->
-    FlambdaModelExitsSpec.start_in_range (FlambdaModel.Apply ap) vars statics
+    FlambdaModelExitsSpec.start_in_range (FlambdaTermLanguage.Apply ap) vars statics
       hp ->
     FlambdaExitWorldSpec.exits_world
-      (FlambdaModelExitsSpec.alone (FlambdaModel.Apply ap) vars statics hp rd)
+      (FlambdaModelExitsSpec.alone (FlambdaTermLanguage.Apply ap) vars statics hp rd)
       w ->
     FlambdaExitWorldSpec.exit_cont w = k ->
     map FlambdaValueSpec.kind_of_value (FlambdaExitWorldSpec.exit_values w)
-    = FlambdaModel.hm_params_kinds md ->
+    = FlambdaTermLanguage.hm_params_kinds md ->
     FlambdaSubkindSpec.values_of_subkinds (FlambdaExitWorldSpec.exit_statics w)
-      (FlambdaExitWorldSpec.exit_values w) (FlambdaModel.hm_params_subkinds md)
+      (FlambdaExitWorldSpec.exit_values w) (FlambdaTermLanguage.hm_params_subkinds md)
     = true ->
     Forall2
       (fun v t =>
@@ -241,14 +241,14 @@ Definition exits_satisfy (tenv : TEm) (ap : FlambdaModel.apply_expr)
 
 (* Two calls of the model that differ at most in the callee and the
    arguments. *)
-Definition same_but_simples (a_m ap : FlambdaModel.apply_expr) : Prop :=
-  FlambdaModel.ap_call_kind a_m = FlambdaModel.ap_call_kind ap
-  /\ FlambdaModel.ap_continuation a_m = FlambdaModel.ap_continuation ap
-  /\ FlambdaModel.ap_exn_continuation a_m
-     = FlambdaModel.ap_exn_continuation ap
-  /\ FlambdaModel.ap_exn_extra_args a_m = FlambdaModel.ap_exn_extra_args ap
-  /\ FlambdaModel.ap_args_arity a_m = FlambdaModel.ap_args_arity ap
-  /\ FlambdaModel.ap_return_arity a_m = FlambdaModel.ap_return_arity ap.
+Definition same_but_simples (a_m ap : FlambdaApplyExpr.apply_expr) : Prop :=
+  FlambdaApplyExpr.ap_call_kind a_m = FlambdaApplyExpr.ap_call_kind ap
+  /\ FlambdaApplyExpr.ap_continuation a_m = FlambdaApplyExpr.ap_continuation ap
+  /\ FlambdaApplyExpr.ap_exn_continuation a_m
+     = FlambdaApplyExpr.ap_exn_continuation ap
+  /\ FlambdaApplyExpr.ap_exn_extra_args a_m = FlambdaApplyExpr.ap_exn_extra_args ap
+  /\ FlambdaApplyExpr.ap_args_arity a_m = FlambdaApplyExpr.ap_args_arity ap
+  /\ FlambdaApplyExpr.ap_return_arity a_m = FlambdaApplyExpr.ap_return_arity ap.
 
 (* The premise on the run: [returns_satisfy] holds of every reading of the types
    that [T.unknown_types_from_arity] gives, at every machine width: of the
@@ -261,7 +261,7 @@ Definition same_but_simples (a_m ap : FlambdaModel.apply_expr) : Prop :=
    return". *)
 Definition call_results_typed (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings) : Prop :=
-  forall (s : ocaml_state) (a : APt) (a_m ap : FlambdaModel.apply_expr)
+  forall (s : ocaml_state) (a : APt) (a_m ap : FlambdaApplyExpr.apply_expr)
     (tenv : TEm),
     call_reads St Rs Xs s a a_m -> same_but_simples a_m ap ->
     (forall ra : CArity,
@@ -273,7 +273,7 @@ Definition call_results_typed (St : states) (Rs : ocaml_state -> readings)
            (fun _ tys s2 =>
               forall ts,
                 Forall2 (type_reads (Rs s2)) tys ts ->
-                returns_satisfy tenv ap (FlambdaModel.ap_continuation ap) ts))
+                returns_satisfy tenv ap (FlambdaApplyExpr.ap_continuation ap) ts))
     /\ (forall ec : EC,
           later_same St s a (FApply.exn_continuation a) (eq ec) ->
           later_ok St s ec (Simplify.decl.Exn_continuation.arity ec)
@@ -287,7 +287,7 @@ Definition call_results_typed (St : states) (Rs : ocaml_state -> readings)
                       forall ts,
                         Forall2 (type_reads (Rs s2)) tys ts ->
                         returns_satisfy tenv ap
-                          (FlambdaModel.ap_exn_continuation ap) ts))).
+                          (FlambdaApplyExpr.ap_exn_continuation ap) ts))).
 
 (* The model's rule of the use of a call, at types; it is proved as
    [call_use_typed] (FlambdaModelCallUseTypedProofs.v). Take [tenv] with
@@ -298,18 +298,18 @@ Definition call_results_typed (St : states) (Rs : ocaml_state -> readings)
    [typed_params_env] with the parameters as arguments ([exits_shown_all]), and
    that use knows what [tenv] knows ([uses_know]). *)
 Definition typed_call_use_statement : Prop :=
-  forall (good : good_type) (tenv : TEm) (ap : FlambdaModel.apply_expr)
-    (k : FlambdaModel.continuation) (md : FlambdaModel.handler_metadata)
-    (params : list (FlambdaModel.variable * FlambdaKindModel.flambda_kind))
+  forall (good : good_type) (tenv : TEm) (ap : FlambdaApplyExpr.apply_expr)
+    (k : FlambdaIdentifiers.continuation) (md : FlambdaTermLanguage.handler_metadata)
+    (params : list (FlambdaIdentifiers.variable * FlambdaKind.flambda_kind))
     (ts : list FlambdaTypeGrammar.flambda_type),
     FlambdaMeetSpec.typing_env_fits tenv ->
-    FlambdaMapSpec.distinct (map fst params) = true ->
-    (forall x : FlambdaModel.variable,
+    FlambdaContainerTypesSpec.distinct (map fst params) = true ->
+    (forall x : FlambdaIdentifiers.variable,
        In x (map fst params) ->
        FlambdaTypingEnv.Typing_env.mem None tenv
          (FlambdaTypeGrammar.Name_var x)
        = false) ->
-    map snd params = FlambdaModel.hm_params_kinds md ->
+    map snd params = FlambdaTermLanguage.hm_params_kinds md ->
     types_fit ts (map snd params) ->
     Forall
       (fun t : FlambdaTypeGrammar.flambda_type =>
@@ -317,13 +317,13 @@ Definition typed_call_use_statement : Prop :=
       ts ->
     good_declares_typed good tenv params ts ->
     exits_satisfy tenv ap k md ts ->
-    FlambdaModelExitsSpec.exits_shown_all good tenv (FlambdaModel.Apply ap) k
+    FlambdaModelExitsSpec.exits_shown_all good tenv (FlambdaTermLanguage.Apply ap) k
       md
       [(typed_params_env tenv params ts,
-        map FlambdaModel.Var (map fst params))]
+        map FlambdaIdentifiers.Var (map fst params))]
     /\ uses_know tenv
          [(typed_params_env tenv params ts,
-           map FlambdaModel.Var (map fst params))].
+           map FlambdaIdentifiers.Var (map fst params))].
 
 (* The contracts that the statements assume. *)
 Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
@@ -419,14 +419,14 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
       if_returns_ok St (dacc, smp, mode)
         (Simplify.decl.Simplify_simple.simplify_simple dacc smp mode)
         (fun s answer s' =>
-           forall (tenv : TEm) (arg_m : FlambdaModel.simple),
+           forall (tenv : TEm) (arg_m : FlambdaIdentifiers.simple),
              mode = Simplify.decl.Name_mode.normal ->
              accumulator_reads (Rs s) dacc tenv ->
              simple_reads (Rs s) smp arg_m ->
              FlambdaTypingEnv.Typing_env.mem_simple
                (Some FlambdaBindingTime.Name_mode.normal) tenv arg_m
              = true ->
-             exists c_m : FlambdaModel.simple,
+             exists c_m : FlambdaIdentifiers.simple,
                simple_reads (Rs s') (snd answer) c_m
                /\ FlambdaTypingEnvRefinementSpec.canonical_in_terms tenv
                     arg_m c_m);
@@ -439,7 +439,7 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
       if_returns_ok St (dacc, args)
         (Simplify.decl.Simplify_simple.simplify_simples dacc args)
         (fun s r s' =>
-           forall (tenv : TEm) (args_m : list FlambdaModel.simple),
+           forall (tenv : TEm) (args_m : list FlambdaIdentifiers.simple),
              accumulator_reads (Rs s) dacc tenv ->
              Forall2 (simple_reads (Rs s)) args args_m ->
              Forall
@@ -448,7 +448,7 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
                     (Some FlambdaBindingTime.Name_mode.normal) tenv arg_m
                   = true)
                args_m ->
-             exists cs_m : list FlambdaModel.simple,
+             exists cs_m : list FlambdaIdentifiers.simple,
                Forall2 (simple_reads (Rs s'))
                  (Simplify.decl.Simplify_simple.simples r) cs_m
                /\ Forall2
@@ -477,10 +477,10 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
       if_returns_ok St (mode, w, a)
         (Simplify.decl.Flambda2_types.unknown_types_from_arity mode w a)
         (fun s tys s' =>
-           forall a_m : FlambdaModel.arity,
+           forall a_m : FlambdaArity.arity,
              arity_reads_kinds St Xs s a a_m ->
              exists ts : list FlambdaTypeGrammar.flambda_type,
-               types_read (Rs s') tys (FlambdaModel.unarize a_m) ts);
+               types_read (Rs s') tys (FlambdaArity.unarize a_m) ts);
   (* Of the arity that [Exn_continuation.arity] gives of [e], the types that
      [T.unknown_types_from_arity] gives at no mode and every machine width have
      readings that are types of the model of the kinds of a value and of the
@@ -490,8 +490,8 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
     forall e : EC,
       if_returns_ok St e (Simplify.decl.Exn_continuation.arity e)
         (fun s a s1 =>
-           forall extra_m : list (FlambdaModel.simple
-                                  * FlambdaKindModel.flambda_kind),
+           forall extra_m : list (FlambdaIdentifiers.simple
+                                  * FlambdaKind.flambda_kind),
              later_ok St s e (Simplify.decl.Exn_continuation.extra_args e)
                (fun _ xs s' =>
                   Forall2
@@ -507,7 +507,7 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
                  (fun _ tys s2 =>
                     exists ts : list FlambdaTypeGrammar.flambda_type,
                       types_read (Rs s2) tys
-                        (FlambdaKindModel.Value :: map snd extra_m) ts));
+                        (FlambdaKind.Value :: map snd extra_m) ts));
   (* [DA.record_continuation_use] of an escaping non-inlinable use of [k], at
      [denv] with the argument types [tys]. The uses of every other continuation
      and the typing environment of the accumulator keep their readings, and
@@ -536,23 +536,23 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
                  accumulator_reads (Rs s) dacc tenv ->
                  accumulator_reads (Rs s') (fst r) tenv)
            /\ (forall (s'' : ocaml_state) (k' : Kc)
-                 (md : FlambdaModel.handler_metadata),
+                 (md : FlambdaTermLanguage.handler_metadata),
                  ok St s'' -> SimplifyStatesSpec.stays St s' s'' ->
                  arity_recorded_as (Xs s'') dacc k' md ->
                  arity_recorded_as (Xs s'') (fst r) k' md)
-           /\ (forall (tenv : TEm) (md : FlambdaModel.handler_metadata)
-                 (kinds : list FlambdaKindModel.flambda_kind)
+           /\ (forall (tenv : TEm) (md : FlambdaTermLanguage.handler_metadata)
+                 (kinds : list FlambdaKind.flambda_kind)
                  (u : uses_type)
-                 (params : list (FlambdaModel.variable
-                                 * FlambdaKindModel.flambda_kind))
+                 (params : list (FlambdaIdentifiers.variable
+                                 * FlambdaKind.flambda_kind))
                  (tgs : list FlambdaTypeGrammar.flambda_type),
                  denv_reads (Rs s) denv tenv ->
                  types_read (Rs s) tys kinds tgs ->
                  handler_takes (Xs s) dacc k md kinds ->
                  uses_read_wide (Rs s) (Xs s) dacc k u ->
                  map snd params = kinds ->
-                 FlambdaMapSpec.distinct (map fst params) = true ->
-                 (forall x : FlambdaModel.variable,
+                 FlambdaContainerTypesSpec.distinct (map fst params) = true ->
+                 (forall x : FlambdaIdentifiers.variable,
                     In x (map fst params) ->
                     FlambdaTypingEnv.Typing_env.mem None tenv
                       (FlambdaTypeGrammar.Name_var x)
@@ -563,10 +563,10 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
                         (fun t : FlambdaTypeGrammar.flambda_type =>
                            FlambdaTypeGrammar.is_obviously_bottom t = false)
                         ts
-                   /\ meet_kept tgs (FlambdaModel.hm_params_subkinds md) ts
+                   /\ meet_kept tgs (FlambdaTermLanguage.hm_params_subkinds md) ts
                    /\ uses_read_wide (Rs s') (Xs s') (fst r) k
                         ((typed_params_env tenv params ts,
-                          map FlambdaModel.Var (map fst params))
+                          map FlambdaIdentifiers.Var (map fst params))
                          :: u)));
   (* [DA.map_flow_acc] keeps the readings of the uses of every continuation
      ([uses_carried]). Evidence: simplify/env/downwards_acc.ml, [map_flow_acc],
@@ -610,7 +610,7 @@ Record apply_kept_claims (St : states) (Rs : ocaml_state -> readings)
       accumulator_reads (Rs s') dacc tenv;
   ak_arity_follows :
     forall (s s' : ocaml_state) (dacc : DA.t) (k : Kc)
-      (md : FlambdaModel.handler_metadata),
+      (md : FlambdaTermLanguage.handler_metadata),
       ok St s -> held St s dacc -> SimplifyStatesSpec.stays St s s' ->
       arity_recorded_as (Xs s) dacc k md ->
       arity_recorded_as (Xs s') dacc k md;
@@ -648,20 +648,20 @@ Definition apply_down_general_statement : Prop :=
     (Us : ocaml_state -> up_readings)
     (Ws : ocaml_state -> rewrite_readings)
     (Is : ocaml_state -> inline_readings) (good : good_type)
-    (covered : FlambdaModel.expr -> Prop)
+    (covered : FlambdaTermLanguage.expr -> Prop)
     (kept : ocaml_state -> DA.t -> ocaml_state -> DA.t -> Prop)
     (reads :
        ocaml_state -> Simplify.decl.Flambda.Expr.t ->
-       FlambdaModel.expr -> Prop)
+       FlambdaTermLanguage.expr -> Prop)
     (asks :
-       ocaml_state -> DA.t -> TEm -> (Kc -> FlambdaModel.handler_metadata) ->
-       Simplify.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
+       ocaml_state -> DA.t -> TEm -> (Kc -> FlambdaTermLanguage.handler_metadata) ->
+       Simplify.decl.Flambda.Expr.t -> FlambdaTermLanguage.expr -> Prop)
     (answers_of : answers_of_type)
     (answers_ok :
-       FlambdaModel.expr -> FlambdaModelExitsSpec.answers -> Prop)
+       FlambdaTermLanguage.expr -> FlambdaModelExitsSpec.answers -> Prop)
     (asks_up :
        ocaml_state -> Simplify.decl.Upwards_acc.t -> TEm ->
-       Simplify.decl.Simplified_expr.t -> FlambdaModel.expr -> Prop)
+       Simplify.decl.Simplified_expr.t -> FlambdaTermLanguage.expr -> Prop)
     (acc_ok : ocaml_state -> Simplify.decl.Upwards_acc.t -> Prop),
     apply_kept_claims (record_states starts) Rs Xs ->
     readings_follow (record_states starts) Rs ->
@@ -670,10 +670,10 @@ Definition apply_down_general_statement : Prop :=
     typed_call_use_statement ->
     (forall s dacc s' dacc', kept s dacc s' dacc') ->
     (forall s expr ap_m,
-       reads s expr (FlambdaModel.Apply ap_m) ->
+       reads s expr (FlambdaTermLanguage.Apply ap_m) ->
        reads_apply (record_states starts) Rs Xs s expr ap_m) ->
     (forall s dacc tenv metadata_of expr ap_m,
-       asks s dacc tenv metadata_of expr (FlambdaModel.Apply ap_m) ->
+       asks s dacc tenv metadata_of expr (FlambdaTermLanguage.Apply ap_m) ->
        asks_apply (record_states starts) Xs s dacc tenv metadata_of expr
          ap_m) ->
     (forall s tenv ap_m se,
@@ -688,27 +688,27 @@ Definition apply_down_general_statement : Prop :=
    [Apply]s whose call satisfies [Q]. At the [Q] that holds of every call it
    gives [apply_down_general_statement]. *)
 Definition apply_down_at_statement : Prop :=
-  forall (Q : FlambdaModel.apply_expr -> Prop)
+  forall (Q : FlambdaApplyExpr.apply_expr -> Prop)
     (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
     (Us : ocaml_state -> up_readings)
     (Ws : ocaml_state -> rewrite_readings)
     (Is : ocaml_state -> inline_readings) (good : good_type)
-    (covered : FlambdaModel.expr -> Prop)
+    (covered : FlambdaTermLanguage.expr -> Prop)
     (kept : ocaml_state -> DA.t -> ocaml_state -> DA.t -> Prop)
     (reads :
        ocaml_state -> Simplify.decl.Flambda.Expr.t ->
-       FlambdaModel.expr -> Prop)
+       FlambdaTermLanguage.expr -> Prop)
     (asks :
-       ocaml_state -> DA.t -> TEm -> (Kc -> FlambdaModel.handler_metadata) ->
-       Simplify.decl.Flambda.Expr.t -> FlambdaModel.expr -> Prop)
+       ocaml_state -> DA.t -> TEm -> (Kc -> FlambdaTermLanguage.handler_metadata) ->
+       Simplify.decl.Flambda.Expr.t -> FlambdaTermLanguage.expr -> Prop)
     (answers_of : answers_of_type)
     (answers_ok :
-       FlambdaModel.expr -> FlambdaModelExitsSpec.answers -> Prop)
+       FlambdaTermLanguage.expr -> FlambdaModelExitsSpec.answers -> Prop)
     (asks_up :
        ocaml_state -> Simplify.decl.Upwards_acc.t -> TEm ->
-       Simplify.decl.Simplified_expr.t -> FlambdaModel.expr -> Prop)
+       Simplify.decl.Simplified_expr.t -> FlambdaTermLanguage.expr -> Prop)
     (acc_ok : ocaml_state -> Simplify.decl.Upwards_acc.t -> Prop),
     apply_kept_claims (record_states starts) Rs Xs ->
     readings_follow (record_states starts) Rs ->
@@ -718,11 +718,11 @@ Definition apply_down_at_statement : Prop :=
     (forall s dacc s' dacc', kept s dacc s' dacc') ->
     (forall s expr ap_m,
        Q ap_m ->
-       reads s expr (FlambdaModel.Apply ap_m) ->
+       reads s expr (FlambdaTermLanguage.Apply ap_m) ->
        reads_apply (record_states starts) Rs Xs s expr ap_m) ->
     (forall s dacc tenv metadata_of expr ap_m,
        Q ap_m ->
-       asks s dacc tenv metadata_of expr (FlambdaModel.Apply ap_m) ->
+       asks s dacc tenv metadata_of expr (FlambdaTermLanguage.Apply ap_m) ->
        asks_apply (record_states starts) Xs s dacc tenv metadata_of expr
          ap_m) ->
     (forall s tenv ap_m se,
@@ -732,7 +732,7 @@ Definition apply_down_at_statement : Prop :=
     down_case (record_states starts) Rs Xs Ss Wks Us Ws Is good covered
       (fun s => uses_read_wide (Rs s) (Xs s)) kept reads asks answers_of
       answers_ok asks_up acc_ok
-      (fun e_m => exists ap_m, e_m = FlambdaModel.Apply ap_m /\ Q ap_m).
+      (fun e_m => exists ap_m, e_m = FlambdaTermLanguage.Apply ap_m /\ Q ap_m).
 
 (* The way down of an [Apply] in the class, at the choice: the premise
    [correct_down_case] of SimplifyExprCorrectSpec.v at [is_apply]. It assumes
@@ -757,9 +757,9 @@ Definition simplify_apply_down_correct_statement : Prop :=
     (Ps : ocaml_state ->
           SimplifyExprExtraUseReadingsSpec.extra_use_readings)
     (PRp : ocaml_state -> Simplify.decl.Flambda_primitive.t ->
-           FlambdaModel.named -> Prop)
+           FlambdaTermLanguage.named -> Prop)
     (PRt : ocaml_state -> Simplify.decl.Flambda.Named.t ->
-           FlambdaModel.named -> Prop)
+           FlambdaTermLanguage.named -> Prop)
     (good : good_type),
     apply_kept_claims (record_states starts) Rs Xs ->
     readings_follow (record_states starts) Rs ->

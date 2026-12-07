@@ -47,7 +47,7 @@
    [make_simple]. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaBindersSpec.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaBindersSpec.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.Expr_builder Simplify.env.Upwards_acc.
 From Simplify.decl Require Are_rebuilding_terms Bound_parameter
@@ -168,10 +168,10 @@ Record inline_terms (R : readings) (X : expr_readings) (U : up_readings)
   (* [Simple.var] of a variable with the reading [x] has the reading [Var x]
      (identifiers/int_ids.ml, Simple.var). *)
   simple_var :
-    forall (v : Simplify.decl.Variable_.t) (x : FlambdaModel.variable),
+    forall (v : Simplify.decl.Variable_.t) (x : FlambdaIdentifiers.variable),
       var_of I v = Some x ->
       if_returns (Simplify.decl.Simple.var v)
-        (fun s => simple_reads R s (FlambdaModel.Var x));
+        (fun s => simple_reads R s (FlambdaIdentifiers.Var x));
   (* [Bound_var.create] gives a bound variable with the variable and the name
      mode given (nominal/bound_var.ml, create). *)
   bound_var_create :
@@ -220,7 +220,7 @@ Record inline_terms (R : readings) (X : expr_readings) (U : up_readings)
      of [a] (simplify/simplified_named.ml and Simplified_named.v, create). *)
   sn_create_simple :
     forall (mw : Simplify.decl.Target_system.Machine_width.t)
-      (s : Simplify.decl.Simple.t) (a : FlambdaModel.simple),
+      (s : Simplify.decl.Simple.t) (a : FlambdaIdentifiers.simple),
       simple_reads R s a ->
       if_returns
         (Simplify.decl.Simplified_named.create mw
@@ -242,11 +242,11 @@ Record inline_terms (R : readings) (X : expr_readings) (U : up_readings)
      (nominal/name_occurrences.ml, remove_var). *)
   names_remove_var :
     forall (no : Simplify.decl.Name_occurrences.t)
-      (v : Simplify.decl.Variable_.t) (x : FlambdaModel.variable),
+      (v : Simplify.decl.Variable_.t) (x : FlambdaIdentifiers.variable),
       var_of I v = Some x ->
       if_returns (Simplify.decl.Name_occurrences.remove_var no v)
         (fun c =>
-           forall y : FlambdaModel.variable,
+           forall y : FlambdaIdentifiers.variable,
              In y (names_of U c) <-> In y (names_of U no) /\ y <> x);
   (* The fold of the code and sets of closures of a simple answers its start
      value (terms/flambda.ml, Named.fold_code_and_sets_of_closures). *)
@@ -266,8 +266,8 @@ Record inline_terms (R : readings) (X : expr_readings) (U : up_readings)
       (bv : Simplify.decl.Bound_var.t) (s : Simplify.decl.Simple.t)
       (body : Simplify.decl.Rebuilt_expr.t)
       (fnb : Simplify.decl.Name_occurrences.t)
-      (x : FlambdaModel.variable) (a : FlambdaModel.simple)
-      (b : FlambdaModel.expr),
+      (x : FlambdaIdentifiers.variable) (a : FlambdaIdentifiers.simple)
+      (b : FlambdaTermLanguage.expr),
       art_rebuilds I art ->
       var_of I (bv_var I bv) = Some x ->
       simple_reads R s a ->
@@ -278,12 +278,12 @@ Record inline_terms (R : readings) (X : expr_readings) (U : up_readings)
            (Simplify.decl.Flambda.Simple s) body fnb)
         (fun re =>
            rebuilt_reads X re
-             (FlambdaModel.Let x (var_kind I (bv_var I bv))
-                (FlambdaModel.Simple a) b));
+             (FlambdaTermLanguage.Let x (var_kind I (bv_var I bv))
+                (FlambdaTermLanguage.Simple a) b));
   (* [RE.mark_as_cold] keeps the reading of the term
      (simplify/rebuilt_expr.ml, mark_as_cold). *)
   re_mark_as_cold :
-    forall (re : Simplify.decl.Rebuilt_expr.t) (e : FlambdaModel.expr),
+    forall (re : Simplify.decl.Rebuilt_expr.t) (e : FlambdaTermLanguage.expr),
       rebuilt_reads X re e ->
       if_returns (Simplify.decl.Rebuilt_expr.mark_as_cold re)
         (fun re' => rebuilt_reads X re' e);
@@ -337,7 +337,7 @@ Record inline_terms (R : readings) (X : expr_readings) (U : up_readings)
    witness that the CR at that field (SimplifyReifyContractsSpec.v)
    describes. *)
 Definition simple_equal_is_equality (R : readings) : Prop :=
-  forall (s t : Simplify.decl.Simple.t) (a b : FlambdaModel.simple),
+  forall (s t : Simplify.decl.Simple.t) (a b : FlambdaIdentifiers.simple),
     simple_reads R s a -> simple_reads R t b ->
     if_returns (Simplify.decl.Simple.equal s t)
       (fun e => e = true <-> a = b).

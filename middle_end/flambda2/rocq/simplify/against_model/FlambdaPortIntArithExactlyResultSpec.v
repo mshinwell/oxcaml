@@ -53,7 +53,7 @@
    [constants_read_as_constants]. *)
 
 From Stdlib Require Import ZArith Bool List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvInvariantSpec FlambdaTypingEnvRefinementSpec
@@ -183,13 +183,13 @@ Definition gives_exactly_left_known_statement : Prop :=
    applies [z_of_target_int] to each element of a known set of naked
    immediates (lines 546 to 556, line 555 in particular). *)
 Definition constants_read_as_constants (numbering : Type)
-    (simple_reads : numbering -> Simple.t -> FlambdaModel.simple -> Prop)
+    (simple_reads : numbering -> Simple.t -> FlambdaIdentifiers.simple -> Prop)
     (n : numbering) (value : Num.t -> Z)
     (num_simple : Num.t -> Simple.t -> Prop) : Prop :=
   forall (e : Num.t) (s : Simple.t),
     num_simple e s ->
     simple_reads n s
-      (FlambdaModel.Const (FlambdaModel.Tagged_immediate (value e))).
+      (FlambdaIdentifiers.Const (FlambdaIdentifiers.Tagged_immediate (value e))).
 
 (* ======================================================================== *)
 (* 3 and 4. Both together: the port's answer and the model's refinement     *)
@@ -212,7 +212,7 @@ Definition both_exactly_right_known_statement : Prop :=
        numbering -> T.Typing_env.t -> FlambdaTypingEnv.Typing_env.t -> Prop)
     (type_reads :
        numbering -> T.t -> FlambdaTypeGrammar.flambda_type -> Prop)
-    (simple_reads : numbering -> Simple.t -> FlambdaModel.simple -> Prop)
+    (simple_reads : numbering -> Simple.t -> FlambdaIdentifiers.simple -> Prop)
     (n : numbering)
     (machine_width : Target_system.Machine_width.t)
     (value : Num.t -> Z) (compatible : Num.t -> Prop),
@@ -253,7 +253,7 @@ Definition both_exactly_right_known_statement : Prop :=
           type_reads n arg1_ty ty1_m ->
           type_reads n arg2_ty ty2_m ->
           (* The model's premises. *)
-          forall arg1_m arg2_m : FlambdaModel.simple,
+          forall arg1_m arg2_m : FlambdaIdentifiers.simple,
             FlambdaSimplifyPrimitivesSpec.argument_type tenv arg1_m ty1_m ->
             FlambdaSimplifyPrimitivesSpec.argument_type tenv arg2_m ty2_m ->
             FlambdaTypingEnvInvariantSpec.types_well_formed tenv ->
@@ -265,8 +265,8 @@ Definition both_exactly_right_known_statement : Prop :=
                  (exists s : Simple.t,
                     is_simple_result s r
                     /\ simple_reads n s
-                         (FlambdaModel.Const
-                            (FlambdaModel.Tagged_immediate result)))
+                         (FlambdaIdentifiers.Const
+                            (FlambdaIdentifiers.Tagged_immediate result)))
                  /\ model_let_is_the_constant tenv op arg1_m arg2_m result).
 
 (* The mirror of [both_exactly_right_known_statement]: the left argument is
@@ -286,7 +286,7 @@ Definition both_exactly_left_known_statement : Prop :=
        numbering -> T.Typing_env.t -> FlambdaTypingEnv.Typing_env.t -> Prop)
     (type_reads :
        numbering -> T.t -> FlambdaTypeGrammar.flambda_type -> Prop)
-    (simple_reads : numbering -> Simple.t -> FlambdaModel.simple -> Prop)
+    (simple_reads : numbering -> Simple.t -> FlambdaIdentifiers.simple -> Prop)
     (n : numbering)
     (machine_width : Target_system.Machine_width.t)
     (value : Num.t -> Z) (compatible : Num.t -> Prop),
@@ -327,7 +327,7 @@ Definition both_exactly_left_known_statement : Prop :=
           type_reads n arg1_ty ty1_m ->
           type_reads n arg2_ty ty2_m ->
           (* The model's premises. *)
-          forall arg1_m arg2_m : FlambdaModel.simple,
+          forall arg1_m arg2_m : FlambdaIdentifiers.simple,
             FlambdaSimplifyPrimitivesSpec.argument_type tenv arg1_m ty1_m ->
             FlambdaSimplifyPrimitivesSpec.argument_type tenv arg2_m ty2_m ->
             FlambdaTypingEnvInvariantSpec.types_well_formed tenv ->
@@ -339,6 +339,6 @@ Definition both_exactly_left_known_statement : Prop :=
                  (exists s : Simple.t,
                     is_simple_result s r
                     /\ simple_reads n s
-                         (FlambdaModel.Const
-                            (FlambdaModel.Tagged_immediate result)))
+                         (FlambdaIdentifiers.Const
+                            (FlambdaIdentifiers.Tagged_immediate result)))
                  /\ model_let_is_the_constant tenv op arg1_m arg2_m result).

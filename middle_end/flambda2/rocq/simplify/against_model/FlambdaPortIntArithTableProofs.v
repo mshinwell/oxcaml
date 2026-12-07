@@ -35,7 +35,7 @@
    Assumptions] does not list them. *)
 
 From Stdlib Require Import ZArith Bool.
-From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaPrimitiveModel
+From OxCamlFlambda2 Require Import FlambdaKind FlambdaPrimitive
   FlambdaPrimitiveSpec.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec
   FlambdaSimplifyArithProofs.
@@ -192,11 +192,11 @@ Section Tagged_immediates.
     compatible this_side ->
     let model_op :=
       match op with
-      | Tagged.Add => FlambdaPrimitiveModel.Add
-      | Tagged.Mul => FlambdaPrimitiveModel.Mul
-      | Tagged.And => FlambdaPrimitiveModel.And
-      | Tagged.Or => FlambdaPrimitiveModel.Or
-      | Tagged.Xor => FlambdaPrimitiveModel.Xor
+      | Tagged.Add => FlambdaPrimitive.Add
+      | Tagged.Mul => FlambdaPrimitive.Mul
+      | Tagged.And => FlambdaPrimitive.And
+      | Tagged.Or => FlambdaPrimitive.Or
+      | Tagged.Xor => FlambdaPrimitive.Xor
       end
     in
     pure_if_returns

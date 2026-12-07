@@ -52,7 +52,7 @@
    the body hands on; [kept] says what a [Switch] keeps of it. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel FlambdaMapSpec
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind FlambdaContainerTypesSpec
   FlambdaValueSpec
   FlambdaSemanticsSpec FlambdaClosuresSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
@@ -173,19 +173,19 @@ Definition simplify_switch_down_within_statement : Prop :=
     forall name_of : Simplify.decl.Name.t -> option FlambdaTypeGrammar.name,
       environments R name_of (subkind_of X) ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
-                   FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
+                   FlambdaValueSpec.static_env -> FlambdaSemanticsStateSpec.env ->
                    Prop),
       good_meet_valued good -> good_kept_by_meets good ->
       forall (Q : Simplify.decl.Simplified_expr.t * DA.t -> Prop)
         (dacc : DA.t) (sw : Simplify.decl.Flambda.Switch.t)
-        (s_m : FlambdaModel.simple)
-        (arms_m : list (Z * FlambdaModel.apply_cont))
+        (s_m : FlambdaIdentifiers.simple)
+        (arms_m : list (Z * FlambdaApplyContExpr.apply_cont))
         (tenv : FlambdaTypingEnv.Typing_env.t)
         (old : Simplify.decl.Continuation.t ->
                list (FlambdaTypingEnv.Typing_env.t
-                     * list FlambdaModel.simple))
+                     * list FlambdaIdentifiers.simple))
         (metadata_of :
-           Simplify.decl.Continuation.t -> FlambdaModel.handler_metadata)
+           Simplify.decl.Continuation.t -> FlambdaTermLanguage.handler_metadata)
         (down_to_up :
            Simplify.decl.Simplify_common.down_to_up
              Simplify.decl.Simplified_expr.t)
@@ -224,16 +224,16 @@ Definition simplify_switch_down_within_statement : Prop :=
           (Some FlambdaBindingTime.Name_mode.normal) tenv s_m
         = true ->
         FlambdaTypingEnvKindedSpec.simple_of_kind tenv s_m
-          (FlambdaKindModel.Naked_number FlambdaKindModel.Kind_naked_immediate)
+          (FlambdaKind.Naked_number FlambdaKind.Kind_naked_immediate)
         ->
-        (forall (d : Z) (ac_m : FlambdaModel.apply_cont),
+        (forall (d : Z) (ac_m : FlambdaApplyContExpr.apply_cont),
            In (d, ac_m) arms_m ->
            Forall
              (fun arg_m =>
                 FlambdaTypingEnv.Typing_env.mem_simple
                   (Some FlambdaBindingTime.Name_mode.normal) tenv arg_m
                 = true)
-             (FlambdaModel.ac_args ac_m)) ->
+             (FlambdaApplyContExpr.ac_args ac_m)) ->
         (forall k, uses_read R X dacc k (old k)) ->
         (forall arm,
            In arm (ti_bindings S _ (snd (switch_parts S sw))) ->
@@ -245,7 +245,7 @@ Definition simplify_switch_down_within_statement : Prop :=
               exists new,
                 uses_read R X dacc' k (new ++ old k)
                 /\ FlambdaModelExitsSpec.exits_shown_all good tenv
-                     (FlambdaModel.Switch s_m arms_m) (cont_of X k)
+                     (FlambdaTermLanguage.Switch s_m arms_m) (cont_of X k)
                      (metadata_of k) new
                 /\ SimplifyExprFormsSpec.uses_know tenv new) ->
            kept dacc dacc' ->

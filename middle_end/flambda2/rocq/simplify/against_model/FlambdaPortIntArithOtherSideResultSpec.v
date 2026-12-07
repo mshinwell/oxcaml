@@ -54,7 +54,7 @@
       with the model's refinement of FlambdaPortIntArithOtherSideSpec.v. *)
 
 From Stdlib Require Import ZArith Bool List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvInvariantSpec FlambdaTypingEnvRefinementSpec
@@ -289,7 +289,7 @@ Definition both_other_side_right_known_statement : Prop :=
        numbering -> T.Typing_env.t -> FlambdaTypingEnv.Typing_env.t -> Prop)
     (type_reads :
        numbering -> T.t -> FlambdaTypeGrammar.flambda_type -> Prop)
-    (simple_reads : numbering -> Simple.t -> FlambdaModel.simple -> Prop)
+    (simple_reads : numbering -> Simple.t -> FlambdaIdentifiers.simple -> Prop)
     (n : numbering)
     (machine_width : Target_system.Machine_width.t)
     (value : Num.t -> Z) (compatible : Num.t -> Prop),
@@ -321,7 +321,7 @@ Definition both_other_side_right_known_statement : Prop :=
         (* The readings of the inputs, at [n]. *)
         forall (tenv : FlambdaTypingEnv.Typing_env.t)
           (ty1_m ty2_m : FlambdaTypeGrammar.flambda_type)
-          (arg1_m arg2_m : FlambdaModel.simple),
+          (arg1_m arg2_m : FlambdaIdentifiers.simple),
           env_reads n te tenv ->
           type_reads n arg1_ty ty1_m ->
           type_reads n arg2_ty ty2_m ->
@@ -352,7 +352,7 @@ Definition both_other_side_left_known_statement : Prop :=
        numbering -> T.Typing_env.t -> FlambdaTypingEnv.Typing_env.t -> Prop)
     (type_reads :
        numbering -> T.t -> FlambdaTypeGrammar.flambda_type -> Prop)
-    (simple_reads : numbering -> Simple.t -> FlambdaModel.simple -> Prop)
+    (simple_reads : numbering -> Simple.t -> FlambdaIdentifiers.simple -> Prop)
     (n : numbering)
     (machine_width : Target_system.Machine_width.t)
     (value : Num.t -> Z) (compatible : Num.t -> Prop),
@@ -384,7 +384,7 @@ Definition both_other_side_left_known_statement : Prop :=
         (* The readings of the inputs, at [n]. *)
         forall (tenv : FlambdaTypingEnv.Typing_env.t)
           (ty1_m ty2_m : FlambdaTypeGrammar.flambda_type)
-          (arg1_m arg2_m : FlambdaModel.simple),
+          (arg1_m arg2_m : FlambdaIdentifiers.simple),
           env_reads n te tenv ->
           type_reads n arg1_ty ty1_m ->
           type_reads n arg2_ty ty2_m ->

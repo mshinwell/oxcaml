@@ -52,7 +52,7 @@
    It follows no file of the compiler and writes out no function of the port. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaBindersSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv.
 From Simplify Require Import Port_monad Kit_laws.
@@ -84,17 +84,17 @@ Definition let_cont_rec_up_statement : Prop :=
     (Us : ocaml_state -> up_readings)
     (Ws : ocaml_state -> rewrite_readings)
     (Is : ocaml_state -> inline_readings) (good : good_type)
-    (covered : FlambdaModel.expr -> Prop)
+    (covered : FlambdaTermLanguage.expr -> Prop)
     (uses_of : ocaml_state -> DAt -> Kc -> uses_type -> Prop)
     (kept : ocaml_state -> DAt -> ocaml_state -> DAt -> Prop)
-    (reads : ocaml_state -> FlE -> FlambdaModel.expr -> Prop)
+    (reads : ocaml_state -> FlE -> FlambdaTermLanguage.expr -> Prop)
     (asks :
        ocaml_state -> DAt -> Typing_env.t -> (Kc -> handler_metadata) ->
-       FlE -> FlambdaModel.expr -> Prop)
+       FlE -> FlambdaTermLanguage.expr -> Prop)
     (answers_of : answers_of_type)
-    (answers_ok : FlambdaModel.expr -> answers -> Prop)
+    (answers_ok : FlambdaTermLanguage.expr -> answers -> Prop)
     (asks_up :
-       ocaml_state -> UAt -> Typing_env.t -> SEt -> FlambdaModel.expr ->
+       ocaml_state -> UAt -> Typing_env.t -> SEt -> FlambdaTermLanguage.expr ->
        Prop)
     (acc_ok : ocaml_state -> UAt -> Prop),
     let St := record_states starts in
@@ -107,13 +107,13 @@ Definition let_cont_rec_up_statement : Prop :=
     (forall (s : ocaml_state) (D_hs : continuation -> inner_data)
        (D_b : inner_data) (tenv : Typing_env.t)
        (handlers : list (continuation * continuation_handler))
-       (body : FlambdaModel.expr) (se : SEt),
+       (body : FlambdaTermLanguage.expr) (se : SEt),
        let_cont_recursive_data (Wks s) D_hs D_b tenv handlers body se ->
        let_cont_rec_data_of (Xs s) D_hs D_b tenv handlers body se) ->
     (* At a recursive [Let_cont], [asks_up] gives the clause. *)
     (forall (s : ocaml_state) (uacc : UAt) (tenv : Typing_env.t) (se : SEt)
        (handlers_m : list (continuation * continuation_handler))
-       (body_m : FlambdaModel.expr),
+       (body_m : FlambdaTermLanguage.expr),
        asks_up s uacc tenv se (Let_cont_recursive handlers_m body_m) ->
        let_cont_rec_asks_up_clause St Rs Xs Ss Wks Us good covered answers_of
          answers_ok acc_ok asks_up s uacc tenv se handlers_m body_m) ->

@@ -40,7 +40,7 @@
    - FlambdaTypingEnvProofs.kind_bottom;
    - FlambdaPrimitiveLawsProofs.kind_eqb_eq;
    - FlambdaTypeGrammarProofs.name_eqb_eq and
-     FlambdaMapProofs.keyed_lookup_in;
+     FlambdaContainerTypesProofs.keyed_lookup_in;
    - FlambdaTypeEqualProofs.type_equal_equivalence;
    - FlambdaSimplifyPruningProofs.types_fit_b_fits.
    One proof follows a proof of the model: [kind_of_name] goes through
@@ -54,8 +54,8 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaMapSpec
-  FlambdaMapProofs FlambdaPrimitiveLawsProofs.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
+  FlambdaContainerTypesProofs FlambdaPrimitiveLawsProofs.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeGrammarProofs FlambdaTypeEqualSpec FlambdaTypeEqualProofs
   FlambdaBindingTime FlambdaEnvAliases FlambdaEnvAliasesSpec

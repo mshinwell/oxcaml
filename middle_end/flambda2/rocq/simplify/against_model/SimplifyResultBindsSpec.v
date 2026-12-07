@@ -54,9 +54,9 @@ From Simplify Require Import Port_monad Kit_laws.
 From Simplify.decl Require Bound_var Downwards_acc Flambda2_types
   Flambda_kind Flambda_primitive Or_invalid Simple Simplified_named
   Simplify_primitive_result.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec.
-From OxCamlFlambda2 Require FlambdaPrimitiveModel.
+From OxCamlFlambda2 Require FlambdaPrimitive.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvInvariantSpec FlambdaMeetSpec FlambdaSimplifyPassSpec.
 From SimplifyAgainstModel Require Export SimplifyBindingSpec
@@ -72,39 +72,39 @@ Import ListNotations.
    primitives that the theorems are about: the arithmetic and the
    comparison of tagged immediates, and physical equality. *)
 Definition binary_primitive_reads (prim : P.binary_primitive)
-    : option FlambdaPrimitiveModel.binary_primitive :=
+    : option FlambdaPrimitive.binary_primitive :=
   match prim with
   | P.Int_arith_ K.Standard_int.Tagged_immediate op =>
     Some
-      (FlambdaPrimitiveModel.Int_arith Standard_tagged_immediate
+      (FlambdaPrimitive.Int_arith Standard_tagged_immediate
          (int_arith_op_of_port op))
   | P.Int_comp K.Standard_int.Tagged_immediate behaviour =>
     Some
-      (FlambdaPrimitiveModel.Int_comp Standard_tagged_immediate
+      (FlambdaPrimitive.Int_comp Standard_tagged_immediate
          (model_behaviour behaviour))
   | P.Phys_equal test =>
-    Some (FlambdaPrimitiveModel.Phys_equal (equality_of_compiler test))
+    Some (FlambdaPrimitive.Phys_equal (equality_of_compiler test))
   | _ => None
   end.
 
 (* This is the model's term of a binary primitive on two simples. *)
-Definition binary_term (prim_m : FlambdaPrimitiveModel.binary_primitive)
+Definition binary_term (prim_m : FlambdaPrimitive.binary_primitive)
     (arg1_m arg2_m : simple) : named :=
-  Prim (FlambdaPrimitiveModel.Binary prim_m) [arg1_m; arg2_m].
+  Prim (FlambdaPrimitive.Binary prim_m) [arg1_m; arg2_m].
 
 (* If a simple has the reading [s_m], its reading as a term is
-   [FlambdaModel.Simple s_m]. A primitive has the reading [d'] if any of
+   [FlambdaTermLanguage.Simple s_m]. A primitive has the reading [d'] if any of
    the four alternatives below relates it to [d']. *)
 Definition result_term_reads (R : readings)
     (term : Simplify.decl.Simplified_named.simplified_named)
     (d' : named) : Prop :=
   match term with
   | Simplify.decl.Simplified_named.Simple s =>
-    exists s_m : simple, simple_reads R s s_m /\ d' = FlambdaModel.Simple s_m
+    exists s_m : simple, simple_reads R s s_m /\ d' = FlambdaTermLanguage.Simple s_m
   | Simplify.decl.Simplified_named.Prim prim _ =>
     primitive_reads R prim d'
     \/ (exists (binary : P.binary_primitive) (arg1 arg2 : Simple.t)
-         (prim_m : FlambdaPrimitiveModel.binary_primitive)
+         (prim_m : FlambdaPrimitive.binary_primitive)
          (arg1_m arg2_m : simple),
          prim = P.Binary binary arg1 arg2
          /\ binary_primitive_reads binary = Some prim_m

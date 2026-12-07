@@ -53,7 +53,7 @@
    4 and 5 the unproved claim [create_invalid_is_invalid]. *)
 
 From Stdlib Require Import ZArith Bool List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaKindModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaKind.
 From OxCamlFlambda2Types Require Import FlambdaSimplifyArithSpec.
 From OxCamlFlambda2Types Require FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaTypingEnvRefinementSpec FlambdaProversSpec
@@ -153,19 +153,19 @@ End One_reading.
    and [arg2_m] is equivalent to [Invalid] in the states that strictly
    satisfy [tenv]. *)
 Definition model_let_is_invalid (tenv : FlambdaTypingEnv.Typing_env.t)
-    (op : P.binary_int_arith_op) (arg1_m arg2_m : FlambdaModel.simple)
+    (op : P.binary_int_arith_op) (arg1_m arg2_m : FlambdaIdentifiers.simple)
     : Prop :=
-  forall (x : FlambdaModel.variable)
-    (declared : FlambdaKindModel.flambda_kind) (body : FlambdaModel.expr),
+  forall (x : FlambdaIdentifiers.variable)
+    (declared : FlambdaKind.flambda_kind) (body : FlambdaTermLanguage.expr),
     FlambdaTypingEnvRefinementSpec.expr_equivalent_under tenv
-      (FlambdaModel.Let x declared
-         (FlambdaModel.Prim
+      (FlambdaTermLanguage.Let x declared
+         (FlambdaTermLanguage.Prim
             (Model.Binary
-               (Model.Int_arith FlambdaKindModel.Standard_tagged_immediate
+               (Model.Int_arith FlambdaKind.Standard_tagged_immediate
                   (int_arith_op_of_port op)))
             [arg1_m; arg2_m])
          body)
-      FlambdaModel.Invalid.
+      FlambdaTermLanguage.Invalid.
 
 (* ======================================================================== *)
 (* 1. The right argument has known numbers, the left is not known           *)
@@ -216,7 +216,7 @@ Definition term_invalid_right_known_statement : Prop :=
           type_reads n arg1_ty ty1_m ->
           type_reads n arg2_ty ty2_m ->
           (* The model's premises. *)
-          forall arg1_m arg2_m : FlambdaModel.simple,
+          forall arg1_m arg2_m : FlambdaIdentifiers.simple,
             FlambdaSimplifyPrimitivesSpec.argument_type tenv arg1_m ty1_m ->
             FlambdaSimplifyPrimitivesSpec.argument_type tenv arg2_m ty2_m ->
             FlambdaProversSpec.well_formed_input tenv ty1_m ->
@@ -261,7 +261,7 @@ Definition term_invalid_left_prover_statement : Prop :=
         type_reads n arg1_ty ty1_m ->
         type_reads n arg2_ty ty2_m ->
         (* The model's premises. *)
-        forall arg1_m arg2_m : FlambdaModel.simple,
+        forall arg1_m arg2_m : FlambdaIdentifiers.simple,
           FlambdaSimplifyPrimitivesSpec.argument_type tenv arg1_m ty1_m ->
           FlambdaSimplifyPrimitivesSpec.argument_type tenv arg2_m ty2_m ->
           FlambdaProversSpec.well_formed_input tenv ty1_m ->
@@ -299,7 +299,7 @@ Definition term_invalid_right_prover_statement : Prop :=
         type_reads n arg1_ty ty1_m ->
         type_reads n arg2_ty ty2_m ->
         (* The model's premises. *)
-        forall arg1_m arg2_m : FlambdaModel.simple,
+        forall arg1_m arg2_m : FlambdaIdentifiers.simple,
           FlambdaSimplifyPrimitivesSpec.argument_type tenv arg1_m ty1_m ->
           FlambdaSimplifyPrimitivesSpec.argument_type tenv arg2_m ty2_m ->
           FlambdaProversSpec.well_formed_input tenv ty1_m ->

@@ -64,7 +64,7 @@
    names functions of the Rocq text of Simplify and writes out none. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaBindersSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv.
 From Simplify Require Import Port_monad Kit_laws.
@@ -92,7 +92,7 @@ Local Abbreviation EPAt :=
   Simplify.decl.Continuation_extra_params_and_args.t.
 Local Abbreviation RIDs := Simplify.decl.Apply_cont_rewrite_id.Set_.t.
 Local Abbreviation asks_up_type :=
-  (ocaml_state -> UAt -> Typing_env.t -> SEt -> FlambdaModel.expr -> Prop).
+  (ocaml_state -> UAt -> Typing_env.t -> SEt -> FlambdaTermLanguage.expr -> Prop).
 
 (* ======================================================================== *)
 (* 1. The data of a [Let_cont] that is not recursive                        *)
@@ -104,7 +104,7 @@ Local Abbreviation asks_up_type :=
    the simplified handler has [D_h] under some environment. *)
 Definition let_cont_data_of (X : expr_readings) (D_h D_b : inner_data)
     (tenv : Typing_env.t) (k : continuation) (h : continuation_handler)
-    (body : FlambdaModel.expr) (se : SEt) : Prop :=
+    (body : FlambdaTermLanguage.expr) (se : SEt) : Prop :=
   exists (rest : SEu.simplified_lets_and_let_conts_)
     (t : SEu.simplified_terminator_)
     (r : Simplify.decl.Removed_operations.t) (c at_unit_toplevel : bool)
@@ -138,7 +138,7 @@ Definition answers_inside (k : continuation) (h : continuation_handler)
 (* The world at which the handler and the body are rebuilt: the term, an
    environment and the answers inside, with no names so far. *)
 Definition inside_world (tenv : Typing_env.t) (after_in : answers)
-    (e_m : FlambdaModel.expr) : up_world :=
+    (e_m : FlambdaTermLanguage.expr) : up_world :=
   {| uw_tenv := tenv; uw_after := after_in; uw_names := [];
      uw_term := e_m |}.
 
@@ -163,7 +163,7 @@ Definition up_end_asks (St : states) (Xs : ocaml_state -> expr_readings)
   /\ Simplify.env.Upwards_acc.flow_result (ua_text (Xs x) uacc_e)
      = Simplify.env.Upwards_acc.flow_result (ua_text (Xs s) uacc)
   /\ acc_ok x uacc_e
-  /\ forall e' : FlambdaModel.expr,
+  /\ forall e' : FlambdaTermLanguage.expr,
        rebuilt_reads (Xs x0) re_b e' ->
        uacc_names (Xs x0) (Us x0) uacc_e0
          ([] ++ free_variables_of_expr e') ->
@@ -187,11 +187,11 @@ Definition up_body_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
     (Us : ocaml_state -> up_readings) (good : good_type)
-    (covered : FlambdaModel.expr -> Prop) (answers_of : answers_of_type)
-    (answers_ok : FlambdaModel.expr -> answers -> Prop)
+    (covered : FlambdaTermLanguage.expr -> Prop) (answers_of : answers_of_type)
+    (answers_ok : FlambdaTermLanguage.expr -> answers -> Prop)
     (acc_ok : ocaml_state -> UAt -> Prop) (A : asks_up_type)
     (s : ocaml_state) (uacc : UAt) (tenv : Typing_env.t)
-    (names : list variable) (body_m : FlambdaModel.expr)
+    (names : list variable) (body_m : FlambdaTermLanguage.expr)
     (after_in : answers) (cont : Kc) (no1 : NOt) (cm1 : CMt) (ue1 : UEt)
     (se_b : SEt) (v' w : ocaml_state) (uacc_b2 : UAt) : Prop :=
   ok St w
@@ -229,12 +229,12 @@ Definition up_handler_asks (St : states) (Rs : ocaml_state -> readings)
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
     (Us : ocaml_state -> up_readings) (good : good_type)
-    (covered : FlambdaModel.expr -> Prop) (answers_of : answers_of_type)
-    (answers_ok : FlambdaModel.expr -> answers -> Prop)
+    (covered : FlambdaTermLanguage.expr -> Prop) (answers_of : answers_of_type)
+    (answers_ok : FlambdaTermLanguage.expr -> answers -> Prop)
     (acc_ok : ocaml_state -> UAt -> Prop) (A : asks_up_type)
     (s : ocaml_state) (uacc : UAt) (tenv : Typing_env.t)
     (names : list variable) (h_m : continuation_handler)
-    (body_m : FlambdaModel.expr) (after_in : answers) (cont : Kc)
+    (body_m : FlambdaTermLanguage.expr) (after_in : answers) (cont : Kc)
     (at_unit_toplevel : bool) (rewrite_ids : RIDs) (is_cold0 : bool)
     (no1 : NOt) (cm1 : CMt) (ue1 : UEt) (params : BPs) (epa : EPAt)
     (sh se_b : SEt) (target : Typing_env.t) (v : ocaml_state) (uacc2 : UAt)
@@ -277,12 +277,12 @@ Definition let_cont_asks_up_clause (St : states)
     (Rs : ocaml_state -> readings) (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
     (Us : ocaml_state -> up_readings) (good : good_type)
-    (covered : FlambdaModel.expr -> Prop) (answers_of : answers_of_type)
-    (answers_ok : FlambdaModel.expr -> answers -> Prop)
+    (covered : FlambdaTermLanguage.expr -> Prop) (answers_of : answers_of_type)
+    (answers_ok : FlambdaTermLanguage.expr -> answers -> Prop)
     (acc_ok : ocaml_state -> UAt -> Prop) (A : asks_up_type)
     (s : ocaml_state) (uacc : UAt) (tenv : Typing_env.t) (se : SEt)
     (k_m : continuation) (h_m : continuation_handler)
-    (body_m : FlambdaModel.expr) : Prop :=
+    (body_m : FlambdaTermLanguage.expr) : Prop :=
   (* CR-someday mshinwell: This conjunct leaves out bodies that contain code
      that is not closed ([code_closed]). *)
   code_closed body_m = true
@@ -325,15 +325,15 @@ Definition let_cont_asks_up_monotone_statement : Prop :=
     (Xs : ocaml_state -> expr_readings)
     (Ss : ocaml_state -> switch_readings) (Wks : ocaml_state -> in_work)
     (Us : ocaml_state -> up_readings) (good : good_type)
-    (covered : FlambdaModel.expr -> Prop) (answers_of : answers_of_type)
-    (answers_ok : FlambdaModel.expr -> answers -> Prop)
+    (covered : FlambdaTermLanguage.expr -> Prop) (answers_of : answers_of_type)
+    (answers_ok : FlambdaTermLanguage.expr -> answers -> Prop)
     (acc_ok : ocaml_state -> UAt -> Prop) (A A' : asks_up_type),
     (forall (s : ocaml_state) (uacc : UAt) (tenv : Typing_env.t) (se : SEt)
-       (e_m : FlambdaModel.expr),
+       (e_m : FlambdaTermLanguage.expr),
        A s uacc tenv se e_m -> A' s uacc tenv se e_m) ->
     forall (s : ocaml_state) (uacc : UAt) (tenv : Typing_env.t) (se : SEt)
       (k_m : continuation) (h_m : continuation_handler)
-      (body_m : FlambdaModel.expr),
+      (body_m : FlambdaTermLanguage.expr),
       let_cont_asks_up_clause St Rs Xs Ss Wks Us good covered answers_of
         answers_ok acc_ok A s uacc tenv se k_m h_m body_m ->
       let_cont_asks_up_clause St Rs Xs Ss Wks Us good covered answers_of
@@ -358,7 +358,7 @@ Definition answers_related (Rs : ocaml_state -> readings)
   exists handler_of : Kc -> continuation_handler,
     uacc_relates (Rs s) (Xs s) (Us s) (Ws s) (Is s) handler_of uacc after
     /\ forall (k : Kc) (kept_params : list variable)
-         (kept_kinds : list flambda_kind) (handler' : FlambdaModel.expr),
+         (kept_kinds : list flambda_kind) (handler' : FlambdaTermLanguage.expr),
          inlined_to (Xs s) (Us s) (Is s) uacc k kept_params kept_kinds
            handler' ->
          exists (target tenv_use : Typing_env.t) (args : list simple),

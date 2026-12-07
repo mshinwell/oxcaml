@@ -52,7 +52,7 @@
    ([lifting_types_keep], SimplifyLetContToKeptHandlerTraceSpec.v). *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaValueSpec FlambdaSemanticsSpec FlambdaAlphaSpec FlambdaNominalSpec
   FlambdaBindersSpec FlambdaSubkindSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
@@ -90,10 +90,10 @@ Local Abbreviation uses_of_type :=
 Local Abbreviation kept_type :=
   (ocaml_state -> DAt -> ocaml_state -> DAt -> Prop).
 Local Abbreviation reads_type :=
-  (ocaml_state -> FlE -> FlambdaModel.expr -> Prop).
+  (ocaml_state -> FlE -> FlambdaTermLanguage.expr -> Prop).
 Local Abbreviation asks_type :=
   (ocaml_state -> DAt -> Typing_env.t -> (Kc -> handler_metadata) -> FlE ->
-   FlambdaModel.expr -> Prop).
+   FlambdaTermLanguage.expr -> Prop).
 
 (* ======================================================================== *)
 (* 1. One run at the inlined form                                           *)
@@ -110,14 +110,14 @@ Definition let_cont_down_run_statement : Prop :=
     (Us : ocaml_state -> up_readings)
     (Ws : ocaml_state -> rewrite_readings)
     (Is : ocaml_state -> inline_readings) (good : good_type)
-    (covered : FlambdaModel.expr -> Prop) (uses_of : uses_of_type)
+    (covered : FlambdaTermLanguage.expr -> Prop) (uses_of : uses_of_type)
     (kept : kept_type) (reads : reads_type) (asks : asks_type)
     (answers_of : answers_of_type)
     (answers_ok :
-       FlambdaModel.expr -> FlambdaModelExitsSpec.answers -> Prop)
+       FlambdaTermLanguage.expr -> FlambdaModelExitsSpec.answers -> Prop)
     (asks_up :
        ocaml_state -> Simplify.decl.Upwards_acc.t -> Typing_env.t ->
-       SEt -> FlambdaModel.expr -> Prop)
+       SEt -> FlambdaTermLanguage.expr -> Prop)
     (acc_ok : ocaml_state -> Simplify.decl.Upwards_acc.t -> Prop),
     let St := record_states starts in
     (* The reading of a held continuation is the same at later states. *)
@@ -135,7 +135,7 @@ Definition let_cont_down_run_statement : Prop :=
       forall (w : down_world) (dacc : DAt) (expr : FlE)
         (down_to_up : dtu_type) (n : nat) (s : ocaml_state)
         (out : SEt * DAt) (s' : ocaml_state) (k_m : continuation)
-        (h_m : continuation_handler) (body_m : FlambdaModel.expr),
+        (h_m : continuation_handler) (body_m : FlambdaTermLanguage.expr),
         ok St s ->
         held St s (dacc, expr) ->
         dw_term w = Let_cont_non_recursive k_m h_m body_m ->
@@ -168,14 +168,14 @@ Definition let_cont_both_down_statement : Prop :=
     (Us : ocaml_state -> up_readings)
     (Ws : ocaml_state -> rewrite_readings)
     (Is : ocaml_state -> inline_readings) (good : good_type)
-    (covered : FlambdaModel.expr -> Prop) (uses_of : uses_of_type)
+    (covered : FlambdaTermLanguage.expr -> Prop) (uses_of : uses_of_type)
     (kept : kept_type) (reads : reads_type) (asks : asks_type)
     (answers_of : answers_of_type)
     (answers_ok :
-       FlambdaModel.expr -> FlambdaModelExitsSpec.answers -> Prop)
+       FlambdaTermLanguage.expr -> FlambdaModelExitsSpec.answers -> Prop)
     (asks_up :
        ocaml_state -> Simplify.decl.Upwards_acc.t -> Typing_env.t ->
-       SEt -> FlambdaModel.expr -> Prop)
+       SEt -> FlambdaTermLanguage.expr -> Prop)
     (acc_ok : ocaml_state -> Simplify.decl.Upwards_acc.t -> Prop),
     let St := record_states starts in
     (* The reading of a held continuation is the same at later states. *)
@@ -189,13 +189,13 @@ Definition let_cont_both_down_statement : Prop :=
     lifting_fold_keeps St ->
     lifting_types_keep St ->
     (* Both implications concern non-recursive [Let_cont] terms. *)
-    (forall (s : ocaml_state) (expr : FlE) (e_m : FlambdaModel.expr),
+    (forall (s : ocaml_state) (expr : FlE) (e_m : FlambdaTermLanguage.expr),
        is_let_cont e_m -> reads s expr e_m ->
        let_cont_reads_clause St s expr) ->
     (forall (s : ocaml_state) (dacc : DAt) (tenv : Typing_env.t)
        (metadata_of : Kc -> handler_metadata) (expr : FlE)
        (k_m : continuation) (h_m : continuation_handler)
-       (body_m : FlambdaModel.expr),
+       (body_m : FlambdaTermLanguage.expr),
        asks s dacc tenv metadata_of expr
          (Let_cont_non_recursive k_m h_m body_m) ->
        let_cont_asks_clause St Rs Xs Ss Wks good covered uses_of kept reads

@@ -51,7 +51,7 @@ From SimplifyAgainstModel Require SimplifyExprGeneralChoiceProofs.
 (* The way up: the names of the way in the tree up                               *)
 (* ======================================================================== *)
 
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaValueSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaValueSpec
   FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaExitWorldSpec
   FlambdaBindersSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypingEnv FlambdaTypingEnvSpec
@@ -86,11 +86,11 @@ Lemma rebuild_apply_cont_up_acc :
   forall (R : readings) (X : expr_readings) (U : up_readings),
     cmaps X -> apply_conts X -> up_texts X -> up_terms R X U ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
-                   FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
+                   FlambdaValueSpec.static_env -> FlambdaSemanticsStateSpec.env ->
                    Prop)
       (tenv : FlambdaTypingEnv.Typing_env.t)
       (after : FlambdaModelExitsSpec.answers)
-      (names : list FlambdaModel.variable) (ac_m : FlambdaModel.apply_cont)
+      (names : list FlambdaIdentifiers.variable) (ac_m : FlambdaApplyContExpr.apply_cont)
       (ac : Simplify.decl.Apply_cont_expr.t)
       (args : list Simplify.decl.Simple.t)
       (id : Simplify.decl.Apply_cont_rewrite_id.t)
@@ -99,17 +99,17 @@ Lemma rebuild_apply_cont_up_acc :
       (Q : Simplify.decl.Rebuilt_expr.t * Simplify.decl.Upwards_acc.t
            -> Prop),
       apply_cont_described R X tenv ac_m ac args ->
-      FlambdaModel.ac_trap_action ac_m = None ->
+      FlambdaApplyContExpr.ac_trap_action ac_m = None ->
       specialised_to X U uacc (fst (fst (ac_parts X ac))) id = None ->
       stays X uacc (fst (fst (ac_parts X ac)))
       \/ unreachable X uacc (fst (fst (ac_parts X ac))) ->
       uacc_answers X uacc after ->
       uacc_names X U uacc names ->
       (forall (re : Simplify.decl.Rebuilt_expr.t)
-         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
+         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaTermLanguage.expr),
          rebuilt_reads X re e' ->
          FlambdaModelExitsSpec.rebuilt_under good tenv after
-           (FlambdaModel.Apply_cont ac_m) e' ->
+           (FlambdaTermLanguage.Apply_cont ac_m) e' ->
          ue_of X uacc' = ue_of X uacc ->
          Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc')
          = Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc) ->
@@ -311,9 +311,9 @@ Proof.
   - split; [rewrite Hl2, Hl1; reflexivity | rewrite Hf2, Hf1; reflexivity].
 Qed.
 
-From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaMapSpec
+From OxCamlFlambda2 Require Import FlambdaKind FlambdaContainerTypesSpec
   FlambdaNominalSpec FlambdaUnusedParamsSpec.
-From OxCamlFlambda2 Require FlambdaApplySpec.
+From OxCamlFlambda2 Require FlambdaInlineSpec.
 From SimplifyAgainstModel Require Import SimplifyContractsSpec
   SimplifyExprInlineReadingsSpec SimplifyExprInlineContractsSpec
   SimplifyApplyContDropInlineSpec SimplifyApplyContInlineProofs
@@ -330,11 +330,11 @@ Lemma rebuild_apply_cont_dropping_acc :
     cmaps X -> apply_conts X -> up_texts X -> up_terms R X U ->
     rewrites R X W ->
     forall (good : FlambdaTypingEnv.Typing_env.t ->
-                   FlambdaValueSpec.static_env -> FlambdaStateSpec.env ->
+                   FlambdaValueSpec.static_env -> FlambdaSemanticsStateSpec.env ->
                    Prop)
       (tenv : FlambdaTypingEnv.Typing_env.t)
       (after : FlambdaModelExitsSpec.answers) (mask : list bool)
-      (names : list FlambdaModel.variable) (ac_m : FlambdaModel.apply_cont)
+      (names : list FlambdaIdentifiers.variable) (ac_m : FlambdaApplyContExpr.apply_cont)
       (ac : Simplify.decl.Apply_cont_expr.t)
       (args : list Simplify.decl.Simple.t)
       (id : Simplify.decl.Apply_cont_rewrite_id.t)
@@ -343,19 +343,19 @@ Lemma rebuild_apply_cont_dropping_acc :
       (Q : Simplify.decl.Rebuilt_expr.t * Simplify.decl.Upwards_acc.t
            -> Prop),
       apply_cont_described R X tenv ac_m ac args ->
-      FlambdaModel.ac_trap_action ac_m = None ->
+      FlambdaApplyContExpr.ac_trap_action ac_m = None ->
       specialised_to X U uacc (fst (fst (ac_parts X ac))) id = None ->
       stays_dropping X W uacc (fst (fst (ac_parts X ac))) mask
       \/ unreachable_dropping X W uacc (fst (fst (ac_parts X ac))) mask ->
       uacc_answers_dropping X W uacc (fst (fst (ac_parts X ac))) mask after ->
       uacc_names X U uacc names ->
       (forall (re : Simplify.decl.Rebuilt_expr.t)
-         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
+         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaTermLanguage.expr),
          rebuilt_reads X re e' ->
          FlambdaModelExitsSpec.rebuilt_under good tenv
            (FlambdaModelExitsSpec.answers_dropping
-              (FlambdaModel.ac_continuation ac_m) (Some mask) after)
-           (FlambdaModel.Apply_cont ac_m) e' ->
+              (FlambdaApplyContExpr.ac_continuation ac_m) (Some mask) after)
+           (FlambdaTermLanguage.Apply_cont ac_m) e' ->
          ue_of X uacc' = ue_of X uacc ->
          Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc')
          = Simplify.env.Upwards_acc.creation_dacc (ua_text X uacc) ->
@@ -562,13 +562,13 @@ Lemma rebuild_ac_dropped_inlined_acc :
     rewrites R X W ->
     forall (good good' : FlambdaTypingEnv.Typing_env.t ->
                          FlambdaValueSpec.static_env ->
-                         FlambdaStateSpec.env -> Prop)
+                         FlambdaSemanticsStateSpec.env -> Prop)
       (tenv target_env : FlambdaTypingEnv.Typing_env.t)
       (after : FlambdaModelExitsSpec.answers) (mask : list bool)
-      (params : list FlambdaModel.variable)
-      (metadata : FlambdaModel.handler_metadata)
-      (handler handler' : FlambdaModel.expr)
-      (names : list FlambdaModel.variable) (ac_m : FlambdaModel.apply_cont)
+      (params : list FlambdaIdentifiers.variable)
+      (metadata : FlambdaTermLanguage.handler_metadata)
+      (handler handler' : FlambdaTermLanguage.expr)
+      (names : list FlambdaIdentifiers.variable) (ac_m : FlambdaApplyContExpr.apply_cont)
       (ac : Simplify.decl.Apply_cont_expr.t)
       (args : list Simplify.decl.Simple.t)
       (id : Simplify.decl.Apply_cont_rewrite_id.t)
@@ -577,48 +577,48 @@ Lemma rebuild_ac_dropped_inlined_acc :
       (Q : Simplify.decl.Rebuilt_expr.t * Simplify.decl.Upwards_acc.t
            -> Prop),
       apply_cont_described R X tenv ac_m ac args ->
-      FlambdaModel.ac_trap_action ac_m = None ->
+      FlambdaApplyContExpr.ac_trap_action ac_m = None ->
       specialised_to X U uacc (fst (fst (ac_parts X ac))) id = None ->
       shortcut_of X uacc (fst (fst (ac_parts X ac))) = None ->
       rewrite_mask X W uacc (fst (fst (ac_parts X ac))) mask ->
       inlined_to X U I uacc (fst (fst (ac_parts X ac))) params
-        (FlambdaModel.hm_params_kinds metadata) handler' ->
+        (FlambdaTermLanguage.hm_params_kinds metadata) handler' ->
       uacc_rebuilds X I uacc ->
-      FlambdaMapSpec.distinct params = true ->
-      (forall args_m : list FlambdaModel.simple,
+      FlambdaContainerTypesSpec.distinct params = true ->
+      (forall args_m : list FlambdaIdentifiers.simple,
          Forall2 (simple_reads R) (FlambdaUnusedParamsSpec.keep mask args)
            args_m ->
-         forall x : FlambdaModel.variable,
+         forall x : FlambdaIdentifiers.variable,
            In x (FlambdaUnusedParamsSpec.keep (own_mask params args_m) params)
-           -> ~ FlambdaNominalSpec.var_free_in_simples x
+           -> ~ FlambdaFreeNamesRelationsSpec.var_free_in_simples x
                   (FlambdaUnusedParamsSpec.keep (own_mask params args_m)
                      args_m)) ->
       FlambdaModelExitsSpec.application_starts good good' params metadata
-        tenv (FlambdaUnusedParamsSpec.keep mask (FlambdaModel.ac_args ac_m))
+        tenv (FlambdaUnusedParamsSpec.keep mask (FlambdaApplyContExpr.ac_args ac_m))
         target_env ->
       FlambdaModelExitsSpec.answers_stable params after ->
       FlambdaModelExitsSpec.rebuilt_under good' target_env after handler
         handler' ->
       uacc_names X U uacc names ->
       (forall (re : Simplify.decl.Rebuilt_expr.t)
-         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaModel.expr),
+         (uacc' : Simplify.decl.Upwards_acc.t) (e' : FlambdaTermLanguage.expr),
          rebuilt_reads X re e' ->
          FlambdaModelExitsSpec.rebuilt_under good tenv
            (FlambdaModelExitsSpec.answers_dropping
-              (FlambdaModel.ac_continuation ac_m) (Some mask)
+              (FlambdaApplyContExpr.ac_continuation ac_m) (Some mask)
               (FlambdaModelExitsSpec.answers_through
-                 (FlambdaModel.ac_continuation ac_m) params metadata handler
+                 (FlambdaApplyContExpr.ac_continuation ac_m) params metadata handler
                  after))
-           (FlambdaModel.Apply_cont ac_m) e' ->
-         (exists args_m : list FlambdaModel.simple,
+           (FlambdaTermLanguage.Apply_cont ac_m) e' ->
+         (exists args_m : list FlambdaIdentifiers.simple,
             Forall2 (simple_reads R) (FlambdaUnusedParamsSpec.keep mask args)
               args_m
             /\ e'
-               = FlambdaApplySpec.let_params
+               = FlambdaInlineSpec.let_params
                    (FlambdaUnusedParamsSpec.keep (own_mask params args_m)
                       params)
                    (FlambdaUnusedParamsSpec.keep (own_mask params args_m)
-                      (FlambdaModel.hm_params_kinds metadata))
+                      (FlambdaTermLanguage.hm_params_kinds metadata))
                    (FlambdaUnusedParamsSpec.keep (own_mask params args_m)
                       args_m)
                    handler') ->
@@ -683,7 +683,7 @@ Proof.
   intros r (t & -> & Hac3). cbv beta iota.
   pose proof (Forall2_keep _ mask0 _ _ Hargs) as Hargs'.
   set (mask := own_mask params (keep mask0 args_m')).
-  set (e0 := FlambdaApplySpec.let_params (keep mask params)
+  set (e0 := FlambdaInlineSpec.let_params (keep mask params)
                (keep mask (hm_params_kinds metadata))
                (keep mask (keep mask0 args_m')) handler').
   eapply (if_returns_bind _ _
@@ -894,11 +894,11 @@ Qed.
    model's continuation. *)
 Lemma described_cont :
   forall (R : readings) (X : expr_readings)
-    (tenv : FlambdaTypingEnv.Typing_env.t) (ac_m : FlambdaModel.apply_cont)
+    (tenv : FlambdaTypingEnv.Typing_env.t) (ac_m : FlambdaApplyContExpr.apply_cont)
     (ac : Simplify.decl.Apply_cont_expr.t)
     (args : list Simplify.decl.Simple.t),
     apply_cont_described R X tenv ac_m ac args ->
-    cont_of X (fst (fst (ac_parts X ac))) = FlambdaModel.ac_continuation ac_m.
+    cont_of X (fst (fst (ac_parts X ac))) = FlambdaApplyContExpr.ac_continuation ac_m.
 Proof.
   intros R X tenv ac_m ac args [Hac _]. unfold apply_cont_reads in Hac.
   destruct (ac_parts X ac) as [[c a] t]. exact (proj1 Hac).
@@ -968,10 +968,10 @@ Proof.
               (Simplify.Simplify_apply_cont_expr.rebuild_apply_cont args
                  id ac uacc rebuilt_pair)
               (fun p =>
-                 exists e'' : FlambdaModel.expr,
+                 exists e'' : FlambdaTermLanguage.expr,
                    rebuilt_reads X (fst p) e''
                    /\ FlambdaModelExitsSpec.rebuilt_under good (uw_tenv w)
-                        (uw_after w) (FlambdaModel.Apply_cont ac_m) e''
+                        (uw_after w) (FlambdaTermLanguage.Apply_cont ac_m) e''
                    /\ ue_of X (snd p) = ue_of X uacc
                    /\ Simplify.env.Upwards_acc.creation_dacc
                         (ua_text X (snd p))
@@ -1025,13 +1025,13 @@ Proof.
              & Hfree)
            | (Hunr & Huse)].
       - destruct (Hsrel Hstays) as (metadata & passes & after0 & Hweak & Hus).
-        destruct (Hus id tenv_in (FlambdaModel.ac_args ac_m) extra_m lets Hpu)
+        destruct (Hus id tenv_in (FlambdaApplyContExpr.ac_args ac_m) extra_m lets Hpu)
           as (Hpass & Hstab).
         rewrite Hcont in Hweak, Hpass.
         assert (Hacm :
-                  FlambdaModel.Apply_cont_expr
-                    (FlambdaModel.ac_continuation ac_m)
-                    (FlambdaModel.ac_args ac_m) None
+                  FlambdaApplyContExpr.Apply_cont_expr
+                    (FlambdaApplyContExpr.ac_continuation ac_m)
+                    (FlambdaApplyContExpr.ac_args ac_m) None
                   = ac_m)
           by (destruct ac_m; cbn in *; subst; reflexivity).
         rewrite Hacm in Hpass.
@@ -1067,14 +1067,14 @@ Proof.
     destruct (Hmask mask Hrw) as [Hp Hkd].
     destruct (Hkept mask Hrw)
       as (md_k & target_k & Hmdk & Hdistf & Hstab & Hrebk & Hstk).
-    pose proof (Hstk id (uw_tenv w) (FlambdaModel.ac_args ac_m) Hiu)
+    pose proof (Hstk id (uw_tenv w) (FlambdaApplyContExpr.ac_args ac_m) Hiu)
       as Hstart.
-    assert (Hkinds : FlambdaModel.hm_params_kinds md_k = kinds).
+    assert (Hkinds : FlambdaTermLanguage.hm_params_kinds md_k = kinds).
     { destruct Hmdk as [Hk _]. rewrite Hk.
       unfold FlambdaUnusedParamsSpec.keep_all_or. symmetry. exact Hkd. }
     assert (Hin' :
               inlined_to X U I uacc (fst (fst (ac_parts X ac))) params
-                (FlambdaModel.hm_params_kinds md_k) handler')
+                (FlambdaTermLanguage.hm_params_kinds md_k) handler')
       by (rewrite Hkinds; exact Hin).
     pose proof (described_cont R X (uw_tenv w) ac_m ac args Hdesc) as Hcont.
     apply (rebuild_ac_dropped_inlined_acc R X U I W C A T TM IT HI CS SE RW

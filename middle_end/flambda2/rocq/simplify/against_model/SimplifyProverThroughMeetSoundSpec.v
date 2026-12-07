@@ -54,7 +54,7 @@ From Simplify Require Import Port_monad.
 From SimplifyAgainstModel Require Import SimplifyReadingsSpec
   SimplifyCodesDecl SimplifyStatesSpec SimplifyStateLawsMachineSpec
   FlambdaModelIntArithKindsSpec SimplifyBinaryIntArithKindsCorrectSpec.
-From OxCamlFlambda2 Require Import FlambdaKindModel FlambdaPrimitiveSpec.
+From OxCamlFlambda2 Require Import FlambdaKind FlambdaPrimitiveSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypingEnv
   FlambdaProvers.
 Import ListNotations.

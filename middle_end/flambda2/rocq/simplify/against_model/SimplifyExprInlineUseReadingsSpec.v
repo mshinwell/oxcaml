@@ -41,7 +41,7 @@
    (SimplifyLetContAnswersAtUseSpec.v). *)
 
 From Stdlib Require Import List.
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From OxCamlFlambda2Types Require FlambdaTypingEnv.
 From Simplify.decl Require Apply_cont_rewrite_id Continuation Upwards_acc.
 
@@ -55,5 +55,5 @@ Record inline_use_readings : Type := {
     Simplify.decl.Upwards_acc.t -> Simplify.decl.Continuation.t ->
     option
       (Simplify.decl.Apply_cont_rewrite_id.t
-       * FlambdaTypingEnv.Typing_env.t * list FlambdaModel.simple)
+       * FlambdaTypingEnv.Typing_env.t * list FlambdaIdentifiers.simple)
 }.

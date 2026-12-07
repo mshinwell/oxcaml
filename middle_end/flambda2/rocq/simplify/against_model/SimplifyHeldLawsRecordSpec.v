@@ -60,10 +60,10 @@ Definition contents_held_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (tc : table_view Simplify.decl.Simple.t
             Simplify.decl.Int_ids.Const.Descr.t)
-    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
+    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaIdentifiers.const ->
           Prop)
     (N : Type) (tn : table_view Simplify.decl.Simple.t N)
-    (nr : N -> FlambdaModel.variable -> Prop)
+    (nr : N -> FlambdaIdentifiers.variable -> Prop)
     (s : ocaml_state) (nums : Num.Set_.t) (c : Num.t),
     state_laws (record_states starts) Rs tc cr tn nr T.alias_type_of ->
     ok (record_states starts) s -> held (record_states starts) s nums ->
@@ -74,10 +74,10 @@ Definition pair_contents_held_statement : Prop :=
   forall (starts : run_start -> Prop) (Rs : ocaml_state -> readings)
     (tc : table_view Simplify.decl.Simple.t
             Simplify.decl.Int_ids.Const.Descr.t)
-    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaModel.const ->
+    (cr : Simplify.decl.Int_ids.Const.Descr.t -> FlambdaIdentifiers.const ->
           Prop)
     (N : Type) (tn : table_view Simplify.decl.Simple.t N)
-    (nr : N -> FlambdaModel.variable -> Prop)
+    (nr : N -> FlambdaIdentifiers.variable -> Prop)
     (s : ocaml_state) (ps : Num.Pair.Set_.t) (p : Num.t * Num.t),
     state_laws (record_states starts) Rs tc cr tn nr T.alias_type_of ->
     ok (record_states starts) s -> held (record_states starts) s ps ->

@@ -32,7 +32,7 @@
 
    This file follows no file of the compiler. *)
 
-From OxCamlFlambda2 Require FlambdaModel.
+From OxCamlFlambda2 Require FlambdaTermLanguage.
 From Simplify Require Import Port_monad Kit_laws.
 From SimplifyAgainstModel Require Import FlambdaPortIntArithInvalidSpec
   SimplifyReadingsSpec SimplifyExprContractsSpec SimplifyMachineSpec
@@ -353,7 +353,7 @@ Proof. reflexivity. Qed.
    the earlier state. *)
 Lemma simple_reads_later (St : states) (Rs : ocaml_state -> readings)
     (F : readings_follow St Rs) (s s' : ocaml_state)
-    (v : Simplify.decl.Simple.t) (m : FlambdaModel.simple) :
+    (v : Simplify.decl.Simple.t) (m : FlambdaIdentifiers.simple) :
   simple_reads (Rs s) v m -> stays St s s' -> held St s v ->
   simple_reads (Rs s') v m.
 Proof.
@@ -363,7 +363,7 @@ Qed.
 
 Lemma simple_reads_earlier (St : states) (Rs : ocaml_state -> readings)
     (F : readings_follow St Rs) (s s' : ocaml_state)
-    (v : Simplify.decl.Simple.t) (m : FlambdaModel.simple) :
+    (v : Simplify.decl.Simple.t) (m : FlambdaIdentifiers.simple) :
   simple_reads (Rs s') v m -> stays St s s' -> held St s v ->
   simple_reads (Rs s) v m.
 Proof.

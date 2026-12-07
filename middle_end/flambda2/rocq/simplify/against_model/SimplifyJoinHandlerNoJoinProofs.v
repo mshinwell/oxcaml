@@ -35,8 +35,8 @@
    model. 2. The handler is shown. 3. Two texts. 4. The statement. *)
 
 From Stdlib Require Import ZArith List Bool Lia.
-From OxCamlFlambda2 Require Import FlambdaModel FlambdaKindModel
-  FlambdaMapSpec FlambdaMapProofs FlambdaValueSpec FlambdaSemanticsSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec FlambdaContainerTypesProofs FlambdaValueSpec FlambdaSemanticsSpec
   FlambdaPrimitiveSpec FlambdaClosuresSpec FlambdaSubkindSpec
   FlambdaRangeSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar

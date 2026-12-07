@@ -47,7 +47,8 @@
    term. *)
 
 From Stdlib Require Import ZArith List.
-From OxCamlFlambda2 Require FlambdaModel FlambdaSemanticsSpec
+From OxCamlFlambda2 Require Import FlambdaBindersSpec.
+From OxCamlFlambda2 Require FlambdaTermLanguage FlambdaSemanticsSpec
   FlambdaExitWorldSpec.
 From Simplify Require Import Port_monad Kit_laws.
 Require Simplify.env.Downwards_acc Simplify.env.Upwards_acc
@@ -79,7 +80,7 @@ Record up_readings : Type := {
      set; it leaves out a variable whose count is zero at every name mode.
      No claim requires this reading. *)
   names_of :
-    Simplify.decl.Name_occurrences.t -> list FlambdaModel.variable
+    Simplify.decl.Name_occurrences.t -> list FlambdaIdentifiers.variable
 }.
 
 (* ======================================================================== *)
@@ -166,7 +167,7 @@ Definition uacc_answers (X : expr_readings)
     (uacc : Simplify.decl.Upwards_acc.t)
     (after : FlambdaModelExitsSpec.answers) : Prop :=
   forall (k : Simplify.decl.Continuation.t)
-    (vars : FlambdaStateSpec.env)
+    (vars : FlambdaSemanticsStateSpec.env)
     (w : FlambdaExitWorldSpec.exit_world)
     (o : FlambdaModelExitsSpec.ending),
     FlambdaExitWorldSpec.exit_cont w = cont_of X k ->
@@ -179,18 +180,18 @@ Definition uacc_answers (X : expr_readings)
    order and repetition. *)
 Definition names_read (U : up_readings)
     (no : Simplify.decl.Name_occurrences.t)
-    (names : list FlambdaModel.variable) : Prop :=
-  forall x : FlambdaModel.variable, In x (names_of U no) <-> In x names.
+    (names : list FlambdaIdentifiers.variable) : Prop :=
+  forall x : FlambdaIdentifiers.variable, In x (names_of U no) <-> In x names.
 
 (* [names_read] holds of the name occurrences of [uacc] and [names]. Those
    occurrences are the free names of what [uacc] has rebuilt so far. *)
 Definition uacc_names (X : expr_readings) (U : up_readings)
     (uacc : Simplify.decl.Upwards_acc.t)
-    (names : list FlambdaModel.variable) : Prop :=
+    (names : list FlambdaIdentifiers.variable) : Prop :=
   names_read U (Simplify.env.Upwards_acc.name_occurrences (ua_text X uacc))
     names.
 
 (* [rebuilt_of] gives the model's term [e] for the rebuilt term [re]. *)
 Definition rebuilt_reads (X : expr_readings)
-    (re : Simplify.decl.Rebuilt_expr.t) (e : FlambdaModel.expr) : Prop :=
+    (re : Simplify.decl.Rebuilt_expr.t) (e : FlambdaTermLanguage.expr) : Prop :=
   rebuilt_of X re = Some e.
