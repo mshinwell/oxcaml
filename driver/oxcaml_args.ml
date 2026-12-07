@@ -682,6 +682,21 @@ let mk_no_flambda2_cse f =
       \     equation is recorded, found or joined%s (Flambda 2 only)"
       (format_not_default Flambda2.Default.cse) )
 
+let mk_flambda2_reification f =
+  ( "-flambda2-reification",
+    Arg.Unit f,
+    Printf.sprintf
+      " Turn a variable into the constant its type gives%s (Flambda 2 only)"
+      (format_default Flambda2.Default.reification) )
+
+let mk_no_flambda2_reification f =
+  ( "-no-flambda2-reification",
+    Arg.Unit f,
+    Printf.sprintf
+      " Do not replace a variable by the constant or symbol that its\n\
+      \     type gives, nor lift allocations by it%s (Flambda 2 only)"
+      (format_not_default Flambda2.Default.reification) )
+
 let mk_flambda2_switch_merging_and_shortcuts f =
   ( "-flambda2-switch-merging-and-shortcuts",
     Arg.Unit f,
@@ -1583,6 +1598,8 @@ module type Oxcaml_options = sig
   val no_flambda2_match_in_match : unit -> unit
   val flambda2_cse : unit -> unit
   val no_flambda2_cse : unit -> unit
+  val flambda2_reification : unit -> unit
+  val no_flambda2_reification : unit -> unit
   val flambda2_switch_merging_and_shortcuts : unit -> unit
   val no_flambda2_switch_merging_and_shortcuts : unit -> unit
   val flambda2_mutable_unboxing : unit -> unit
@@ -1816,6 +1833,8 @@ module Make_oxcaml_options (F : Oxcaml_options) = struct
       mk_no_flambda2_match_in_match F.no_flambda2_match_in_match;
       mk_flambda2_cse F.flambda2_cse;
       mk_no_flambda2_cse F.no_flambda2_cse;
+      mk_flambda2_reification F.flambda2_reification;
+      mk_no_flambda2_reification F.no_flambda2_reification;
       mk_flambda2_switch_merging_and_shortcuts
         F.flambda2_switch_merging_and_shortcuts;
       mk_no_flambda2_switch_merging_and_shortcuts
@@ -2296,6 +2315,8 @@ module Oxcaml_options_impl = struct
   let no_flambda2_match_in_match = clear Flambda2.match_in_match
   let flambda2_cse = set Flambda2.cse
   let no_flambda2_cse = clear Flambda2.cse
+  let flambda2_reification = set Flambda2.reification
+  let no_flambda2_reification = clear Flambda2.reification
 
   let flambda2_switch_merging_and_shortcuts =
     set Flambda2.switch_merging_and_shortcuts
@@ -2890,6 +2911,7 @@ module Extra_params = struct
         set_int Flambda2.Expert.max_function_simplify_run
     | "flambda2-match-in-match" -> set Flambda2.match_in_match
     | "flambda2-cse" -> set Flambda2.cse
+    | "flambda2-reification" -> set Flambda2.reification
     | "flambda2-switch-merging-and-shortcuts" ->
         set Flambda2.switch_merging_and_shortcuts
     | "flambda2-mutable-unboxing" -> set Flambda2.mutable_unboxing

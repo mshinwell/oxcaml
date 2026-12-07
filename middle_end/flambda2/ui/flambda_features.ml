@@ -60,6 +60,9 @@ let match_in_match () =
 
 let cse () = !Oxcaml_flags.Flambda2.cse |> with_default ~f:(fun d -> d.cse)
 
+let reification () =
+  !Oxcaml_flags.Flambda2.reification |> with_default ~f:(fun d -> d.reification)
+
 let switch_merging_and_shortcuts () =
   !Oxcaml_flags.Flambda2.switch_merging_and_shortcuts
   |> with_default ~f:(fun d -> d.switch_merging_and_shortcuts)

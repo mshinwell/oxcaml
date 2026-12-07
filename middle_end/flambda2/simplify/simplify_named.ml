@@ -147,7 +147,7 @@ let simplify_named0 dacc (bound_pattern : Bound_pattern.t) (named : Named.t)
           then
             Misc.fatal_errorf "Primitive %a = %a did not yield a result var"
               Bound_var.print bound_var P.print prim;
-          if not try_reify
+          if not (try_reify && Flambda_features.reification ())
           then
             ok
               (Simplify_named_result.create dacc

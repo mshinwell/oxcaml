@@ -1,0 +1,12 @@
+let code f_0 deleted in
+let $camlReification_flag_on__Pmakeblock_2 = Block 0 (2, 2) in
+let code loopify(never) size(1) newer_version_of(f_0)
+      f_0_1 (param : imm tagged)
+        my_closure &my_alloc_region my_depth
+        -> k * k1
+        : [ 0 of imm tagged * imm tagged ] =
+  cont k ($camlReification_flag_on__Pmakeblock_2)
+in
+let $camlReification_flag_on__f_1 = closure f_0_1 @f &toplevel in
+let $camlReification_flag_on = Block 0 ($camlReification_flag_on__f_1) in
+cont done ($camlReification_flag_on)
