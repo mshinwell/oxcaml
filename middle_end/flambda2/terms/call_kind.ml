@@ -26,10 +26,11 @@ module Function_call = struct
 
   (* The code ids are printed in an order of their names, not in the order of
      [Code_id.Set], which follows the numbers of the code ids: by compilation
-     unit, then name, then linkage name, shorter first (two code ids of one name
-     differ in the stamp in their linkage names, and this keeps the order of the
-     stamps when they have different numbers of digits). The braces are those of
-     [Code_id.Set.print]. *)
+     unit, then name, then linkage name, shorter first. When the linkage names
+     of two code ids of one name differ only in the stamp (flat mangling), this
+     keeps the order of the stamps when they have different numbers of digits;
+     with structured mangling the scope path in the linkage name can decide
+     first. The braces are those of [Code_id.Set.print]. *)
   let print_code_ids ppf code_ids =
     let compare code_id1 code_id2 =
       let c =
