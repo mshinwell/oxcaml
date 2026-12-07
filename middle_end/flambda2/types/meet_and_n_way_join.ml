@@ -597,7 +597,15 @@ let[@inline] meet_row_like :
           let env_extension =
             if need_join
             then add_extra_variables_and_extract_extension env
-            else TEE.empty
+            else
+              (* The extension of the only case is not kept. The variables that
+                 the meet of the case defined are recorded all the same: the
+                 type of the case can name them (in the extensions of a variant
+                 that is one of its fields, for example), so they must be
+                 defined in the result, as they are when there are several
+                 cases. *)
+              let (_ : TEE.t) = add_extra_variables_and_extract_extension env in
+              TEE.empty
           in
           if TEE.is_empty env_extension
           then ()

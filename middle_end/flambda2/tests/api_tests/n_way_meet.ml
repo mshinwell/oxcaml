@@ -81,6 +81,62 @@ let test_variable_brought_in_by_join () =
       ~init:()
       ~f:(fun () var -> print_type_of env var)
 
+(* Where the meet of two block types keeps one case only, the variables that the
+   meet of that case defined can occur in the type answered. The environment
+   answered must bind them. *)
+let test_variables_of_single_case () =
+  let q = Variable.create "q" K.value in
+  let a = Variable.create "a" K.value in
+  let b = Variable.create "b" K.value in
+  let env = create_env [q; a; b] in
+  let any_const_ctor = T.any_naked_immediate in
+  (* The meet of the two fields keeps both immediates and blocks. Its blocks
+     have two cases: under tag 0, [q] is a pair of [a] and [a]; under tag 1, a
+     pair of [b] and [b]. The join of the two cases makes a variable for the
+     fields of [q]; the type answered names that variable, in what it says of
+     [q] when the field is a block. *)
+  let field1 =
+    variant ~const_ctors:any_const_ctor [0, [alias q]; 1, [alias q]]
+  in
+  let field2 =
+    variant ~const_ctors:any_const_ctor
+      [0, [pair (alias a) (alias a)]; 1, [pair (alias b) (alias b)]]
+  in
+  (* The two outer types have the one tag 0. *)
+  let block field =
+    T.immutable_block ~machine_width ~is_unique:false Tag.zero ~shape:values
+      heap ~fields:[field]
+  in
+  Format.eprintf "Variables of the single case of a meet:@.";
+  match T.meet env (block field1) (block field2) with
+  | Bottom -> Format.eprintf "Bottom@."
+  | Ok (ty, env) -> (
+    Format.eprintf "@[<hov 2>Result type:@ %a@]@." T.print ty;
+    let unbound =
+      Name_occurrences.fold_names (T.free_names ty) ~init:[] ~f:(fun acc name ->
+          if TE.mem env name then acc else name :: acc)
+    in
+    (match unbound with
+    | [] -> Format.eprintf "Every name of the result type is bound.@."
+    | _ :: _ ->
+      Format.eprintf "@[<hov 2>Names of the result type not bound:@ %a@]@."
+        (Format.pp_print_list ~pp_sep:Format.pp_print_space Name.print)
+        unbound);
+    (* Learn that the field is a block. *)
+    let field_is_block =
+      variant
+        ~const_ctors:(T.bottom K.naked_immediate)
+        [0, [T.any_value]; 1, [T.any_value]]
+    in
+    match T.meet env ty (block field_is_block) with
+    | Bottom -> Format.eprintf "Bottom@."
+    | Ok (_, env) ->
+      print_type_of env q;
+      Name_occurrences.fold_variables
+        (T.free_names (TE.find env (Name.var q) (Some K.value)))
+        ~init:()
+        ~f:(fun () var -> print_type_of env var))
+
 let () =
   let comp_unit =
     let linkage_name = Compilation_unit.Name.of_string "camlTest" in
@@ -90,4 +146,5 @@ let () =
   Env.set_current_unit unit_info;
   Oxcaml_flags.Flambda2.join_algorithm := Oxcaml_flags.Set Oxcaml_flags.N_way;
   Clflags.flambda_invariant_checks := Clflags.Heavy_checks;
-  Misc.Colours.without_colours ~f:test_variable_brought_in_by_join
+  Misc.Colours.without_colours ~f:test_variable_brought_in_by_join;
+  Misc.Colours.without_colours ~f:test_variables_of_single_case
