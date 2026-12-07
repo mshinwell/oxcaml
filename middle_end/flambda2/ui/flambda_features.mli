@@ -74,6 +74,9 @@ val match_in_match : unit -> bool
 (** Whether Simplify eliminates common subexpressions (the default). *)
 val cse : unit -> bool
 
+(** Whether Simplify turns self tail calls into loops (the default). *)
+val loopify : unit -> bool
+
 (** Whether Simplify reifies types into constants and symbols (the default). *)
 val reification : unit -> bool
 

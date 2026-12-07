@@ -219,6 +219,7 @@ module Flambda2 = struct
     let kind_checks = false
     let match_in_match = false
     let cse = true
+    let loopify = true
     let reification = true
     let switch_merging_and_shortcuts = true
     let mutable_unboxing = true
@@ -244,6 +245,7 @@ module Flambda2 = struct
     kind_checks : bool;
     match_in_match : bool;
     cse : bool;
+    loopify : bool;
     reification : bool;
     switch_merging_and_shortcuts : bool;
     mutable_unboxing : bool;
@@ -270,6 +272,7 @@ module Flambda2 = struct
     kind_checks = Default.kind_checks;
     match_in_match = Default.match_in_match;
     cse = Default.cse;
+    loopify = Default.loopify;
     reification = Default.reification;
     switch_merging_and_shortcuts = Default.switch_merging_and_shortcuts;
     mutable_unboxing = Default.mutable_unboxing;
@@ -321,6 +324,7 @@ module Flambda2 = struct
   let reaper_change_calling_conventions = ref Default
   let match_in_match = ref Default
   let cse = ref Default
+  let loopify = ref Default
   let reification = ref Default
   let switch_merging_and_shortcuts = ref Default
   let mutable_unboxing = ref Default

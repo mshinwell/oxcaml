@@ -1,0 +1,20 @@
+let code sum_0 deleted in
+let code loopify(done) size(18) newer_version_of(sum_0)
+      sum_0_1 (n : imm tagged, acc : imm tagged)
+        my_closure &my_alloc_region my_depth
+        -> k * k1
+        : imm tagged =
+  cont `self` (n, acc)
+    where rec `self` (n_1 : imm tagged, acc_1 : imm tagged) =
+      let prim = %phys_eq (n_1, 0) in
+      (switch prim
+         | 0 -> k2
+         | 1 -> k (acc_1)
+         where k2 =
+           let int_add = %int_barith.add (acc_1, n_1) in
+           let int_sub = %int_barith.sub (n_1, 1) in
+           cont `self` (int_sub, int_add))
+in
+let $camlLoopify_flag_on__sum_1 = closure sum_0_1 @sum &toplevel in
+let $camlLoopify_flag_on = Block 0 ($camlLoopify_flag_on__sum_1) in
+cont done ($camlLoopify_flag_on)

@@ -193,7 +193,9 @@ let simplify_function_body context ~outer_dacc function_slot_opt
     code_id code ~return_continuation ~exn_continuation params ~body ~my_closure
     ~is_my_closure_used:_ ~my_alloc_mode ~my_depth ~free_names_of_body:_ =
   let loopify_state =
-    if Loopify_attribute.should_loopify (Code.loopify code)
+    if
+      Flambda_features.loopify ()
+      && Loopify_attribute.should_loopify (Code.loopify code)
     then Loopify_state.loopify (Continuation.create ~name:"self" ())
     else Loopify_state.do_not_loopify
   in
@@ -499,7 +501,11 @@ let simplify_function0 context ~outer_dacc function_slot_opt code_id code
       Always_loopify
     | Never_loopify -> Never_loopify
     | Already_loopified -> Already_loopified
-    | Default_loopify_and_tailrec -> Already_loopified
+    | Default_loopify_and_tailrec ->
+      (* With -no-flambda2-loopify the function was not loopified. *)
+      if Flambda_features.loopify ()
+      then Already_loopified
+      else Default_loopify_and_tailrec
     | Default_loopify_and_not_tailrec -> Never_loopify
   in
   let code_const, new_code =
