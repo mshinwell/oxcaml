@@ -773,6 +773,9 @@ let rebuild_switch
   let switch_merged =
     match mergeable_arms with
     | No_arms | Not_mergeable -> None
+    | Mergeable _ when not (Flambda_features.switch_merging_and_shortcuts ()) ->
+      (* -no-flambda2-switch-merging-and-shortcuts *)
+      None
     | Mergeable { cont; args } ->
       let num_args = List.length args in
       let mergeable_args =

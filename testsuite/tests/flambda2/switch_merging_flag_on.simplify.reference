@@ -1,0 +1,32 @@
+let code affine_0 deleted in
+let code lookup_table_1 deleted in
+let code loopify(never) size(3) newer_version_of(affine_0)
+      affine_0_1 (x : imm tagged)
+        my_closure &my_alloc_region my_depth
+        -> k * k1
+        : imm tagged =
+  let final_arg = %int_barith.add (7, x) in
+  cont k (final_arg)
+in
+let $camlSwitch_merging_flag_on__affine_1 =
+  closure affine_0_1 @affine &toplevel
+in
+let $camlSwitch_merging_flag_on__switch_block_3 = Value_array [|1; 2; 4|] in
+let code loopify(never) size(2) newer_version_of(lookup_table_1)
+      lookup_table_1_1 (x : imm tagged)
+        my_closure &my_alloc_region my_depth
+        -> k * k1
+        : imm tagged =
+  let arg =
+    %array_load.`imm` ($camlSwitch_merging_flag_on__switch_block_3, x)
+  in
+  cont k (arg)
+in
+let $camlSwitch_merging_flag_on__lookup_table_2 =
+  closure lookup_table_1_1 @lookup_table &toplevel
+in
+let $camlSwitch_merging_flag_on =
+  Block 0 ($camlSwitch_merging_flag_on__affine_1,
+           $camlSwitch_merging_flag_on__lookup_table_2)
+in
+cont done ($camlSwitch_merging_flag_on)

@@ -74,6 +74,10 @@ val match_in_match : unit -> bool
 (** Whether Simplify eliminates common subexpressions (the default). *)
 val cse : unit -> bool
 
+(** Whether Simplify merges switch arms and shortcuts jumps to jumps (the
+    default). *)
+val switch_merging_and_shortcuts : unit -> bool
+
 (** Whether Simplify unboxes mutable blocks that do not escape (the default). *)
 val mutable_unboxing : unit -> bool
 

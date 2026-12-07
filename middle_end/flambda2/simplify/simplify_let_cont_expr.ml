@@ -767,6 +767,14 @@ let rebuild_single_non_recursive_handler ~rebuild_expr ~at_unit_toplevel
                   | Some (cont, args) -> Shortcut_to (cont, args)
                   | None -> Unknown)
           in
+          let behaviour : behaviour =
+            match behaviour with
+            | Shortcut_to _
+              when not (Flambda_features.switch_merging_and_shortcuts ()) ->
+              (* -no-flambda2-switch-merging-and-shortcuts *)
+              Unknown
+            | Invalid | Shortcut_to _ | Unknown -> behaviour
+          in
           match behaviour with
           | Invalid ->
             let arity = Bound_parameters.arity params in

@@ -177,6 +177,7 @@ module Flambda2 : sig
     val kind_checks : bool
     val match_in_match : bool
     val cse : bool
+    val switch_merging_and_shortcuts : bool
     val mutable_unboxing : bool
   end
 
@@ -203,6 +204,7 @@ module Flambda2 : sig
     kind_checks : bool;
     match_in_match : bool;
     cse : bool;
+    switch_merging_and_shortcuts : bool;
     mutable_unboxing : bool;
   }
 
@@ -228,6 +230,7 @@ module Flambda2 : sig
   val kind_checks : bool or_default ref
   val match_in_match : bool or_default ref
   val cse : bool or_default ref
+  val switch_merging_and_shortcuts : bool or_default ref
   val mutable_unboxing : bool or_default ref
 
   module Dump : sig

@@ -682,6 +682,21 @@ let mk_no_flambda2_cse f =
       \     equation is recorded, found or joined%s (Flambda 2 only)"
       (format_not_default Flambda2.Default.cse) )
 
+let mk_flambda2_switch_merging_and_shortcuts f =
+  ( "-flambda2-switch-merging-and-shortcuts",
+    Arg.Unit f,
+    Printf.sprintf
+      " Merge switch arms and shortcut jumps to jumps%s (Flambda 2 only)"
+      (format_default Flambda2.Default.switch_merging_and_shortcuts) )
+
+let mk_no_flambda2_switch_merging_and_shortcuts f =
+  ( "-no-flambda2-switch-merging-and-shortcuts",
+    Arg.Unit f,
+    Printf.sprintf
+      " Do not merge the arms of a switch into one jump, and do not\n\
+      \     shortcut a jump to a jump%s (Flambda 2 only)"
+      (format_not_default Flambda2.Default.switch_merging_and_shortcuts) )
+
 let mk_flambda2_mutable_unboxing f =
   ( "-flambda2-mutable-unboxing",
     Arg.Unit f,
@@ -1568,6 +1583,8 @@ module type Oxcaml_options = sig
   val no_flambda2_match_in_match : unit -> unit
   val flambda2_cse : unit -> unit
   val no_flambda2_cse : unit -> unit
+  val flambda2_switch_merging_and_shortcuts : unit -> unit
+  val no_flambda2_switch_merging_and_shortcuts : unit -> unit
   val flambda2_mutable_unboxing : unit -> unit
   val no_flambda2_mutable_unboxing : unit -> unit
   val simplify_stubs : unit -> unit
@@ -1799,6 +1816,10 @@ module Make_oxcaml_options (F : Oxcaml_options) = struct
       mk_no_flambda2_match_in_match F.no_flambda2_match_in_match;
       mk_flambda2_cse F.flambda2_cse;
       mk_no_flambda2_cse F.no_flambda2_cse;
+      mk_flambda2_switch_merging_and_shortcuts
+        F.flambda2_switch_merging_and_shortcuts;
+      mk_no_flambda2_switch_merging_and_shortcuts
+        F.no_flambda2_switch_merging_and_shortcuts;
       mk_flambda2_mutable_unboxing F.flambda2_mutable_unboxing;
       mk_no_flambda2_mutable_unboxing F.no_flambda2_mutable_unboxing;
       mk_simplify_stubs F.simplify_stubs;
@@ -2275,6 +2296,13 @@ module Oxcaml_options_impl = struct
   let no_flambda2_match_in_match = clear Flambda2.match_in_match
   let flambda2_cse = set Flambda2.cse
   let no_flambda2_cse = clear Flambda2.cse
+
+  let flambda2_switch_merging_and_shortcuts =
+    set Flambda2.switch_merging_and_shortcuts
+
+  let no_flambda2_switch_merging_and_shortcuts =
+    clear Flambda2.switch_merging_and_shortcuts
+
   let flambda2_mutable_unboxing = set Flambda2.mutable_unboxing
   let no_flambda2_mutable_unboxing = clear Flambda2.mutable_unboxing
 
@@ -2862,6 +2890,8 @@ module Extra_params = struct
         set_int Flambda2.Expert.max_function_simplify_run
     | "flambda2-match-in-match" -> set Flambda2.match_in_match
     | "flambda2-cse" -> set Flambda2.cse
+    | "flambda2-switch-merging-and-shortcuts" ->
+        set Flambda2.switch_merging_and_shortcuts
     | "flambda2-mutable-unboxing" -> set Flambda2.mutable_unboxing
     | "flambda2-expert-cont-lifting-budget" ->
         (match Compenv.check_int ppf name v with

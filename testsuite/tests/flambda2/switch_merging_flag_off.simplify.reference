@@ -1,0 +1,35 @@
+let code affine_0 deleted in
+let code lookup_table_1 deleted in
+let code loopify(never) size(16) newer_version_of(affine_0)
+      affine_0_1 (x : imm tagged)
+        my_closure &my_alloc_region my_depth
+        -> k * k1
+        : imm tagged =
+  let untagged = %untag_imm (x) in
+  switch untagged
+    | 0 -> k (7)
+    | 1 -> k (8)
+    | 2 -> k (9)
+in
+let $camlSwitch_merging_flag_off__affine_1 =
+  closure affine_0_1 @affine &toplevel
+in
+let code loopify(never) size(16) newer_version_of(lookup_table_1)
+      lookup_table_1_1 (x : imm tagged)
+        my_closure &my_alloc_region my_depth
+        -> k * k1
+        : imm tagged =
+  let untagged = %untag_imm (x) in
+  switch untagged
+    | 0 -> k (1)
+    | 1 -> k (2)
+    | 2 -> k (4)
+in
+let $camlSwitch_merging_flag_off__lookup_table_2 =
+  closure lookup_table_1_1 @lookup_table &toplevel
+in
+let $camlSwitch_merging_flag_off =
+  Block 0 ($camlSwitch_merging_flag_off__affine_1,
+           $camlSwitch_merging_flag_off__lookup_table_2)
+in
+cont done ($camlSwitch_merging_flag_off)
