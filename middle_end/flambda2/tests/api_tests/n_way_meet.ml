@@ -2,6 +2,7 @@ open Flambda2_bound_identifiers
 open Flambda2_identifiers
 open Flambda2_kinds
 open Flambda2_nominal
+open Flambda2_numbers
 open Flambda2_term_basics
 module K = Flambda_kind
 module T = Flambda2_types
@@ -21,7 +22,7 @@ let create_env vars =
       TE.add_definition env
         (Bound_name.create_var
            (Bound_var.create var Flambda_debug_uid.none Name_mode.normal))
-        K.value)
+        (Variable.kind var))
     (TE.create ~resolver:(fun _ -> None) ~machine_width)
     vars
 
@@ -137,6 +138,72 @@ let test_variables_of_single_case () =
         ~init:()
         ~f:(fun () var -> print_type_of env var))
 
+(* The join inside a meet carries no equation on a symbol. What the meet of a
+   case learnt of a symbol through a relation (here, its tag) must be found
+   again when the joined types are added to the result, in whichever order they
+   are added. They are added in the order of the names, so the test is run with
+   the variables created in two orders. *)
+let test_tag_of_symbol ~tags_created_first =
+  let create name kind () = Variable.create name kind in
+  let create_tag1 = create "tag1" K.naked_immediate in
+  let create_tag2 = create "tag2" K.naked_immediate in
+  let create_block1 = create "block1" K.value in
+  let create_block2 = create "block2" K.value in
+  let tag1, tag2, block1, block2 =
+    if tags_created_first
+    then
+      let tag1 = create_tag1 () in
+      let tag2 = create_tag2 () in
+      let block1 = create_block1 () in
+      let block2 = create_block2 () in
+      tag1, tag2, block1, block2
+    else
+      let block1 = create_block1 () in
+      let block2 = create_block2 () in
+      let tag2 = create_tag2 () in
+      let tag1 = create_tag1 () in
+      tag1, tag2, block1, block2
+  in
+  let symbol =
+    Symbol.create
+      (Current_unit.get_cu_exn ())
+      (Linkage_name.of_string
+         (if tags_created_first then "symbol1" else "symbol2"))
+  in
+  let env = create_env [tag1; tag2; block1; block2] in
+  let env = TE.add_definition env (Bound_name.create_symbol symbol) K.value in
+  (* [tag1] is the tag of the symbol and of [block2]. [tag2] is the tag of
+     [block1], and it is 1 or 2. *)
+  let env =
+    TE.add_get_tag_relation env (Name.var tag1)
+      ~scrutinee:(Simple.symbol symbol)
+  in
+  let env =
+    TE.add_get_tag_relation env (Name.var tag1) ~scrutinee:(Simple.var block2)
+  in
+  let env =
+    TE.add_get_tag_relation env (Name.var tag2) ~scrutinee:(Simple.var block1)
+  in
+  let env =
+    TE.add_equation env (Name.var tag2)
+      (T.these_naked_immediates
+         (Target_ocaml_int.Set.of_list
+            (List.map (Target_ocaml_int.of_int machine_width) [1; 2])))
+  in
+  (* The meet makes [block2] an alias of [block1], and so [tag2] an alias of
+     [tag1]: the symbol has the tag 1 or 2. This is learnt in the environment of
+     the only case of the meet, which is then joined. *)
+  let block field =
+    T.immutable_block ~machine_width ~is_unique:false Tag.zero ~shape:values
+      heap ~fields:[field]
+  in
+  Format.eprintf "Tag of a symbol, learnt in the case of a meet:@.";
+  match T.meet env (block (alias block1)) (block (alias block2)) with
+  | Bottom -> Format.eprintf "Bottom@."
+  | Ok (_, env) ->
+    Format.eprintf "@[<hov 2>%a :@ %a@]@." Symbol.print symbol T.print
+      (TE.find env (Name.symbol symbol) (Some K.value))
+
 let () =
   let comp_unit =
     let linkage_name = Compilation_unit.Name.of_string "camlTest" in
@@ -147,4 +214,8 @@ let () =
   Oxcaml_flags.Flambda2.join_algorithm := Oxcaml_flags.Set Oxcaml_flags.N_way;
   Clflags.flambda_invariant_checks := Clflags.Heavy_checks;
   Misc.Colours.without_colours ~f:test_variable_brought_in_by_join;
-  Misc.Colours.without_colours ~f:test_variables_of_single_case
+  Misc.Colours.without_colours ~f:test_variables_of_single_case;
+  Misc.Colours.without_colours ~f:(fun () ->
+      test_tag_of_symbol ~tags_created_first:true);
+  Misc.Colours.without_colours ~f:(fun () ->
+      test_tag_of_symbol ~tags_created_first:false)

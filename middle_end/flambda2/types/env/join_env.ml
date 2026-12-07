@@ -1652,6 +1652,55 @@ let alias_equations_for_existential kind ~canonical_element ~demoted_aliases
   in
   ty, equations
 
+(* A type of naked immediates that the join takes as it is from the joined
+   environments has its inverse relations beside its numbers. The meet that adds
+   such a type to the target environment takes a relation that the target
+   environment already has to be reduced, but what the numbers say of the
+   scrutinee of the relation was learnt in the joined environments, and the join
+   does not always carry it (it carries no equation on a symbol). So the
+   relations are taken out of the type, to be added after the numbers with the
+   other inverse relations: each of them is then reduced with the numbers in the
+   target environment. *)
+let take_out_inverse_relations equations inverse_relations =
+  Name.Map.fold
+    (fun name ty ((equations, inverse_relations) as acc) ->
+      match TG.descr ty with
+      | Naked_immediate (Ok (No_alias head)) -> (
+        let descr = TG.Head_of_kind_naked_immediate.descr head in
+        match Name.must_be_var_opt name with
+        | None -> acc
+        | Some var ->
+          if TG.Relation.Map.is_empty descr.inverse_relations
+          then acc
+          else
+            let equations =
+              match descr.naked_immediates with
+              | Unknown -> Name.Map.remove name equations
+              | Known naked_immediates ->
+                Name.Map.add name
+                  (TG.these_naked_immediates naked_immediates)
+                  equations
+            in
+            let inverse_relations =
+              TG.Relation.Map.fold
+                (fun relation scrutinees inverse_relations ->
+                  Name.Set.fold
+                    (fun scrutinee inverse_relations ->
+                      add_to_inverse_relations inverse_relations var relation
+                        ~scrutinee)
+                    scrutinees inverse_relations)
+                descr.inverse_relations inverse_relations
+            in
+            equations, inverse_relations)
+      | Naked_immediate (Ok (Equals _) | Unknown | Bottom)
+      | Value _ | Naked_float32 _ | Naked_float _ | Naked_int8 _ | Naked_int16 _
+      | Naked_int32 _ | Naked_int64 _ | Naked_nativeint _ | Naked_vec128 _
+      | Naked_vec256 _ | Naked_vec512 _ | Naked_mask _ | Rec_info _ | Region _
+        ->
+        acc)
+    equations
+    (equations, inverse_relations)
+
 let define_or_eliminate_variables_and_add_equations ~meet_expanded_head env
     source_env inverse_relations =
   let target_env =
@@ -1784,6 +1833,9 @@ let define_or_eliminate_variables_and_add_equations ~meet_expanded_head env
   in
   let equations =
     Name.Map.map (TG.project_variables_out ~to_project ~expand) equations
+  in
+  let equations, inverse_relations =
+    take_out_inverse_relations equations inverse_relations
   in
   let equations_for_inverse_relations =
     Variable.Map.map
