@@ -30,7 +30,8 @@
 
 From Stdlib Require Import PArith ZArith List Bool Arith Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode FlambdaContainerTypesSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode
+  FlambdaContainerTypesSpec
   FlambdaContainerTypesProofs FlambdaSemanticsSpec FlambdaSemanticsLawsProofs
   FlambdaStubCallsSpec FlambdaCodeAgeCallsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar

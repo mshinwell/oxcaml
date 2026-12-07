@@ -35,7 +35,8 @@
 From Stdlib Require Import ZArith List Bool Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaKind FlambdaTermLanguage
-  FlambdaContainerTypesSpec FlambdaContainerTypesProofs FlambdaValueSpec FlambdaSemanticsSpec
+  FlambdaContainerTypesSpec FlambdaContainerTypesProofs FlambdaValueSpec
+  FlambdaSemanticsSpec
   FlambdaClosuresProofs FlambdaRegionsSpec FlambdaRegionsCallsSpec
   FlambdaRegionsCheckSpec FlambdaRegionsCheckedSpec.
 From OxCamlFlambda2 Require Import FlambdaRegionsCheckedBasicsProofs
@@ -572,7 +573,8 @@ Proof.
         (proj1 (forallb_forall _ _) Hfloor_j m
            (in_combine_r _ _ _ _ (Hpairs r m Hin))). }
     split.
-    { unfold FlambdaContainerTypesSpec.all_among. apply forallb_forall. intros r Hr.
+    { unfold FlambdaContainerTypesSpec.all_among. apply forallb_forall.
+      intros r Hr.
       cbv beta iota delta [es_regions es_open es_tries ends_handler_state].
       rewrite among_app.
       pose proof (proj1 (forallb_forall _ _) Hopen_in r Hr) as H.
@@ -580,7 +582,8 @@ Proof.
       destruct H as [H | H]; [ left; exact H | right ].
       exact (proj1 (forallb_forall _ _) Hopen_es r (proj1 (among_In _ _) H)). }
     split.
-    { unfold FlambdaContainerTypesSpec.all_among. apply forallb_forall. intros r Hr.
+    { unfold FlambdaContainerTypesSpec.all_among. apply forallb_forall.
+      intros r Hr.
       cbv beta iota delta [es_regions es_open es_tries ends_handler_state].
       rewrite among_app. apply orb_true_iff. right.
       exact (proj1 (forallb_forall _ _) Htries_es r Hr). }

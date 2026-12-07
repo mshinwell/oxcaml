@@ -234,7 +234,8 @@
 
 From Stdlib Require Import ZArith List Bool PeanoNat.
 From OxCamlStdlib Require Import OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage
+  FlambdaContainerTypesSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaTypeProject
   FlambdaBindingTime FlambdaEnvAliases FlambdaTypingEnv.
 Import ListNotations.

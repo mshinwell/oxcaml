@@ -522,13 +522,15 @@ Proof.
   assert
     (Hbound :
       ∀ l : location,
-        Value_location l ∈ [v1; v2] -> FlambdaContainerTypesSpec.is_bound l hp = true).
+        Value_location l ∈ [v1; v2] ->
+          FlambdaContainerTypesSpec.is_bound l hp = true).
   { intros l Hl.
     pose proof
       (FlambdaHeapLawsProofs.exec_prim_locations_bound _ _ _ _ _ _ l Hprim Hl)
       as Hlookup.
     unfold FlambdaContainerTypesSpec.is_bound.
-    destruct (FlambdaContainerTypesSpec.lookup l hp); [ reflexivity | contradiction ]. }
+    destruct (FlambdaContainerTypesSpec.lookup l hp);
+      [ reflexivity | contradiction ]. }
   assert
     (Hpure :
       prim_reads_heap (Binary b) = false ->

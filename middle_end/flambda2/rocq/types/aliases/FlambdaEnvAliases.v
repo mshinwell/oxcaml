@@ -60,7 +60,8 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage
+  FlambdaContainerTypesSpec.
 From OxCamlFlambda2 Require FlambdaCompareSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar FlambdaBindingTime.
 Import ListNotations.

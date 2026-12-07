@@ -42,7 +42,8 @@
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage
+  FlambdaContainerTypesSpec.
 From OxCamlFlambda2 Require Import FlambdaSemanticsSpec FlambdaHeapSpec
   FlambdaPrimitiveLawsSpec FlambdaHeapLawsSpec.
 Import ListNotations.

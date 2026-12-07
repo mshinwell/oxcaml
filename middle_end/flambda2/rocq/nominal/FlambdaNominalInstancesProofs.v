@@ -40,7 +40,8 @@
 
 From Stdlib Require Import ZArith List Bool Eqdep_dec.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode FlambdaContainerTypesSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode
+  FlambdaContainerTypesSpec
   FlambdaContainerTypesProofs FlambdaBindersSpec FlambdaBindersProofs
   FlambdaSemanticsSpec FlambdaContextSpec FlambdaNominalSpec
   FlambdaNominalProofs FlambdaFreeNamesProofs FlambdaAlphaSpec

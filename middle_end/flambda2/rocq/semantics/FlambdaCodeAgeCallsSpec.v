@@ -53,7 +53,8 @@
 
 From Stdlib Require Import PArith ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode FlambdaContainerTypesSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode
+  FlambdaContainerTypesSpec
   FlambdaSemanticsSpec FlambdaStubCallsSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaCodeAgeRelation FlambdaCodeAgeRelationSpec.

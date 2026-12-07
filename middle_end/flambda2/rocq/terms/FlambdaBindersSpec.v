@@ -50,7 +50,8 @@
 
 From Stdlib Require Import PArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic.
-From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode FlambdaContainerTypesSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode
+  FlambdaContainerTypesSpec.
 Import ListNotations.
 
 (* ======================================================================== *)

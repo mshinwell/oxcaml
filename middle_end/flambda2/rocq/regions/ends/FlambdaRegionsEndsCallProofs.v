@@ -50,7 +50,8 @@ From Stdlib Require Import ZArith List Bool Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaBindersSpec.
 From OxCamlFlambda2 Require Import FlambdaKind FlambdaPrimitive
-  FlambdaTermLanguage FlambdaCode FlambdaContainerTypesSpec FlambdaContainerTypesProofs FlambdaValueSpec
+  FlambdaTermLanguage FlambdaCode FlambdaContainerTypesSpec
+  FlambdaContainerTypesProofs FlambdaValueSpec
   FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaRegionsSpec
   FlambdaRegionsCallsSpec FlambdaRegionsCallsProofs FlambdaRegionsCheckSpec
   FlambdaRegionsCheckedSpec.

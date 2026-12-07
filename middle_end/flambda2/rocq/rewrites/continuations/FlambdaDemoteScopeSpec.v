@@ -46,7 +46,8 @@
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaValidatorEquivarianceSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage
+  FlambdaValidatorEquivarianceSpec
   FlambdaDemoteSpec.
 Import ListNotations.
 

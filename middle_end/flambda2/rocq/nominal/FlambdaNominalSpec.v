@@ -53,4 +53,6 @@
    explains the terms machine, renaming, up to bound names and
    alpha-equivalent. *)
 
-From OxCamlFlambda2 Require Export FlambdaPermutationSpec FlambdaRenamingSpec FlambdaFiniteSupportExprSpec FlambdaFreeNamesRelationsSpec FlambdaUnusedBindingsSpec.
+From OxCamlFlambda2 Require Export FlambdaPermutationSpec FlambdaRenamingSpec
+  FlambdaFiniteSupportExprSpec FlambdaFreeNamesRelationsSpec
+  FlambdaUnusedBindingsSpec.

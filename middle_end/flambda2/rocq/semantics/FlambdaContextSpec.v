@@ -47,7 +47,8 @@
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic.
 From OxCamlFlambda2 Require Import FlambdaBindersSpec.
-From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode FlambdaSemanticsSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode
+  FlambdaSemanticsSpec.
 Import ListNotations.
 
 (* An expression with a hole: the hole itself, or a hole in the body of a

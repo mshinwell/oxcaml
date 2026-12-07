@@ -40,7 +40,8 @@
 From Stdlib Require Import ZArith List Bool PeanoNat.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
 From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
-  FlambdaContainerTypesProofs FlambdaNominalSpec FlambdaNominalProofs FlambdaAlphaSpec
+  FlambdaContainerTypesProofs FlambdaNominalSpec FlambdaNominalProofs
+  FlambdaAlphaSpec
   FlambdaAlphaProofs FlambdaNameAbstractionSpec FlambdaNameAbstractionProofs.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
   FlambdaTypeEqualSpec FlambdaTypeRenameSpec FlambdaTypeRenameProofs

@@ -807,7 +807,8 @@ Lemma all_among_same (names names' allowed : list positive) :
    <-> FlambdaContainerTypesSpec.all_among names' allowed = true).
 Proof.
   intros Hsame.
-  split; intros Hall; apply FlambdaContainerTypesProofs.all_among; intros name Hname;
+  split; intros Hall; apply FlambdaContainerTypesProofs.all_among;
+    intros name Hname;
     apply (proj1 (FlambdaContainerTypesProofs.all_among _ _) Hall);
     [ rewrite (Hsame name) | rewrite <- (Hsame name) ]; exact Hname.
 Qed.

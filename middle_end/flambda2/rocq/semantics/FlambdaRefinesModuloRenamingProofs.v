@@ -47,7 +47,8 @@ From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
   FlambdaHeapSpec FlambdaNominalSpec FlambdaNameAbstractionSpec
   FlambdaLocationsSpec FlambdaLocationsProofs FlambdaLocationsPrimitiveSpec
   FlambdaLocationsMachineSpec FlambdaExitWorldSpec FlambdaExitWorldProofs
-  FlambdaUpToLocationsSpec FlambdaUpToLocationsProofs FlambdaContainerTypesProofs
+  FlambdaUpToLocationsSpec FlambdaUpToLocationsProofs
+  FlambdaContainerTypesProofs
   FlambdaPrimitive FlambdaNominalProofs FlambdaLocationsMachineProofs
   FlambdaUpToLocationsMachineProofs FlambdaExitWorldActionsSpec
   FlambdaExitWorldActionsProofs.

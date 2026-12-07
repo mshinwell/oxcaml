@@ -44,7 +44,8 @@
 From Stdlib Require Import ZArith List Bool Arith Permutation.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaKind FlambdaTermLanguage
-  FlambdaContainerTypesSpec FlambdaContainerTypesProofs FlambdaPrimitive FlambdaSemanticsSpec
+  FlambdaContainerTypesSpec FlambdaContainerTypesProofs FlambdaPrimitive
+  FlambdaSemanticsSpec
   FlambdaNominalSpec FlambdaNominalProofs FlambdaAlphaProofs
   FlambdaEquivarianceSpec FlambdaEquivarianceProofs FlambdaBindersSpec
   FlambdaNormaliseSpec FlambdaValidatorEquivarianceSpec

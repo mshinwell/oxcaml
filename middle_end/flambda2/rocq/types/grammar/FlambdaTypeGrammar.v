@@ -203,7 +203,8 @@
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic.
-From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec.
+From OxCamlFlambda2 Require Import FlambdaTermLanguage
+  FlambdaContainerTypesSpec.
 Import ListNotations.
 
 (* ======================================================================== *)

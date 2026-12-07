@@ -59,7 +59,8 @@ From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
   FlambdaAlphaSpec FlambdaNameAbstractionSpec.
 Import ListNotations.
 Import Nominal.
-From OxCamlFlambda2 Require Export FlambdaFiniteSupportExprSpec FlambdaRenamingSpec.
+From OxCamlFlambda2 Require Export FlambdaFiniteSupportExprSpec
+  FlambdaRenamingSpec.
 
 (* ======================================================================== *)
 (* What has no binder                                                       *)

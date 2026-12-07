@@ -38,7 +38,8 @@ Import ListNotations.
 
 (* The function, where the theorem of FlambdaContainerTypesProofs.v has its
    name. *)
-Local Abbreviation all_among_b := FlambdaContainerTypesSpec.all_among (only parsing).
+Local Abbreviation all_among_b :=
+  FlambdaContainerTypesSpec.all_among (only parsing).
 
 (* ======================================================================== *)
 (* The order                                                                *)
@@ -727,7 +728,8 @@ Proof.
   destruct (all_among_b ids1 ids2 && all_among_b ids2 ids1) eqn:Hsame.
   - injection H as <-. apply andb_true_iff in Hsame.
     destruct Hsame as [Hsub _].
-    pose proof (proj1 (FlambdaContainerTypesProofs.all_among ids1 ids2) Hsub) as Hsub'.
+    pose proof (proj1 (FlambdaContainerTypesProofs.all_among ids1 ids2) Hsub) as
+      Hsub'.
     split.
     + intros Hallows. split; [ exact Hallows | ].
       destruct Hallows as [member [Hin H]]. exists member.

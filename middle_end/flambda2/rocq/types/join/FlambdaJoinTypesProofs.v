@@ -5999,7 +5999,8 @@ Proof.
              FlambdaContainerTypesSpec.all_among (contents_closures contents)
                (domain (snd (fst w)))
              = true
-             ∧ FlambdaContainerTypesSpec.all_among (contents_value_slots contents)
+             ∧ FlambdaContainerTypesSpec.all_among
+               (contents_value_slots contents)
                  (domain (snd w))
                = true)
           (fun _ _ => True) _ _ _ _ _ indexes index Hjoined i Hin w Hdomain I)).

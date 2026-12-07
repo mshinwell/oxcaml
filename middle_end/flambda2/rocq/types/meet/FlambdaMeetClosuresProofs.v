@@ -107,7 +107,8 @@ Lemma contents_subset_within (a b : set_of_closures_contents) :
   set_of_closures_contents_subset a b = true <-> contents_within a b.
 Proof.
   unfold set_of_closures_contents_subset, contents_within.
-  rewrite andb_true_iff, !(FlambdaContainerTypesProofs.all_among _ _). reflexivity.
+  rewrite andb_true_iff, !(FlambdaContainerTypesProofs.all_among _ _).
+    reflexivity.
 Qed.
 
 Lemma contents_equal_within (a b : set_of_closures_contents) :
@@ -191,7 +192,8 @@ Proof.
   unfold entry_slots_fit, closures_entry_slots_fit.
   rewrite !andb_true_iff, !(FlambdaContainerTypesProofs.all_among _ _).
   destruct (index_domain i) as [ contents | contents ].
-  - rewrite (FlambdaContainerTypesProofs.all_among _ _). setoid_rewrite Hdomain. tauto.
+  - rewrite (FlambdaContainerTypesProofs.all_among _ _). setoid_rewrite Hdomain.
+    tauto.
   - setoid_rewrite Hdomain. tauto.
 Qed.
 

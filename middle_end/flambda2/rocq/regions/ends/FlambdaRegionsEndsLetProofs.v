@@ -36,7 +36,8 @@ From Stdlib Require Import ZArith List Bool Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaBindersSpec.
 From OxCamlFlambda2 Require Import FlambdaKind FlambdaPrimitive
-  FlambdaTermLanguage FlambdaContainerTypesSpec FlambdaContainerTypesProofs FlambdaValueSpec
+  FlambdaTermLanguage FlambdaContainerTypesSpec FlambdaContainerTypesProofs
+  FlambdaValueSpec
   FlambdaSemanticsSpec FlambdaSemanticsLawsProofs FlambdaRegionsSpec
   FlambdaRegionsProofs FlambdaRegionsStepsProofs FlambdaRegionsCallsSpec
   FlambdaRegionsCallsProofs FlambdaRegionsCheckSpec FlambdaRegionsCheckedSpec.
@@ -341,7 +342,8 @@ Proof.
           rewrite among_cons. apply orb_true_iff. right.
           exact (proj1 (forallb_forall _ _) Hopen r Hr). }
       split.
-      { unfold FlambdaContainerTypesSpec.all_among. apply forallb_forall. intros r Hr.
+      { unfold FlambdaContainerTypesSpec.all_among. apply forallb_forall.
+        intros r Hr.
         cbn beta. rewrite among_cons.
         destruct (Pos.eqb r x) eqn:Hrx; [ reflexivity | ]. cbn.
         exact

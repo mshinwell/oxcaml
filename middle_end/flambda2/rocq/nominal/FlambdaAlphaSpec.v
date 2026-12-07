@@ -59,7 +59,8 @@ From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
   FlambdaBindersSpec FlambdaSemanticsSpec FlambdaContextSpec
   FlambdaNominalSpec FlambdaNameAbstractionSpec.
 Import ListNotations.
-From OxCamlFlambda2 Require Export FlambdaFiniteSupportExprSpec FlambdaFreeNamesRelationsSpec FlambdaRenamingSpec.
+From OxCamlFlambda2 Require Export FlambdaFiniteSupportExprSpec
+  FlambdaFreeNamesRelationsSpec FlambdaRenamingSpec.
 
 (* ======================================================================== *)
 (* Alpha-equivalence                                                        *)

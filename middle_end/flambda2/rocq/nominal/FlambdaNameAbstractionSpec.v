@@ -54,7 +54,8 @@
 
 From Stdlib Require Import ZArith List.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaContainerTypesSpec FlambdaPermutationSpec.
+From OxCamlFlambda2 Require Import FlambdaContainerTypesSpec
+  FlambdaPermutationSpec.
 Import ListNotations.
 From OxCamlFlambda2 Require Export FlambdaFreshNameSpec FlambdaPermutationSpec.
 

@@ -31,7 +31,8 @@
 
 From Stdlib Require Import ZArith List Bool PeanoNat Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
-From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind FlambdaContainerTypesSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+  FlambdaContainerTypesSpec
   FlambdaContainerTypesProofs FlambdaSemanticsSpec FlambdaPrimitiveLawsProofs
   FlambdaRangeSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar

@@ -31,7 +31,8 @@
 From Stdlib Require Import ZArith List Bool Arith Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlOption OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaBindersSpec.
-From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode FlambdaContainerTypesSpec
+From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaCode
+  FlambdaContainerTypesSpec
   FlambdaContainerTypesProofs FlambdaSemanticsSpec FlambdaWellFormedSpec
   FlambdaWellFormedProofs FlambdaSemanticsLawsProofs FlambdaNominalSpec
   FlambdaNominalProofs FlambdaControlFlowLawsSpec FlambdaControlFlowLawsProofs
@@ -111,9 +112,11 @@ Proof.
 Qed.
 
 Lemma all_among_In (names allowed : list positive) (k : positive) :
-  FlambdaContainerTypesSpec.all_among names allowed = true -> k ∈ names -> k ∈ allowed.
+  FlambdaContainerTypesSpec.all_among names allowed = true -> k ∈ names ->
+    k ∈ allowed.
 Proof.
-  unfold FlambdaContainerTypesSpec.all_among. rewrite forallb_forall. intros Hall Hin.
+  unfold FlambdaContainerTypesSpec.all_among. rewrite forallb_forall.
+    intros Hall Hin.
   apply among_In, Hall, Hin.
 Qed.
 

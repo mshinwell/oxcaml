@@ -38,7 +38,8 @@
 
 From Stdlib Require Import PArith List Bool Setoid.
 From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaContainerTypesSpec
-  FlambdaContainerTypesProofs FlambdaBindersSpec FlambdaNominalSpec FlambdaAlphaSpec
+  FlambdaContainerTypesProofs FlambdaBindersSpec FlambdaNominalSpec
+  FlambdaAlphaSpec
   FlambdaAlphaProofs FlambdaCompareSpec FlambdaCompareAlphaSpec
   FlambdaCompareAlphaProofs FlambdaCompareOrderSpec
   FlambdaCompareOrderProofs FlambdaCompareOrderLawsSpec

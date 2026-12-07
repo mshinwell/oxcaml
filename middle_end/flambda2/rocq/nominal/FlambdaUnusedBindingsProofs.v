@@ -51,4 +51,5 @@ Proof. exact FlambdaNominalProofs.unused_let_cont_recursive. Qed.
 
 Theorem unused_let_cont_recursive_canonical :
   unused_let_cont_recursive_canonical_statement.
-Proof. exact FlambdaCanonicalFreeNamesProofs.unused_let_cont_recursive_canonical. Qed.
+Proof. exact
+  FlambdaCanonicalFreeNamesProofs.unused_let_cont_recursive_canonical. Qed.

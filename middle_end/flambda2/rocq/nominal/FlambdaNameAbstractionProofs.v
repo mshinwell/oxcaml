@@ -41,7 +41,8 @@
 
 From Stdlib Require Import ZArith List Bool Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
-From OxCamlFlambda2 Require Import FlambdaContainerTypesSpec FlambdaContainerTypesProofs
+From OxCamlFlambda2 Require Import FlambdaContainerTypesSpec
+  FlambdaContainerTypesProofs
   FlambdaNominalSpec FlambdaNominalProofs FlambdaAlphaProofs
   FlambdaNameAbstractionSpec.
 Import ListNotations.

@@ -34,7 +34,8 @@ From Stdlib Require Import ZArith List Bool Lia.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
 From OxCamlFlambda2 Require Import FlambdaBindersSpec.
 From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
-  FlambdaContainerTypesSpec FlambdaContainerTypesProofs FlambdaPrimitive FlambdaPrimitiveSpec
+  FlambdaContainerTypesSpec FlambdaContainerTypesProofs FlambdaPrimitive
+  FlambdaPrimitiveSpec
   FlambdaSemanticsSpec FlambdaWellFormedSpec FlambdaNominalSpec
   FlambdaNominalProofs
   FlambdaAlphaSpec FlambdaAlphaProofs FlambdaEquivarianceSpec
