@@ -816,6 +816,8 @@ let ocaml_ignored_flags =
     "-no-flambda2-cse";
     "-flambda2-loopify";
     "-no-flambda2-loopify";
+    "-flambda2-inlining";
+    "-no-flambda2-inlining";
     "-flambda2-reification";
     "-no-flambda2-reification";
     "-flambda2-switch-merging-and-shortcuts";

@@ -46,6 +46,7 @@ type t =
         is_a_functor : bool
       }
   | Jsir_inlining_disabled
+  | Inlining_disabled_by_flag
 
 val print : Format.formatter -> t -> unit
 

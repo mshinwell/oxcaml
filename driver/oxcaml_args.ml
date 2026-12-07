@@ -707,6 +707,20 @@ let mk_no_flambda2_loopify f =
     Printf.sprintf " Do not turn self tail calls into a loop%s (Flambda 2 only)"
       (format_not_default Flambda2.Default.loopify) )
 
+let mk_flambda2_inlining f =
+  ( "-flambda2-inlining",
+    Arg.Unit f,
+    Printf.sprintf " Inline function calls%s (Flambda 2 only)"
+      (format_default Flambda2.Default.inlining) )
+
+let mk_no_flambda2_inlining f =
+  ( "-no-flambda2-inlining",
+    Arg.Unit f,
+    Printf.sprintf
+      " Do not inline any function call, not even a stub or one marked\n\
+      \     [@inline] or [@inlined]%s (Flambda 2 only)"
+      (format_not_default Flambda2.Default.inlining) )
+
 let mk_flambda2_reification f =
   ( "-flambda2-reification",
     Arg.Unit f,
@@ -1627,6 +1641,8 @@ module type Oxcaml_options = sig
   val no_flambda2_cse : unit -> unit
   val flambda2_loopify : unit -> unit
   val no_flambda2_loopify : unit -> unit
+  val flambda2_inlining : unit -> unit
+  val no_flambda2_inlining : unit -> unit
   val flambda2_reification : unit -> unit
   val no_flambda2_reification : unit -> unit
   val flambda2_switch_merging_and_shortcuts : unit -> unit
@@ -1865,6 +1881,8 @@ module Make_oxcaml_options (F : Oxcaml_options) = struct
       mk_no_flambda2_cse F.no_flambda2_cse;
       mk_flambda2_loopify F.flambda2_loopify;
       mk_no_flambda2_loopify F.no_flambda2_loopify;
+      mk_flambda2_inlining F.flambda2_inlining;
+      mk_no_flambda2_inlining F.no_flambda2_inlining;
       mk_flambda2_reification F.flambda2_reification;
       mk_no_flambda2_reification F.no_flambda2_reification;
       mk_flambda2_switch_merging_and_shortcuts
@@ -2359,6 +2377,8 @@ module Oxcaml_options_impl = struct
   let no_flambda2_cse = clear Flambda2.cse
   let flambda2_loopify = set Flambda2.loopify
   let no_flambda2_loopify = clear Flambda2.loopify
+  let flambda2_inlining = set Flambda2.inlining
+  let no_flambda2_inlining = clear Flambda2.inlining
   let flambda2_reification = set Flambda2.reification
   let no_flambda2_reification = clear Flambda2.reification
 
@@ -2964,6 +2984,7 @@ module Extra_params = struct
     | "flambda2-match-in-match" -> set Flambda2.match_in_match
     | "flambda2-cse" -> set Flambda2.cse
     | "flambda2-loopify" -> set Flambda2.loopify
+    | "flambda2-inlining" -> set Flambda2.inlining
     | "flambda2-reification" -> set Flambda2.reification
     | "flambda2-switch-merging-and-shortcuts" ->
         set Flambda2.switch_merging_and_shortcuts

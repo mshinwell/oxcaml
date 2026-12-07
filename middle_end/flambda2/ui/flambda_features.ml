@@ -63,6 +63,9 @@ let cse () = !Oxcaml_flags.Flambda2.cse |> with_default ~f:(fun d -> d.cse)
 let loopify () =
   !Oxcaml_flags.Flambda2.loopify |> with_default ~f:(fun d -> d.loopify)
 
+let inlining () =
+  !Oxcaml_flags.Flambda2.inlining |> with_default ~f:(fun d -> d.inlining)
+
 let reification () =
   !Oxcaml_flags.Flambda2.reification |> with_default ~f:(fun d -> d.reification)
 

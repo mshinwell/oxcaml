@@ -124,6 +124,7 @@ end
 module Inlining = struct
   type inlinable_result =
     | Not_inlinable
+    | Not_inlinable_because_inlining_disabled_by_flag
     | Inlinable of Code.t
 
   let threshold () =

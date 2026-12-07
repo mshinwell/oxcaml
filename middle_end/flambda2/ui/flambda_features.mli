@@ -90,6 +90,10 @@ val cse : unit -> bool
 (** Whether Simplify turns self tail calls into loops (the default). *)
 val loopify : unit -> bool
 
+(** Whether function calls may be inlined (the default). When this is false no
+    call is inlined, whatever its attributes or those of the callee. *)
+val inlining : unit -> bool
+
 (** Whether Simplify reifies types into constants and symbols (the default). *)
 val reification : unit -> bool
 

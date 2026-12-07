@@ -168,6 +168,8 @@ module type Oxcaml_options = sig
   val no_flambda2_cse : unit -> unit
   val flambda2_loopify : unit -> unit
   val no_flambda2_loopify : unit -> unit
+  val flambda2_inlining : unit -> unit
+  val no_flambda2_inlining : unit -> unit
   val flambda2_reification : unit -> unit
   val no_flambda2_reification : unit -> unit
   val flambda2_switch_merging_and_shortcuts : unit -> unit
