@@ -156,16 +156,15 @@ and apply_renaming_named (named : named) renaming : named =
 and apply_renaming_let_expr_t0
     ({ body; num_normal_occurrences_of_bound_vars } as t) renaming =
   let body' = apply_renaming body renaming in
-  let changed = ref (body != body') in
-  let num_normal_occurrences_of_bound_vars =
+  let changed, num_normal_occurrences_of_bound_vars =
     Variable.Map.fold
-      (fun var num result ->
+      (fun var num (changed, result) ->
         let var' = Renaming.apply_variable renaming var in
-        changed := !changed || var != var';
-        Variable.Map.add var' num result)
-      num_normal_occurrences_of_bound_vars Variable.Map.empty
+        changed || var != var', Variable.Map.add var' num result)
+      num_normal_occurrences_of_bound_vars
+      (false, Variable.Map.empty)
   in
-  if not !changed
+  if body == body' && not changed
   then t
   else { body = body'; num_normal_occurrences_of_bound_vars }
 
