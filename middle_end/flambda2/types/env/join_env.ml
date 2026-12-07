@@ -93,6 +93,20 @@ module TEE = Typing_env_extension
 module TEL = Typing_env_level
 module ET = Expand_head.Expanded_type
 
+(* An order of variables that does not follow their numbers (which are derived
+   from a hash): by compilation unit, then name stamp. Variables of other units
+   can occur here (as aliases of existentials), so the stamp alone is not
+   enough. *)
+let compare_variables_by_unit_and_stamp var1 var2 =
+  let c =
+    Compilation_unit.compare
+      (Variable.compilation_unit var1)
+      (Variable.compilation_unit var2)
+  in
+  if c <> 0
+  then c
+  else Int.compare (Variable.name_stamp var1) (Variable.name_stamp var2)
+
 module Symbol_projection = struct
   include Symbol_projection
   include Container_types.Make (Symbol_projection)
@@ -1614,9 +1628,9 @@ let define_or_eliminate_variables_and_add_equations ~meet_expanded_head env
             env.aliases_of_existentials var
         in
         let var = (var :> Variable.t) in
-        (* The alias with the smallest name stamp, not the first in the order of
-           [Variable_in_target_env.Set], which follows numbers derived from a
-           hash. *)
+        (* The least alias by compilation unit then name stamp, not the first in
+           the order of [Variable_in_target_env.Set], which follows numbers
+           derived from a hash. *)
         let canon_var =
           Variable_in_target_env.Set.fold
             (fun alias best ->
@@ -1624,8 +1638,10 @@ let define_or_eliminate_variables_and_add_equations ~meet_expanded_head env
               | None -> Some alias
               | Some best_alias ->
                 if
-                  Variable.name_stamp (alias :> Variable.t)
-                  < Variable.name_stamp (best_alias :> Variable.t)
+                  compare_variables_by_unit_and_stamp
+                    (alias :> Variable.t)
+                    (best_alias :> Variable.t)
+                  < 0
                 then Some alias
                 else best)
             aliases_of_var None
@@ -1924,9 +1940,10 @@ module Analysis = struct
   end
 
   let fold_variables_created_at_join ~f t ~init =
-    (* By name stamp (the order in which the join made the variables), not in
-       the order of [Variable_in_target_env.Map], which follows numbers derived
-       from a hash. *)
+    (* By compilation unit then name stamp (for the variables of the current
+       unit, the order in which they were made), not in the order of
+       [Variable_in_target_env.Map], which follows numbers derived from a
+       hash. *)
     List.fold_left
       (fun acc (var, (canonicals_in_joined_envs, kind)) ->
         (f [@inlined hint])
@@ -1938,9 +1955,9 @@ module Analysis = struct
       init
       (List.sort
          (fun (var1, _) (var2, _) ->
-           Int.compare
-             (Variable.name_stamp (var1 :> Variable.t))
-             (Variable.name_stamp (var2 :> Variable.t)))
+           compare_variables_by_unit_and_stamp
+             (var1 :> Variable.t)
+             (var2 :> Variable.t))
          (Variable_in_target_env.Map.bindings
             t.canonical_definitions_at_normal_mode))
 end
