@@ -42,12 +42,12 @@ let code loopify(never) size(49) newer_version_of(ld_conf_contents_1)
        let unit_1 = %end_try_ghost_region (try_ghost_region_1) in
        let prim = %phys_eq (`exn`, $`*predef*`.caml_exn_End_of_file) in
        switch prim
-         | 0 -> k3 (`exn`, path_unboxed0)
+         | 0 -> k3 (path_unboxed0, `exn`)
          | 1 -> k4 (path_unboxed0))
     where k4 (path_unboxed0) =
       let path_unboxed0_1 = path_unboxed0 in
       cont k2 (path_unboxed0)
-    where k3 (`exn`, path_unboxed0) =
+    where k3 (path_unboxed0, `exn`) =
       let exn_1 = `exn` in
       let path_unboxed0_1 = path_unboxed0 in
       let `unit` = %end_try_region (try_region) in
