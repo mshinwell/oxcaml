@@ -2078,11 +2078,12 @@ end = struct
       match tree_descr t with
       | Leaf l ->
         let i = leaf_key l in
-        (bit = 0 && prefix = i) || match_prefix i prefix bit
+        (* With no bit left, the prefix is the whole key. [match_prefix] must
+           not be asked then: for the prefix 0 it accepts every key. *)
+        if bit = 0 then prefix = i else match_prefix i prefix bit
       | Branch b ->
         let prefix_and_bit', t0, t1 = branch_descr b in
         let prefix', bit' = unpack prefix_and_bit' in
-        (* CR-someday lmaurer: Should check that [bit'] has a POPCOUNT of 1 *)
         let prefix0 =
           (* This should be a no-op, since [prefix'] should already have a zero
              here *)
@@ -2091,7 +2092,9 @@ end = struct
         let prefix1 = prefix' lor bit' in
         let bit0 = bit' lsr 1 in
         let bit1 = bit0 in
-        prefix0 = prefix'
+        (* [bit'] is the lowest bit set in [prefix_and_bit'], so it is a single
+           bit unless [prefix_and_bit'] is zero. *)
+        prefix_and_bit' <> 0 && prefix0 = prefix'
         && (bit = bit' || higher bit bit')
         && bit <> 0
         && match_prefix prefix' prefix bit
