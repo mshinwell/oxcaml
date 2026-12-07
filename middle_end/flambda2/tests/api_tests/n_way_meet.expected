@@ -51,17 +51,3 @@ q/4N :
      (known
       {(tag_0 => (Known 2), ((Val (= join_var/7N)) (Val (= join_var/7N))))}))))
 join_var/7N : (Val ⊤)
-Tag of a symbol, learnt in the case of a meet:
-camlTest.camlcamlTest__symbol1 :
-  (Val!
-   (Variant
-    (get_tag tag1/9N)
-    (blocks (alloc_mode Heap_or_local)
-     (known {(tag_1 Unknown_shape) (tag_2 Unknown_shape)}))))
-Tag of a symbol, learnt in the case of a meet:
-camlTest.camlcamlTest__symbol2 :
-  (Val!
-   (Variant
-    (get_tag tag1/16N)
-    (blocks (alloc_mode Heap_or_local)
-     (known {(tag_1 Unknown_shape) (tag_2 Unknown_shape)}))))
