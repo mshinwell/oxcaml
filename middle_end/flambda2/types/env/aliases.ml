@@ -284,20 +284,45 @@ module Alias_set = struct
     in
     { const; names }
 
+  (* The best alias is a constant, else a symbol (the least by linkage name),
+     else a variable (the least by compilation unit, then name stamp): orders
+     that do not depend on the numbers of the names. *)
   let find_best { const; names } =
     match const with
     | Some const -> Some (Simple.const const)
-    | None -> (
-      let key_is_symbol key _data = Name.is_symbol key in
-      let symbols, vars = Name.Map.partition key_is_symbol names in
-      match Name.Map.min_binding_opt symbols with
-      | Some (symbol, coercion) ->
-        Some (Simple.with_coercion (Simple.name symbol) coercion)
-      | None -> (
-        match Name.Map.min_binding_opt vars with
-        | Some (var, coercion) ->
-          Some (Simple.with_coercion (Simple.name var) coercion)
-        | None -> None))
+    | None ->
+      let compare_names name1 name2 =
+        Name.pattern_match name1
+          ~symbol:(fun symbol1 ->
+            Name.pattern_match name2
+              ~symbol:(fun symbol2 ->
+                Linkage_name.compare
+                  (Symbol.linkage_name symbol1)
+                  (Symbol.linkage_name symbol2))
+              ~var:(fun _ -> -1))
+          ~var:(fun var1 ->
+            Name.pattern_match name2
+              ~symbol:(fun _ -> 1)
+              ~var:(fun var2 ->
+                let c =
+                  Compilation_unit.compare
+                    (Variable.compilation_unit var1)
+                    (Variable.compilation_unit var2)
+                in
+                if c <> 0
+                then c
+                else
+                  Int.compare (Variable.name_stamp var1)
+                    (Variable.name_stamp var2)))
+      in
+      Name.Map.fold
+        (fun name coercion best ->
+          match best with
+          | Some (best_name, _) when compare_names best_name name <= 0 -> best
+          | Some _ | None -> Some (name, coercion))
+        names None
+      |> Option.map (fun (name, coercion) ->
+          Simple.with_coercion (Simple.name name) coercion)
 end
 
 type t =
