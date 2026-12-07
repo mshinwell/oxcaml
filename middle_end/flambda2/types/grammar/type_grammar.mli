@@ -211,6 +211,11 @@ type flambda_type = t
 
 val print : Format.formatter -> t -> unit
 
+(** An order of names for printing that does not depend on the numbers of the
+    names: variables (by compilation unit, then name stamp) before symbols (by
+    linkage name). *)
+val compare_names_for_printing : Name.t -> Name.t -> int
+
 (** [free_names] returns *all* value slots occurring in the given type
     regardless of where in the type such variables occur. *)
 include Contains_names.S with type t := t

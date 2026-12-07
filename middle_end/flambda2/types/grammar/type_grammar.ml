@@ -1224,6 +1224,28 @@ let print_record ?label:(print_label = Format.pp_print_string) label fields ppf
   Format.fprintf ppf "@[<hv 1>(%a%a)@]" print_label label (print_fields fields)
     r
 
+let compare_names_for_printing name1 name2 =
+  Name.pattern_match name1
+    ~var:(fun var1 ->
+      Name.pattern_match name2
+        ~var:(fun var2 ->
+          let c =
+            Compilation_unit.compare
+              (Variable.compilation_unit var1)
+              (Variable.compilation_unit var2)
+          in
+          if c <> 0
+          then c
+          else Int.compare (Variable.name_stamp var1) (Variable.name_stamp var2))
+        ~symbol:(fun _ -> -1))
+    ~symbol:(fun symbol1 ->
+      Name.pattern_match name2
+        ~var:(fun _ -> 1)
+        ~symbol:(fun symbol2 ->
+          Linkage_name.compare
+            (Symbol.linkage_name symbol1)
+            (Symbol.linkage_name symbol2)))
+
 let rec print ppf t =
   match t with
   | Value ty -> (
@@ -1562,7 +1584,11 @@ and print_function_type ppf { code_id; rec_info } =
 
 and print_env_extension ppf { equations } =
   let print_equations ppf equations =
-    let equations = Name.Map.bindings equations in
+    let equations =
+      List.sort
+        (fun (name1, _) (name2, _) -> compare_names_for_printing name1 name2)
+        (Name.Map.bindings equations)
+    in
     match equations with
     | [] -> Format.pp_print_string ppf "()"
     | _ :: _ ->

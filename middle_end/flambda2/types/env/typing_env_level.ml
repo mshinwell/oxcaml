@@ -37,7 +37,11 @@ let find_kind t var = Variable.Map.find var t.defined_vars
 let variable_is_defined t var = Variable.Map.mem var t.defined_vars
 
 let print_equations ppf equations =
-  let equations = Name.Map.bindings equations in
+  let equations =
+    List.sort
+      (fun (name1, _) (name2, _) -> TG.compare_names_for_printing name1 name2)
+      (Name.Map.bindings equations)
+  in
   match equations with
   | [] -> Format.pp_print_string ppf "()"
   | _ :: _ ->
@@ -47,7 +51,12 @@ let print_equations ppf equations =
       equations
 
 let print_symbol_projections ppf symbol_projections =
-  let symbol_projections = Variable.Map.bindings symbol_projections in
+  let symbol_projections =
+    List.sort
+      (fun (var1, _) (var2, _) ->
+        TG.compare_names_for_printing (Name.var var1) (Name.var var2))
+      (Variable.Map.bindings symbol_projections)
+  in
   match symbol_projections with
   | [] -> Format.pp_print_string ppf "()"
   | _ :: _ ->
