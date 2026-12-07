@@ -1908,15 +1908,25 @@ module Analysis = struct
   end
 
   let fold_variables_created_at_join ~f t ~init =
-    Variable_in_target_env.Map.fold
-      (fun var (canonicals_in_joined_envs, kind) acc ->
+    (* By name stamp (the order in which the join made the variables), not in
+       the order of [Variable_in_target_env.Map], which follows numbers derived
+       from a hash. *)
+    List.fold_left
+      (fun acc (var, (canonicals_in_joined_envs, kind)) ->
         (f [@inlined hint])
           (Name.var (var :> Variable.t))
           { Simples_at_join.canonicals_in_joined_envs;
             external_ids = t.external_ids
           }
           kind acc)
-      t.canonical_definitions_at_normal_mode init
+      init
+      (List.sort
+         (fun (var1, _) (var2, _) ->
+           Int.compare
+             (Variable.name_stamp (var1 :> Variable.t))
+             (Variable.name_stamp (var2 :> Variable.t)))
+         (Variable_in_target_env.Map.bindings
+            t.canonical_definitions_at_normal_mode))
 end
 
 let cut_and_n_way_join ~n_way_join_type ~meet_expanded_head ~cut_after
