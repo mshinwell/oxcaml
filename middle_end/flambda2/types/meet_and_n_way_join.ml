@@ -449,15 +449,21 @@ let[@inline] meet_row_like :
       Join_env.cut_and_n_way_join ~n_way_join_type ~meet_expanded_head
         ~cut_after:common_scope initial_env initial_tenv scoped_envs
     in
-    Variable.Map.fold
-      (fun var kind env ->
+    (* The variables are defined by name stamp, not in the order of
+       [Variable.Map], which follows numbers derived from a hash. *)
+    List.fold_left
+      (fun env (var, kind) ->
         ME.add_definition env
           (Bound_name.create_var
              (* Variables with [Name_mode.in_types] do not exist at runtime, so
                 we do not equip them with a [Flambda_debug_uid.t]. See #3967. *)
              (Bound_var.create var Flambda_debug_uid.none Name_mode.in_types))
           kind)
-      !extra_variables result_env
+      result_env
+      (List.sort
+         (fun (var1, _) (var2, _) ->
+           Int.compare (Variable.name_stamp var1) (Variable.name_stamp var2))
+         (Variable.Map.bindings !extra_variables))
   in
   let open struct
     type result_env =

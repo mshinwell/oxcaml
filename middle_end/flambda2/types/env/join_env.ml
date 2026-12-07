@@ -1614,7 +1614,23 @@ let define_or_eliminate_variables_and_add_equations ~meet_expanded_head env
             env.aliases_of_existentials var
         in
         let var = (var :> Variable.t) in
-        match Variable_in_target_env.Set.choose_opt aliases_of_var with
+        (* The alias with the smallest name stamp, not the first in the order of
+           [Variable_in_target_env.Set], which follows numbers derived from a
+           hash. *)
+        let canon_var =
+          Variable_in_target_env.Set.fold
+            (fun alias best ->
+              match best with
+              | None -> Some alias
+              | Some best_alias ->
+                if
+                  Variable.name_stamp (alias :> Variable.t)
+                  < Variable.name_stamp (best_alias :> Variable.t)
+                then Some alias
+                else best)
+            aliases_of_var None
+        in
+        match canon_var with
         | None ->
           (* Project out variables with a single occurrence. This is important
              to cut out the size of the resulting environments.
