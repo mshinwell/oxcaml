@@ -333,11 +333,17 @@ let add_env_extension_from_level t level ~meet_expanded_head =
           level t)
   in
   let t =
-    Name.Map.fold
-      (fun name ty t ->
+    (* In an order of names that does not depend on their numbers, as
+       [Typing_env_extension.fold]. *)
+    List.fold_left
+      (fun t (name, ty) ->
         try add_equation ~raise_on_bottom:true t name ty ~meet_expanded_head
         with Bottom_equation -> map_typing_env ~f:TE.make_bottom t)
-      (TEL.equations level) t
+      t
+      (List.sort
+         (fun (name1, _) (name2, _) ->
+           TG.compare_names_for_printing name1 name2)
+         (Name.Map.bindings (TEL.equations level)))
   in
   map_typing_env t ~f:(fun t ->
       Variable.Map.fold
