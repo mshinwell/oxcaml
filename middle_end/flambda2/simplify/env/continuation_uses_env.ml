@@ -128,11 +128,14 @@ let union t1 t2 =
   let continuation_arities =
     Continuation.Map.union_total_shared
       (fun cont arity1 arity2 ->
-        if arity1 == arity2
+        if Flambda_arity.equal_exact arity1 arity2
         then arity1
         else
-          Misc.fatal_errorf "Continuation %a was declared several times"
-            Continuation.print cont)
+          Misc.fatal_errorf
+            "Continuation %a was declared with two different arities:@ %a@ \
+             and@ %a"
+            Continuation.print cont Flambda_arity.print arity1
+            Flambda_arity.print arity2)
       t1.continuation_arities t2.continuation_arities
   in
   let continuation_uses =
