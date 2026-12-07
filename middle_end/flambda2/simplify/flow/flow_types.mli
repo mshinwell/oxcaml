@@ -118,7 +118,10 @@ module Acc : sig
       definition_order : int Variable.Map.t;
           (** The index of each variable in the order in which the downward pass
               recorded its definition. *)
-      next_definition_index : int
+      next_definition_index : int;
+      continuation_order : int Continuation.Map.t
+          (** The index of each continuation in the order in which the downward
+              pass entered it (from the counter of [definition_order]). *)
     }
 
   val print : Format.formatter -> t -> unit

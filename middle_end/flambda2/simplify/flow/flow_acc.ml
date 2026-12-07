@@ -37,7 +37,8 @@ let empty () =
       lifted_constants = Lifted_constant_state.empty;
       dummy_toplevel_cont = wrong_dummy_toplevel_cont;
       definition_order = Variable.Map.empty;
-      next_definition_index = 0
+      next_definition_index = 0;
+      continuation_order = Continuation.Map.empty
     }
   in
   res
@@ -103,6 +104,17 @@ let enter_continuation continuation ~recursive ~is_exn_handler params (t : t) =
     }
   in
   let t = record_definition_order_of_params params t in
+  let t =
+    if Continuation.Map.mem continuation t.continuation_order
+    then t
+    else
+      { t with
+        continuation_order =
+          Continuation.Map.add continuation t.next_definition_index
+            t.continuation_order;
+        next_definition_index = t.next_definition_index + 1
+      }
+  in
   { t with stack = cont_info :: t.stack }
 
 let init_toplevel ~dummy_toplevel_cont params =

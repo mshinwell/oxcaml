@@ -66,7 +66,8 @@ let analyze ?(speculative = false) ?print_name ~machine_width
              lifted_constants = _;
              dummy_toplevel_cont;
              definition_order;
-             next_definition_index = _
+             next_definition_index = _;
+             continuation_order = _
            } as t) =
         Flow_acc.normalize_acc ~specialization_map t
       in

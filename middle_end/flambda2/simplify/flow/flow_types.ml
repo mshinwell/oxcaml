@@ -196,7 +196,8 @@ module Acc = struct
       lifted_constants : Lifted_constant_state.t;
       dummy_toplevel_cont : Continuation.t;
       definition_order : int Variable.Map.t;
-      next_definition_index : int
+      next_definition_index : int;
+      continuation_order : int Continuation.Map.t
     }
 
   let print_stack ppf stack =
@@ -212,7 +213,8 @@ module Acc = struct
 
   let [@ocamlformat "disable"] print ppf
       { stack; map; extra; lifted_constants; dummy_toplevel_cont = _;
-        definition_order = _; next_definition_index = _ } =
+        definition_order = _; next_definition_index = _;
+        continuation_order = _ } =
     Format.fprintf ppf
       "@[<hov 1>(\
        @[<hov 1>(stack %a)@]@ \
