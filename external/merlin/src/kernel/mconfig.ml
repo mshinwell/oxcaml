@@ -812,6 +812,8 @@ let ocaml_ignored_flags =
     "-thunkify-compilation-unit-initialization";
     "-flambda2-match-in-match";
     "-no-flambda2-match-in-match";
+    "-flambda2-cse";
+    "-no-flambda2-cse";
     "-frametables-in-rodata";
     "-no-frametables-in-rodata";
     "-no-flambda2-simplify-stubs";
