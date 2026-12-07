@@ -23,6 +23,7 @@ let manufacture =
   let c = ref (-1) in
   fun cu name ->
     let suffix =
+      if !c = max_int then Misc.fatal_error "Have run out of symbol names";
       incr c;
       string_of_int !c
     in

@@ -20,5 +20,6 @@ let next = ref 0
 
 let create () =
   let t = !next in
+  if t = max_int then Misc.fatal_error "Have run out of rewrite ids";
   incr next;
   t

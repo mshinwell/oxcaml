@@ -499,7 +499,8 @@ module Variable = struct
 
   let create_in_compilation_unit ~compilation_unit ?user_visible name kind =
     let name_stamp =
-      (* CR mshinwell: check for overflow on 32 bit *)
+      if !previous_name_stamp = max_int
+      then Misc.fatal_error "Have run out of name stamps";
       incr previous_name_stamp;
       !previous_name_stamp
     in

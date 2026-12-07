@@ -106,6 +106,7 @@ end) : S with type payload := P.payload = struct
 
   let get_next_stamp () =
     let stamp = !next_stamp in
+    if stamp = max_int then Misc.fatal_error "Have run out of name stamps";
     incr next_stamp;
     stamp
 
