@@ -7,12 +7,12 @@ Initial situation:
   ((scope 1) (defined_vars {([0m[38;5;111;1mvar2/1N[0m :: [0m[38;5;37;1m𝕍[0m Normal) ([0m[38;5;111;1mvar1/0N[0m :: [0m[38;5;37;1m𝕍[0m Normal)}))
   ((defined_vars { var2/1N var1/0N })
    (equations
-    ([0m[38;5;111;1mvar2/1N[0m : (Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1mvar1/0N[0m))
-     [0m[38;5;111;1mvar1/0N[0m :
+    ([0m[38;5;111;1mvar1/0N[0m :
       (Val!
        (Variant
         (blocks (alloc_mode Heap)
-         (known {(tag_0 => (Known 1), ((Val! (Variant (tagged_imms [0m[38;5;37;1m⊤[0m)))))})))))))))
+         (known {(tag_0 => (Known 1), ((Val! (Variant (tagged_imms [0m[38;5;37;1m⊤[0m)))))}))))
+     [0m[38;5;111;1mvar2/1N[0m : (Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1mvar1/0N[0m)))))))
  (aliases
   ((canonical_elements {([0m[38;5;111;1mvar2/1N[0m ([0m[38;5;111;1mvar1/0N[0m [0m[38;5;243;1m(coercion [0m[38;5;243;1mid[0m[38;5;243;1m)[0m))})
    (aliases_of_canonical_names {([0m[38;5;111;1mvar1/0N[0m {(Normal {([0m[38;5;111;1mvar2/1N[0m [0m[38;5;243;1mid[0m)})})})
@@ -26,8 +26,8 @@ Extended env:
   ((scope 1) (defined_vars {([0m[38;5;111;1mvar2/1N[0m :: [0m[38;5;37;1m𝕍[0m Normal) ([0m[38;5;111;1mvar1/0N[0m :: [0m[38;5;37;1m𝕍[0m Normal)}))
   ((defined_vars { var2/1N var1/0N })
    (equations
-    ([0m[38;5;111;1mvar2/1N[0m : (Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1mvar1/0N[0m))
-     [0m[38;5;111;1mvar1/0N[0m : (Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1m[0m[38;5;98;1mMeet_test.camlMeet_test__my_symbol[0m[38;5;111;1m[0m))
+    ([0m[38;5;111;1mvar1/0N[0m : (Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1m[0m[38;5;98;1mMeet_test.camlMeet_test__my_symbol[0m[38;5;111;1m[0m))
+     [0m[38;5;111;1mvar2/1N[0m : (Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1mvar1/0N[0m))
      [0m[38;5;111;1m[0m[38;5;98;1mMeet_test.camlMeet_test__my_symbol[0m[38;5;111;1m[0m :
       (Val!
        (Variant
@@ -47,8 +47,8 @@ Final situation:
   ((scope 1) (defined_vars {([0m[38;5;111;1mvar2/1N[0m :: [0m[38;5;37;1m𝕍[0m Normal) ([0m[38;5;111;1mvar1/0N[0m :: [0m[38;5;37;1m𝕍[0m Normal)}))
   ((defined_vars { var2/1N var1/0N })
    (equations
-    ([0m[38;5;111;1mvar2/1N[0m : (Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1mvar1/0N[0m))
-     [0m[38;5;111;1mvar1/0N[0m : (Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1m[0m[38;5;98;1mMeet_test.camlMeet_test__my_symbol[0m[38;5;111;1m[0m))
+    ([0m[38;5;111;1mvar1/0N[0m : (Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1m[0m[38;5;98;1mMeet_test.camlMeet_test__my_symbol[0m[38;5;111;1m[0m))
+     [0m[38;5;111;1mvar2/1N[0m : (Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1mvar1/0N[0m))
      [0m[38;5;111;1m[0m[38;5;98;1mMeet_test.camlMeet_test__my_symbol[0m[38;5;111;1m[0m :
       (Val!
        (Variant
@@ -72,13 +72,13 @@ Initial situation:
    {([0m[38;5;111;1mvar3/4N[0m :: [0m[38;5;37;1m𝕍[0m Normal) ([0m[38;5;111;1mvar1/2N[0m :: [0m[38;5;37;1m𝕍[0m Normal) ([0m[38;5;111;1mvar2/3N[0m :: [0m[38;5;37;1m𝕍[0m Normal)}))
   ((defined_vars { var3/4N var1/2N var2/3N })
    (equations
-    ([0m[38;5;111;1mvar3/4N[0m : (Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1mvar1/2N[0m))
-     [0m[38;5;111;1mvar1/2N[0m :
+    ([0m[38;5;111;1mvar1/2N[0m :
       (Val!
        (Variant
         (blocks (alloc_mode Heap)
          (known {(tag_0 => (Known 1), ((Val! (Variant (tagged_imms [0m[38;5;37;1m⊤[0m)))))}))))
-     [0m[38;5;111;1mvar2/3N[0m : (Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1mvar1/2N[0m)))))))
+     [0m[38;5;111;1mvar2/3N[0m : (Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1mvar1/2N[0m))
+     [0m[38;5;111;1mvar3/4N[0m : (Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1mvar1/2N[0m)))))))
  (aliases
   ((canonical_elements
     {([0m[38;5;111;1mvar3/4N[0m ([0m[38;5;111;1mvar1/2N[0m [0m[38;5;243;1m(coercion [0m[38;5;243;1mid[0m[38;5;243;1m)[0m)) ([0m[38;5;111;1mvar2/3N[0m ([0m[38;5;111;1mvar1/2N[0m [0m[38;5;243;1m(coercion [0m[38;5;243;1mid[0m[38;5;243;1m)[0m))})
@@ -95,9 +95,9 @@ Extended env:
    {([0m[38;5;111;1mvar3/4N[0m :: [0m[38;5;37;1m𝕍[0m Normal) ([0m[38;5;111;1mvar1/2N[0m :: [0m[38;5;37;1m𝕍[0m Normal) ([0m[38;5;111;1mvar2/3N[0m :: [0m[38;5;37;1m𝕍[0m Normal)}))
   ((defined_vars { var3/4N var1/2N var2/3N })
    (equations
-    ([0m[38;5;111;1mvar3/4N[0m : (Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1mvar1/2N[0m))
-     [0m[38;5;111;1mvar1/2N[0m : (Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1m[0m[38;5;98;1mMeet_test.camlMeet_test__my_symbol[0m[38;5;111;1m[0m))
+    ([0m[38;5;111;1mvar1/2N[0m : (Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1m[0m[38;5;98;1mMeet_test.camlMeet_test__my_symbol[0m[38;5;111;1m[0m))
      [0m[38;5;111;1mvar2/3N[0m : (Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1mvar1/2N[0m))
+     [0m[38;5;111;1mvar3/4N[0m : (Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1mvar1/2N[0m))
      [0m[38;5;111;1m[0m[38;5;98;1mMeet_test.camlMeet_test__my_symbol[0m[38;5;111;1m[0m :
       (Val!
        (Variant
@@ -120,9 +120,9 @@ Final situation:
    {([0m[38;5;111;1mvar3/4N[0m :: [0m[38;5;37;1m𝕍[0m Normal) ([0m[38;5;111;1mvar1/2N[0m :: [0m[38;5;37;1m𝕍[0m Normal) ([0m[38;5;111;1mvar2/3N[0m :: [0m[38;5;37;1m𝕍[0m Normal)}))
   ((defined_vars { var3/4N var1/2N var2/3N })
    (equations
-    ([0m[38;5;111;1mvar3/4N[0m : (Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1mvar1/2N[0m))
-     [0m[38;5;111;1mvar1/2N[0m : (Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1m[0m[38;5;98;1mMeet_test.camlMeet_test__my_symbol[0m[38;5;111;1m[0m))
+    ([0m[38;5;111;1mvar1/2N[0m : (Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1m[0m[38;5;98;1mMeet_test.camlMeet_test__my_symbol[0m[38;5;111;1m[0m))
      [0m[38;5;111;1mvar2/3N[0m : (Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1mvar1/2N[0m))
+     [0m[38;5;111;1mvar3/4N[0m : (Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1mvar1/2N[0m))
      [0m[38;5;111;1m[0m[38;5;98;1mMeet_test.camlMeet_test__my_symbol[0m[38;5;111;1m[0m :
       (Val!
        (Variant
@@ -179,7 +179,8 @@ env:
       ([0m[38;5;111;1mnaked/10N[0m :: [0m[38;5;37;1mℕ𝕚[0m Normal) ([0m[38;5;111;1mb/8N[0m :: [0m[38;5;37;1m𝕍[0m Normal) ([0m[38;5;111;1my/6N[0m :: [0m[38;5;37;1m𝕍[0m Normal)}))
     ((defined_vars { a/7N x/5N variant/9N naked/10N b/8N y/6N })
      (equations
-      ([0m[38;5;111;1mvariant/9N[0m :
+      ([0m[38;5;111;1mb/8N[0m : (Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1my/6N[0m))
+       [0m[38;5;111;1mvariant/9N[0m :
         (Val!
          (Variant
           (get_tag naked/10N)
@@ -187,8 +188,7 @@ env:
            (known
             {(tag_1 => (Known 1), ((Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1my/6N[0m)))
               (equations ([0m[38;5;111;1mb/8N[0m : (Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1my/6N[0m)))))}))))
-       [0m[38;5;111;1mnaked/10N[0m : (Naked_immediate ([0m[38;5;160;1m=[0m [0m[38;5;70;1m#1[0m))
-       [0m[38;5;111;1mb/8N[0m : (Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1my/6N[0m)))))))
+       [0m[38;5;111;1mnaked/10N[0m : (Naked_immediate ([0m[38;5;160;1m=[0m [0m[38;5;70;1m#1[0m)))))))
    (aliases
     ((canonical_elements
       {([0m[38;5;111;1mnaked/10N[0m ([0m[38;5;70;1m#1[0m [0m[38;5;243;1m(coercion [0m[38;5;243;1mid[0m[38;5;243;1m)[0m)) ([0m[38;5;111;1mb/8N[0m ([0m[38;5;111;1my/6N[0m [0m[38;5;243;1m(coercion [0m[38;5;243;1mid[0m[38;5;243;1m)[0m))})
@@ -207,12 +207,12 @@ Env:
     ([0m[38;5;111;1mblock1/11N[0m :: [0m[38;5;37;1m𝕍[0m Normal) ([0m[38;5;111;1mfield2/14N[0m :: [0m[38;5;37;1m𝕍[0m Normal)}))
   ((defined_vars { field1/12N block2/13N block1/11N field2/14N })
    (equations
-    ([0m[38;5;111;1mblock2/13N[0m : (Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1mblock1/11N[0m))
-     [0m[38;5;111;1mblock1/11N[0m :
+    ([0m[38;5;111;1mblock1/11N[0m :
       (Val!
        (Variant
         (blocks (alloc_mode Heap)
          (known {(tag_0 => (Known 1), ((Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1mfield1/12N[0m))))}))))
+     [0m[38;5;111;1mblock2/13N[0m : (Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1mblock1/11N[0m))
      [0m[38;5;111;1mfield2/14N[0m : (Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1mfield1/12N[0m)))))))
  (aliases
   ((canonical_elements
@@ -232,12 +232,12 @@ Env:
     ([0m[38;5;111;1mblock1/11N[0m :: [0m[38;5;37;1m𝕍[0m Normal) ([0m[38;5;111;1mfield2/14N[0m :: [0m[38;5;37;1m𝕍[0m Normal)}))
   ((defined_vars { field1/12N block2/13N block1/11N field2/14N })
    (equations
-    ([0m[38;5;111;1mblock2/13N[0m : (Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1mblock1/11N[0m))
-     [0m[38;5;111;1mblock1/11N[0m :
+    ([0m[38;5;111;1mblock1/11N[0m :
       (Val!
        (Variant
         (blocks (alloc_mode Heap)
          (known {(tag_0 => (Known 1), ((Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1mfield1/12N[0m))))}))))
+     [0m[38;5;111;1mblock2/13N[0m : (Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1mblock1/11N[0m))
      [0m[38;5;111;1mfield2/14N[0m : (Val ([0m[38;5;160;1m=[0m [0m[38;5;111;1mfield1/12N[0m)))))))
  (aliases
   ((canonical_elements
@@ -356,7 +356,9 @@ Left:
  (levels
   ((scope 2)
   ((equations
-    ([0m[38;5;111;1mw/23N[0m : (Val! (Variant (tagged_imms (Naked_immediate ([0m[38;5;160;1m=[0m [0m[38;5;111;1ma/25N[0m)))))
+    ([0m[38;5;111;1my/21N[0m : (Val! (Variant (tagged_imms (Naked_immediate ([0m[38;5;160;1m=[0m [0m[38;5;111;1ma/25N[0m)))))
+     [0m[38;5;111;1mx/22N[0m : (Val! (Variant (tagged_imms (Naked_immediate ([0m[38;5;160;1m=[0m [0m[38;5;111;1ma/25N[0m)))))
+     [0m[38;5;111;1mw/23N[0m : (Val! (Variant (tagged_imms (Naked_immediate ([0m[38;5;160;1m=[0m [0m[38;5;111;1ma/25N[0m)))))
      [0m[38;5;111;1mz/24N[0m :
       (Val!
        (Variant
@@ -365,9 +367,7 @@ Left:
           {(tag_0 => (Known 2),
             ((Val! (Variant (tagged_imms (Naked_immediate ([0m[38;5;160;1m=[0m [0m[38;5;111;1mb/26N[0m)))))
              (Val! (Variant (tagged_imms (Naked_immediate ([0m[38;5;160;1m=[0m [0m[38;5;111;1mb/26N[0m)))))))
-           (tag_1 => (Known 0), ())}))))
-     [0m[38;5;111;1my/21N[0m : (Val! (Variant (tagged_imms (Naked_immediate ([0m[38;5;160;1m=[0m [0m[38;5;111;1ma/25N[0m)))))
-     [0m[38;5;111;1mx/22N[0m : (Val! (Variant (tagged_imms (Naked_immediate ([0m[38;5;160;1m=[0m [0m[38;5;111;1ma/25N[0m))))))))))
+           (tag_1 => (Known 0), ())})))))))))
   ((scope 1) (defined_vars
    {([0m[38;5;111;1mw/23N[0m :: [0m[38;5;37;1m𝕍[0m Normal) ([0m[38;5;111;1md/28N[0m :: [0m[38;5;37;1mℕ𝕚[0m Normal) ([0m[38;5;111;1ma/25N[0m :: [0m[38;5;37;1mℕ𝕚[0m Normal)
     ([0m[38;5;111;1mz/24N[0m :: [0m[38;5;37;1m𝕍[0m Normal) ([0m[38;5;111;1my/21N[0m :: [0m[38;5;37;1m𝕍[0m Normal) ([0m[38;5;111;1mx/22N[0m :: [0m[38;5;37;1m𝕍[0m Normal)
@@ -388,7 +388,9 @@ Right:
  (levels
   ((scope 2)
   ((equations
-    ([0m[38;5;111;1mw/23N[0m : (Val! (Variant (tagged_imms (Naked_immediate ([0m[38;5;160;1m=[0m [0m[38;5;111;1md/28N[0m)))))
+    ([0m[38;5;111;1my/21N[0m : (Val! (Variant (tagged_imms (Naked_immediate ([0m[38;5;160;1m=[0m [0m[38;5;111;1mc/27N[0m)))))
+     [0m[38;5;111;1mx/22N[0m : (Val! (Variant (tagged_imms (Naked_immediate ([0m[38;5;160;1m=[0m [0m[38;5;111;1mb/26N[0m)))))
+     [0m[38;5;111;1mw/23N[0m : (Val! (Variant (tagged_imms (Naked_immediate ([0m[38;5;160;1m=[0m [0m[38;5;111;1md/28N[0m)))))
      [0m[38;5;111;1mz/24N[0m :
       (Val!
        (Variant
@@ -398,11 +400,9 @@ Right:
             ((Val! (Variant (tagged_imms (Naked_immediate ([0m[38;5;160;1m=[0m [0m[38;5;111;1mb/26N[0m)))))
              (Val! (Variant (tagged_imms (Naked_immediate ([0m[38;5;160;1m=[0m [0m[38;5;111;1mb/26N[0m))))))
             (equations
-             ([0m[38;5;111;1md/28N[0m : (Naked_immediate ([0m[38;5;160;1m=[0m [0m[38;5;111;1mb/26N[0m))
-              [0m[38;5;111;1mc/27N[0m : (Naked_immediate ([0m[38;5;160;1m=[0m [0m[38;5;111;1mb/26N[0m)))))
-           (tag_1 => (Known 0), ())}))))
-     [0m[38;5;111;1my/21N[0m : (Val! (Variant (tagged_imms (Naked_immediate ([0m[38;5;160;1m=[0m [0m[38;5;111;1mc/27N[0m)))))
-     [0m[38;5;111;1mx/22N[0m : (Val! (Variant (tagged_imms (Naked_immediate ([0m[38;5;160;1m=[0m [0m[38;5;111;1mb/26N[0m))))))))))
+             ([0m[38;5;111;1mc/27N[0m : (Naked_immediate ([0m[38;5;160;1m=[0m [0m[38;5;111;1mb/26N[0m))
+              [0m[38;5;111;1md/28N[0m : (Naked_immediate ([0m[38;5;160;1m=[0m [0m[38;5;111;1mb/26N[0m)))))
+           (tag_1 => (Known 0), ())})))))))))
   ((scope 1) (defined_vars
    {([0m[38;5;111;1mw/23N[0m :: [0m[38;5;37;1m𝕍[0m Normal) ([0m[38;5;111;1md/28N[0m :: [0m[38;5;37;1mℕ𝕚[0m Normal) ([0m[38;5;111;1ma/25N[0m :: [0m[38;5;37;1mℕ𝕚[0m Normal)
     ([0m[38;5;111;1mz/24N[0m :: [0m[38;5;37;1m𝕍[0m Normal) ([0m[38;5;111;1my/21N[0m :: [0m[38;5;37;1m𝕍[0m Normal) ([0m[38;5;111;1mx/22N[0m :: [0m[38;5;37;1m𝕍[0m Normal)
@@ -423,7 +423,9 @@ Res:
  (levels
   ((scope 2)
   ((equations
-    ([0m[38;5;111;1mw/23N[0m : (Val! (Variant (tagged_imms (Naked_immediate [0m[38;5;37;1m⊤[0m))))
+    ([0m[38;5;111;1my/21N[0m : (Val! (Variant (tagged_imms (Naked_immediate [0m[38;5;37;1m⊤[0m))))
+     [0m[38;5;111;1mx/22N[0m : (Val! (Variant (tagged_imms (Naked_immediate [0m[38;5;37;1m⊤[0m))))
+     [0m[38;5;111;1mw/23N[0m : (Val! (Variant (tagged_imms (Naked_immediate [0m[38;5;37;1m⊤[0m))))
      [0m[38;5;111;1mz/24N[0m :
       (Val!
        (Variant
@@ -432,9 +434,7 @@ Res:
           {(tag_0 => (Known 2),
             ((Val! (Variant (tagged_imms (Naked_immediate ([0m[38;5;160;1m=[0m [0m[38;5;111;1mb/26N[0m)))))
              (Val! (Variant (tagged_imms (Naked_immediate ([0m[38;5;160;1m=[0m [0m[38;5;111;1mb/26N[0m)))))))
-           (tag_1 => (Known 0), ())}))))
-     [0m[38;5;111;1my/21N[0m : (Val! (Variant (tagged_imms (Naked_immediate [0m[38;5;37;1m⊤[0m))))
-     [0m[38;5;111;1mx/22N[0m : (Val! (Variant (tagged_imms (Naked_immediate [0m[38;5;37;1m⊤[0m)))))))))
+           (tag_1 => (Known 0), ())})))))))))
   ((scope 1) (defined_vars
    {([0m[38;5;111;1mw/23N[0m :: [0m[38;5;37;1m𝕍[0m Normal) ([0m[38;5;111;1md/28N[0m :: [0m[38;5;37;1mℕ𝕚[0m Normal) ([0m[38;5;111;1ma/25N[0m :: [0m[38;5;37;1mℕ𝕚[0m Normal)
     ([0m[38;5;111;1mz/24N[0m :: [0m[38;5;37;1m𝕍[0m Normal) ([0m[38;5;111;1my/21N[0m :: [0m[38;5;37;1m𝕍[0m Normal) ([0m[38;5;111;1mx/22N[0m :: [0m[38;5;37;1m𝕍[0m Normal)
