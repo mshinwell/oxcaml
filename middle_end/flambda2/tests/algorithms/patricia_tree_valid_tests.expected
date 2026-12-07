@@ -1,0 +1,7 @@
+keys 0 and 1 in their places: valid: true; fold visits 0, 1; find_opt finds 0, 1
+the same map made by add: equal: true
+key 5 in the place of the key 0: valid: false; fold visits 5, 1; find_opt finds 1
+key 1 in the place of the key 0: valid: false; fold visits 1, 1; find_opt finds 1, 1
+branch with no bit, keys 5 and 7: valid: false; fold visits 7, 5; find_opt finds 5
+branch with no bit, key 0 twice: valid: false; fold visits 0, 0; find_opt finds 0, 0
+key 6 in the place of the key 0, below a branch: valid: false; fold visits 6, 1, 4; find_opt finds 1, 4
