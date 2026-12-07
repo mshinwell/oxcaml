@@ -494,12 +494,14 @@ let create_switch uacc ~condition_dbg ~scrutinee ~arms =
           arms Apply_cont_expr.Set.empty
       in
       match Apply_cont_expr.Set.get_singleton actions with
-      | Some action ->
+      | Some action when Flambda_features.switch_merging_and_shortcuts () ->
         (* The resulting [Debuginfo] on the [Apply_cont] will be arbitrarily
            chosen from amongst the [Debuginfo] values on the arms, but this
            seems fine. *)
         change_to_apply_cont action
-      | None ->
+      | Some _ | None ->
+        (* With -no-flambda2-switch-merging-and-shortcuts, a switch whose arms
+           all do the same stays a switch. *)
         let switch = Switch.create ~condition_dbg ~scrutinee ~arms in
         let uacc =
           UA.add_free_names uacc (Switch.free_names switch)
