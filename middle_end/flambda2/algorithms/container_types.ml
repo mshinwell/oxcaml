@@ -34,6 +34,12 @@ module Make_map (T : Thing) (Set : Set_plus_stdlib with type elt = T.t) = struct
   include Map.Make [@inlined hint] (T)
   module Set = Set
 
+  let same_datum datum datum1 = if datum == datum1 then true else false
+
+  (* [same_bindings t t1] holds where [t] has the keys of [t1], each with the
+     very same datum. *)
+  let same_bindings t t1 = equal same_datum t t1
+
   let of_list l = List.fold_left (fun map (id, v) -> add id v map) empty l
 
   let union_total f t1 t2 =
@@ -99,40 +105,22 @@ module Make_map (T : Thing) (Set : Set_plus_stdlib with type elt = T.t) = struct
         | Some datum1, Some datum2 -> Some (f key datum1 datum2))
       t1 t2
 
+  (* In the two functions below the answer always has the bindings of the union.
+     It is [t1] itself where the union has the same bindings as [t1]; that test
+     is only a short cut for sharing. *)
+
   let union_sharing f t1 t2 =
-    let changed = ref false in
-    let t =
-      union
-        (fun key datum1 datum2 ->
-          match f key datum1 datum2 with
-          | None ->
-            changed := true;
-            None
-          | Some datum ->
-            if not (datum == datum1) then changed := true;
-            Some datum)
-        t1 t2
-    in
-    if !changed then t else t1
+    let t = union f t1 t2 in
+    if same_bindings t t1 then t1 else t
 
   let union_shared f t1 t2 =
-    let changed = ref false in
     let t =
       union
         (fun key datum1 datum2 ->
-          if datum1 == datum2
-          then Some datum1
-          else
-            match f key datum1 datum2 with
-            | None ->
-              changed := true;
-              None
-            | Some datum ->
-              if not (datum == datum1) then changed := true;
-              Some datum)
+          if datum1 == datum2 then Some datum1 else f key datum1 datum2)
         t1 t2
     in
-    if !changed then t else t1
+    if same_bindings t t1 then t1 else t
 
   let diff f t1 t2 =
     merge
