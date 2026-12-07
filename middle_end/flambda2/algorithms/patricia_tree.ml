@@ -2226,6 +2226,64 @@ type set = Set.t
 
 type +!'a map = 'a Map.t
 
+(* Compare two strings, taking each run of digits as a number: "x/9" comes
+   before "x/10". *)
+let compare_with_numbers s1 s2 =
+  let n1 = String.length s1 and n2 = String.length s2 in
+  let is_digit c =
+    Char.code c >= Char.code '0' && Char.code c <= Char.code '9'
+  in
+  let rec end_of_digits s n i =
+    if i < n && is_digit s.[i] then end_of_digits s n (i + 1) else i
+  in
+  let rec skip_zeros s stop i =
+    if i < stop - 1 && Char.equal s.[i] '0'
+    then skip_zeros s stop (i + 1)
+    else i
+  in
+  let rec loop i1 i2 =
+    if i1 >= n1 || i2 >= n2
+    then Int.compare (n1 - i1) (n2 - i2)
+    else if is_digit s1.[i1] && is_digit s2.[i2]
+    then
+      let stop1 = end_of_digits s1 n1 i1 and stop2 = end_of_digits s2 n2 i2 in
+      let start1 = skip_zeros s1 stop1 i1 and start2 = skip_zeros s2 stop2 i2 in
+      let c = Int.compare (stop1 - start1) (stop2 - start2) in
+      if c <> 0
+      then c
+      else
+        let c =
+          String.compare
+            (String.sub s1 start1 (stop1 - start1))
+            (String.sub s2 start2 (stop2 - start2))
+        in
+        if c <> 0
+        then c
+        else
+          let c = Int.compare (stop1 - i1) (stop2 - i2) in
+          if c <> 0 then c else loop stop1 stop2
+    else
+      let c = Char.compare s1.[i1] s2.[i2] in
+      if c <> 0 then c else loop (i1 + 1) (i2 + 1)
+  in
+  loop 0 0
+
+(* For the printers below, which are for debugging output only: the elements of
+   a set and the bindings of a map are printed in the order of the text that
+   [print] gives for the key (with colours off, runs of digits compared as
+   numbers), not in the order of the tree, which is the order of the integers.
+   For a variable this is its name, then its stamp. It is an order for reading a
+   dump; it is not the order that any algorithm uses. *)
+let in_order_of_printed_keys print key l =
+  List.map
+    (fun x ->
+      ( Misc.Colours.without_colours ~f:(fun () ->
+            Format.asprintf "%a" print (key x)),
+        x ))
+    l
+  |> List.stable_sort (fun (s1, _) (s2, _) -> compare_with_numbers s1 s2)
+  |> List.map snd
+
 module Make (X : sig
   val print : Format.formatter -> key -> unit
 end) =
@@ -2235,7 +2293,10 @@ struct
     module Elt = X
 
     let [@ocamlformat "disable"] print ppf s =
-      let elts ppf s = iter (fun e -> Format.fprintf ppf "@ %a" Elt.print e) s in
+      let elts ppf s =
+        List.iter (fun e -> Format.fprintf ppf "@ %a" Elt.print e)
+          (in_order_of_printed_keys Elt.print Fun.id (elements s))
+      in
       Format.fprintf ppf "@[<1>{@[<1>%a@ @]}@]" elts s
 
     let to_string s = Format.asprintf "%a" print s
@@ -2289,7 +2350,7 @@ struct
              (fun ppf (key, datum) ->
                 Format.fprintf ppf "@[<hov 1>(%a@ %a)@]"
                   Key.print key print_datum datum))
-          (bindings t)
+          (in_order_of_printed_keys Key.print fst (bindings t))
   end
 end
 [@@inline always]
