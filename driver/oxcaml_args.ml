@@ -686,15 +686,16 @@ let mk_flambda2_reification f =
   ( "-flambda2-reification",
     Arg.Unit f,
     Printf.sprintf
-      " Turn a variable into the constant its type gives%s (Flambda 2 only)"
+      " Reify the types of the results of primitives%s (Flambda 2 only)"
       (format_default Flambda2.Default.reification) )
 
 let mk_no_flambda2_reification f =
   ( "-no-flambda2-reification",
     Arg.Unit f,
     Printf.sprintf
-      " Do not replace a variable by the constant or symbol that its\n\
-      \     type gives, nor lift allocations by it%s (Flambda 2 only)"
+      " Do not reify the types of the results of primitives, nor\n\
+      \     lift allocations by it; other constant propagation stays%s\n\
+      \     (Flambda 2 only)"
       (format_not_default Flambda2.Default.reification) )
 
 let mk_flambda2_switch_merging_and_shortcuts f =
