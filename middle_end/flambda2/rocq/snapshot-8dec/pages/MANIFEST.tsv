@@ -1,0 +1,14 @@
+kind	place in this part	source (a path in the scratch folder of the project)	sums file of the source	sha256 of the sums file (for a single file: of the file)	sha256 of SEAL.txt of the source (for a single file: AS-NAMED where a manifest names its sum, AS-IT-STOOD where the file was taken as it stood at the copy)	lines of the sums file	files that have the sum that the sums file names	files listed for the copy
+FILE	REARRANGEMENT.md	REARRANGEMENT.md	-	02af4681d650952818371cb8218418258890374293b9c4e6d109d19923025fd6	AS-IT-STOOD	1	1	1
+FILE	state/STATE-architect.md	overnight-8dec/STATE-architect.md	-	44e6d0b1c9fac161b5442909b004ada360b01832a77842300efec6394637b430	AS-IT-STOOD	1	1	1
+FILE	state/STATE-C0.md	overnight-8dec/STATE-C0.md	-	76543d0c80dd12a3cc5df391c229c6de2f39b1282490979677b0a927f94ab1cf	AS-IT-STOOD	1	1	1
+FILE	state/STATE-compiler-writer.md	overnight-8dec/STATE-compiler-writer.md	-	2d93bff75627535f9a301aeba17aab589fe6a62dfdbe658230eb0bf80b8c103a	AS-IT-STOOD	1	1	1
+FILE	state/STATE-keeper.md	overnight-8dec/STATE-keeper.md	-	1be8a7972132f0c3777a18eadace0438cfebf65739760006af1d75f5d6c5c3d1	AS-IT-STOOD	1	1	1
+FILE	state/STATE-lead.md	overnight-8dec/STATE-lead.md	-	ea8e32db3ad028851fd8acd9520b90c0abc40db10518b218b55c09aa985ea208	AS-IT-STOOD	1	1	1
+FILE	state/STATE-planner.md	overnight-8dec/STATE-planner.md	-	813606ad13613ca9c82d0cb2e0b13410ee263cda02ec0467a89ded7a2fb93522	AS-IT-STOOD	1	1	1
+FILE	state/STATE-tester.md	overnight-8dec/STATE-tester.md	-	9dd22717df80bb9173b08a41f1f405e641b351960dcfef94f3f5c427b05dffeb	AS-IT-STOOD	1	1	1
+FILE	state/STATE-toollead.md	overnight-8dec/STATE-toollead.md	-	3b85e6b154d7796d2fb91d7fa3d0ee0082c5d1c7301b1eff0a69a73c870086b1	AS-IT-STOOD	1	1	1
+FILE	compiler-fixes/INDEX.for-the-human.md	compiler-fixes/INDEX.for-the-human.md	-	b95b75bae63ac9b1dbf4ce8715997983c39ba467ce098d9af3971feaf4c18a91	AS-IT-STOOD	1	1	1
+FILE	HASH-ORDER-FINDINGS-1.md	HASH-ORDER-FINDINGS-1.md	-	2e9ce56a43440d3ec65ec29a28d02958069e31f9a7cd9400f66a21c5fa066dd6	AS-IT-STOOD	1	1	1
+FILE	FOR-THE-OWNER-4C.md	tmp/ARCH/rearr/one-tree-4/FOR-THE-OWNER-4C.md	-	fa34475582a4312d5b531ba4b7745794c274c7f4a560c2d606b0dc2aa0e13df9	AS-NAMED	1	1	1
+FILE	STATE-OF-THE-FIRST-THEOREM-2.md	simplify-port/lead/audit/d20/STATE-OF-THE-FIRST-THEOREM-2.md	-	056ecb48c5081ce033fcdeeef5370e3ba076d839b70a9363139c698efbf18a73	AS-NAMED	1	1	1

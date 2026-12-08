@@ -1,0 +1,8 @@
+; Nothing under this directory is compiled by the compiler's dune build: the
+; directory holds a snapshot of files for reading (README.md).
+; middle_end/flambda2/dune groups modules from its subdirectories. This
+; stanza excludes this directory and its subdirectories from that group, so
+; their files do not contribute modules to it or cause duplicate-module-name
+; errors in it. This does not exclude the directory from dune build @fmt.
+
+(include_subdirs no)
