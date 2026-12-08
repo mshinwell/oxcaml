@@ -103,21 +103,19 @@ let apply_renaming ({ function_decls; value_slots; dbg } as t) renaming =
   let function_decls' =
     Function_declarations.apply_renaming function_decls renaming
   in
-  let changed = ref false in
-  let value_slots' =
-    Value_slot.Map.filter_map
-      (fun var simple ->
+  let changed, value_slots' =
+    Value_slot.Map.fold
+      (fun var simple (changed, value_slots') ->
         if Renaming.value_slot_is_used renaming var
-        then (
+        then
           let simple' = Simple.apply_renaming simple renaming in
-          if not (simple == simple') then changed := true;
-          Some simple')
-        else (
-          changed := true;
-          None))
+          ( changed || not (simple == simple'),
+            Value_slot.Map.add var simple' value_slots' )
+        else true, value_slots')
       value_slots
+      (false, Value_slot.Map.empty)
   in
-  if function_decls == function_decls' && not !changed
+  if function_decls == function_decls' && not changed
   then t
   else { function_decls = function_decls'; value_slots = value_slots'; dbg }
 

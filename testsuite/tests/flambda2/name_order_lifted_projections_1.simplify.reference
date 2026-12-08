@@ -1,0 +1,45 @@
+let code `fn[name_order_lifted_projections_1.ml:22,11--26]_1` deleted in
+let code f_0 deleted in
+let a = %opaque (1) in
+let b = %opaque (2) in
+let b_1 = b in
+let a_1 = a in
+let set_of_closures
+      $camlName_order_lifted_projections_1__f_1 =
+      closure f_0_1 @f &toplevel
+      with { a = a; b = b }
+    end
+and code loopify(never) size(1) newer_version_of(f_0)
+      f_0_1 (param : imm tagged)
+        my_closure &my_alloc_region my_depth
+        -> k * k1
+        : val =
+  cont k
+         ($`camlName_order_lifted_projections_1__fn[name_order_lifted_projections_1.ml:22,11--26]_2`)
+and set_of_closures
+      $`camlName_order_lifted_projections_1__fn[name_order_lifted_projections_1.ml:22,11--26]_2` =
+      closure `fn[name_order_lifted_projections_1.ml:22,11--26]_1_1`
+        @`fn[name_order_lifted_projections_1.ml:22,11--26]` &toplevel
+      with { a_1 = a_1; b_1 = b_1 }
+    end
+and code loopify(never) size(5) newer_version_of(`fn[name_order_lifted_projections_1.ml:22,11--26]_1`)
+      `fn[name_order_lifted_projections_1.ml:22,11--26]_1_1`
+        (param : imm tagged)
+        my_closure &my_alloc_region my_depth
+        -> k * k1
+        : imm tagged =
+  let a_2 =
+    %project_value_slot.[`fn[name_order_lifted_projections_1.ml:22,11--26]`].[a_1]
+      ($`camlName_order_lifted_projections_1__fn[name_order_lifted_projections_1.ml:22,11--26]_2`)
+  in
+  let b_2 =
+    %project_value_slot.[`fn[name_order_lifted_projections_1.ml:22,11--26]`].[b_1]
+      ($`camlName_order_lifted_projections_1__fn[name_order_lifted_projections_1.ml:22,11--26]_2`)
+  in
+  let int_add = %int_barith.add (a_2, b_2) in
+  cont k (int_add)
+in
+let $camlName_order_lifted_projections_1 =
+  Block 0 (a, b, $camlName_order_lifted_projections_1__f_1)
+in
+cont done ($camlName_order_lifted_projections_1)

@@ -1,0 +1,5 @@
+union: {1 -> x; 2 -> y}
+union_sharing: {1 -> x; 2 -> y}
+union_shared: {1 -> x; 2 -> y}
+union_sharing, nothing to add, gives the first map itself: true
+union_shared, nothing to add, gives the first map itself: true

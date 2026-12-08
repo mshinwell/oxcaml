@@ -511,7 +511,9 @@ module Group = struct
 
   let concat t1 t2 =
     let free_names : _ Or_unknown.t =
-      match t1.free_names, t2.free_names with
+      let t1_free_names = t1.free_names in
+      let t2_free_names = t2.free_names in
+      match t1_free_names, t2_free_names with
       | Known free_names1, Known free_names2 ->
         Known (Name_occurrences.union free_names1 free_names2)
       | Known _, Unknown | Unknown, Known _ | Unknown, Unknown -> Unknown

@@ -48,4 +48,10 @@ val with_use_info : t -> Use_info.t -> t
 
 val use_info : t -> Use_info.t option
 
+(** [Default_inlined] in place of a request to inline ([Always_inlined],
+    [Unroll]), the attributes that can cause a warning when they are not used;
+    any other attribute (in particular [Never_inlined], which a probe requires)
+    is returned unchanged. *)
+val erase_request_to_inline : t -> t
+
 val forward_inlined : unit -> t

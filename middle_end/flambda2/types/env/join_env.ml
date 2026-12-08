@@ -93,6 +93,20 @@ module TEE = Typing_env_extension
 module TEL = Typing_env_level
 module ET = Expand_head.Expanded_type
 
+(* An order of variables that does not follow their numbers (which are derived
+   from a hash): by compilation unit, then name stamp. Variables of other units
+   can occur here (as aliases of existentials), so the stamp alone is not
+   enough. *)
+let compare_variables_by_unit_and_stamp var1 var2 =
+  let c =
+    Compilation_unit.compare
+      (Variable.compilation_unit var1)
+      (Variable.compilation_unit var2)
+  in
+  if c <> 0
+  then c
+  else Int.compare (Variable.name_stamp var1) (Variable.name_stamp var2)
+
 module Symbol_projection = struct
   include Symbol_projection
   include Container_types.Make (Symbol_projection)
@@ -747,15 +761,38 @@ end = struct
       in
       { t with imported_variables }
 
+  (* The two folds below go by compilation unit then name stamp, not in the
+     order of the maps, which follows numbers derived from a hash: their user
+     defines the variables in the target environment in the order of the fold,
+     so that order becomes the order of their binding times. *)
+
   let fold_imported_variables f t acc =
     (* CR bclement: iterate in order consistent with the recorded binding
        times. *)
-    Variable_in_one_joined_env.Map.fold f t.imported_variables acc
+    List.fold_left
+      (fun acc ((var : Variable_in_one_joined_env.t), kind) -> f var kind acc)
+      acc
+      (List.sort
+         (fun ((var1 : Variable_in_one_joined_env.t), _)
+              ((var2 : Variable_in_one_joined_env.t), _) ->
+           compare_variables_by_unit_and_stamp
+             (var1 :> Variable.t)
+             (var2 :> Variable.t))
+         (Variable_in_one_joined_env.Map.bindings t.imported_variables))
 
   let fold_existential_variables f t acc =
     (* CR bclement: iterate in order consistent with the recorded binding
        times. *)
-    Variable_in_target_env.Map.fold f t.existential_variables acc
+    List.fold_left
+      (fun acc ((var : Variable_in_target_env.t), kind) -> f var kind acc)
+      acc
+      (List.sort
+         (fun ((var1 : Variable_in_target_env.t), _)
+              ((var2 : Variable_in_target_env.t), _) ->
+           compare_variables_by_unit_and_stamp
+             (var1 :> Variable.t)
+             (var2 :> Variable.t))
+         (Variable_in_target_env.Map.bindings t.existential_variables))
 end
 
 module Joined_envs : sig
@@ -1091,8 +1128,15 @@ and add_equals_in_joined_envs env kind var simples =
     add_alias_of_existential env kind var canonicals
 
 and import_type_transitive env (ty : Type_in_one_joined_env.t) =
-  Name_occurrences.fold_variables ~init:env ~f:import_var_transitive
-    (TG.free_names (ty :> TG.t))
+  (* By compilation unit then name stamp, not in the order of the free names:
+     importing a variable can make new existential variables. *)
+  let vars =
+    Name_occurrences.fold_variables ~init:[]
+      ~f:(fun vars var -> var :: vars)
+      (TG.free_names (ty :> TG.t))
+  in
+  List.fold_left import_var_transitive env
+    (List.sort compare_variables_by_unit_and_stamp vars)
 
 and import_var_transitive env var =
   match
@@ -1218,15 +1262,35 @@ let fold_incremental_join_in_target_env equations_to_join ~exists_in_target_env
    environment; other names will be imported automatically during the join of
    types and only if they are reachable. *)
 let join_aliases_into_bindings env equations_to_join =
-  fold_incremental_join_in_target_env equations_to_join
-    ~exists_in_target_env:
-      (Bindings_in_target_env.exists_in_target_env env.bindings) ~init:env
-    ~f:(fun var join_entry env ->
-      let types =
-        fold_incremental_join_entry join_entry ~init:Index.Map.empty
-          ~f:(fun (index, _) ty types -> Index.Map.add index ty types)
-      in
-      import_or_delay_n_way_join_type env var types)
+  let to_join =
+    fold_incremental_join_in_target_env equations_to_join
+      ~exists_in_target_env:
+        (Bindings_in_target_env.exists_in_target_env env.bindings) ~init:[]
+      ~f:(fun var join_entry to_join ->
+        let types =
+          fold_incremental_join_entry join_entry ~init:Index.Map.empty
+            ~f:(fun (index, _) ty types -> Index.Map.add index ty types)
+        in
+        (var, types) :: to_join)
+  in
+  (* The names come above in the order of [Name.Map]. They are joined below by
+     compilation unit then name stamp, because the join of one name can make new
+     existential variables, whose stamps then follow the order of the joins.
+     Collecting first and joining after is right because the fold above does not
+     read what the joins change: [exists_in_target_env] was built from the
+     bindings of [env] before the fold, and the types of a name are read from
+     the joined environments alone. So the same names with the same types are
+     joined, only in another order. *)
+  List.fold_left
+    (fun env (var, types) -> import_or_delay_n_way_join_type env var types)
+    env
+    (List.sort
+       (fun ((var1 : Variable_in_target_env.t), _)
+            ((var2 : Variable_in_target_env.t), _) ->
+         compare_variables_by_unit_and_stamp
+           (var1 :> Variable.t)
+           (var2 :> Variable.t))
+       to_join)
 
 let rec add_inverse_relation_to_env_extension ?(seen = Name.Set.empty)
     env_extension name relation ~scrutinee =
@@ -1418,8 +1482,10 @@ let recover_inverse_relations ~exists_in_all_joined_envs inverse_relations name
 
 let n_way_join_round ~(n_way_join_type : n_way_join_type) t equations_to_join
     inverse_relations =
-  Variable_in_target_env.Map.fold
-    (fun var types (inverse_relations, t) ->
+  (* By compilation unit then name stamp, not in the order of the map: the join
+     of the types of one variable can make new existential variables. *)
+  List.fold_left
+    (fun (inverse_relations, t) ((var : Variable_in_target_env.t), types) ->
       let name = Name_in_target_env.var var in
       if
         Flambda_features.check_light_invariants ()
@@ -1458,7 +1524,14 @@ let n_way_join_round ~(n_way_join_type : n_way_join_type) t equations_to_join
         in
         let ty = Type_in_target_env.create ty in
         inverse_relations, add_equation_in_target_env t name ty)
-    equations_to_join (inverse_relations, t)
+    (inverse_relations, t)
+    (List.sort
+       (fun ((var1 : Variable_in_target_env.t), _)
+            ((var2 : Variable_in_target_env.t), _) ->
+         compare_variables_by_unit_and_stamp
+           (var1 :> Variable.t)
+           (var2 :> Variable.t))
+       (Variable_in_target_env.Map.bindings equations_to_join))
 
 (** {2:n-way-join Cut and n-way join} *)
 
@@ -1624,7 +1697,26 @@ let define_or_eliminate_variables_and_add_equations ~meet_expanded_head env
             env.aliases_of_existentials var
         in
         let var = (var :> Variable.t) in
-        match Variable_in_target_env.Set.choose_opt aliases_of_var with
+        (* The least alias by compilation unit then name stamp, not the first in
+           the order of [Variable_in_target_env.Set], which follows numbers
+           derived from a hash. *)
+        let canon_var =
+          Variable_in_target_env.Set.fold
+            (fun (alias : Variable_in_target_env.t)
+                 (best : Variable_in_target_env.t option) ->
+              match best with
+              | None -> Some alias
+              | Some best_alias ->
+                if
+                  compare_variables_by_unit_and_stamp
+                    (alias :> Variable.t)
+                    (best_alias :> Variable.t)
+                  < 0
+                then Some alias
+                else best)
+            aliases_of_var None
+        in
+        match canon_var with
         | None ->
           (* Project out variables with a single occurrence. This is important
              to cut out the size of the resulting environments.
@@ -1918,15 +2010,31 @@ module Analysis = struct
   end
 
   let fold_variables_created_at_join ~f t ~init =
-    Variable_in_target_env.Map.fold
-      (fun var (canonicals_in_joined_envs, kind) acc ->
+    (* By compilation unit then name stamp (for the variables of the current
+       unit, the order in which they were made), not in the order of
+       [Variable_in_target_env.Map], which follows numbers derived from a
+       hash. *)
+    let bindings =
+      List.sort
+        (fun ((var1 : Variable_in_target_env.t), _)
+             ((var2 : Variable_in_target_env.t), _) ->
+          compare_variables_by_unit_and_stamp
+            (var1 :> Variable.t)
+            (var2 :> Variable.t))
+        (Variable_in_target_env.Map.bindings
+           t.canonical_definitions_at_normal_mode)
+    in
+    List.fold_left
+      (fun acc
+           ((var : Variable_in_target_env.t), (canonicals_in_joined_envs, kind))
+         ->
         (f [@inlined hint])
           (Name.var (var :> Variable.t))
           { Simples_at_join.canonicals_in_joined_envs;
             external_ids = t.external_ids
           }
           kind acc)
-      t.canonical_definitions_at_normal_mode init
+      init bindings
 end
 
 let cut_and_n_way_join ~n_way_join_type ~meet_expanded_head ~cut_after

@@ -57,20 +57,28 @@ end = struct
 
   let empty = { by_scope = Scope.Map.empty; combined = EP.Map.empty }
 
+  (* With -no-flambda2-cse no equation is recorded or found (and [Join_points]
+     does not call [join]). *)
   let add t prim ~bound_to scope =
-    match EP.Map.find prim t.combined with
-    | exception Not_found ->
-      let level =
-        match Scope.Map.find scope t.by_scope with
-        | exception Not_found -> EP.Map.singleton prim bound_to
-        | level -> EP.Map.add prim bound_to level
-      in
-      let by_scope = Scope.Map.add (* replace *) scope level t.by_scope in
-      let combined = EP.Map.add prim bound_to t.combined in
-      { by_scope; combined }
-    | _bound_to -> t
+    if not (Flambda_features.cse ())
+    then t
+    else
+      match EP.Map.find prim t.combined with
+      | exception Not_found ->
+        let level =
+          match Scope.Map.find scope t.by_scope with
+          | exception Not_found -> EP.Map.singleton prim bound_to
+          | level -> EP.Map.add prim bound_to level
+        in
+        let by_scope = Scope.Map.add (* replace *) scope level t.by_scope in
+        let combined = EP.Map.add prim bound_to t.combined in
+        { by_scope; combined }
+      | _bound_to -> t
 
-  let find t prim = EP.Map.find_opt prim t.combined
+  let find t prim =
+    if not (Flambda_features.cse ())
+    then None
+    else EP.Map.find_opt prim t.combined
 end
 
 include T0
@@ -240,6 +248,24 @@ let cse_with_eligible_lhs ~typing_env_at_fork ~cse_at_each_use ~params prev_cse
                 | exception Not_found ->
                   EP.Map.add prim (RI.Map.singleton id bound_to) eligible
                 | from_prev_levels ->
+                  let bound_to =
+                    (* Two equations of this use can become one primitive once
+                       their arguments are canonical. The right-hand side that
+                       comes first in [TE.stable_compare_simples] (a constant,
+                       then a symbol, then the variable bound earliest) is kept,
+                       so that the choice does not depend on the order of
+                       [EP.Map]. *)
+                    match RI.Map.find_opt id from_prev_levels with
+                    | None -> bound_to
+                    | Some previous ->
+                      if
+                        TE.stable_compare_simples env_at_use
+                          (Rhs_kind.bound_to previous)
+                          (Rhs_kind.bound_to bound_to)
+                        <= 0
+                      then previous
+                      else bound_to
+                  in
                   let map = RI.Map.add id bound_to from_prev_levels in
                   EP.Map.add prim map eligible))))
         cse eligible)
@@ -249,52 +275,55 @@ type extra_binding =
     extra_args : EA.t RI.Map.t
   }
 
-let join_one_cse_equation ~machine_width ~cse_at_each_use prim bound_to_map
-    (cse, extra_bindings, env_extension, allowed) =
+let join_one_cse_equation ~cse_at_each_use prim bound_to_map
+    (cse, needs_extra_binding) =
   let has_value_on_all_paths =
     List.for_all cse_at_each_use ~f:(fun (_, id, _) ->
         RI.Map.mem id bound_to_map)
   in
   if not has_value_on_all_paths
-  then cse, extra_bindings, env_extension, allowed
+  then cse, needs_extra_binding
   else
     let bound_to_set = RI.Map.data bound_to_map |> Rhs_kind.Set.of_list in
     match Rhs_kind.Set.get_singleton bound_to_set with
     | Some (Rhs_kind.Rhs_in_scope { bound_to }) ->
-      EP.Map.add prim bound_to cse, extra_bindings, env_extension, allowed
+      EP.Map.add prim bound_to cse, needs_extra_binding
     | None | Some (Rhs_kind.Needs_extra_binding { bound_to = _ }) ->
-      let prim_result_kind = P.result_kind' (EP.to_primitive prim) in
-      let var = Variable.create "cse_param" prim_result_kind in
-      let var_duid = Flambda_debug_uid.none in
-      let extra_param =
-        BP.create var (K.With_subkind.anything prim_result_kind) var_duid
-      in
-      let bound_to = RI.Map.map Rhs_kind.bound_to bound_to_map in
-      let cse = EP.Map.add prim (Simple.var var) cse in
-      let extra_args =
-        RI.Map.map (fun simple : EA.t -> Already_in_scope simple) bound_to
-      in
-      let extra_binding = { extra_param; extra_args } in
-      let env_extension =
-        (* For the primitives Is_int and Get_tag, they're strongly linked to
-           their argument: additional information on the cse parameter should
-           translate into additional information on the argument. This can be
-           done by giving them the appropriate type. The same could be done for
-           a lot of the other non-arithmetic primitives, but in the other cases
-           the join of the types will usually give us the relevant equation
-           anyway. *)
-        match[@ocaml.warning "-fragile-match"] EP.to_primitive prim with
-        | Unary (Is_int { variant_only = true }, scrutinee) ->
-          TEE.add_is_int_relation ~machine_width env_extension (Name.var var)
-            ~scrutinee
-        | Unary (Get_tag, block) ->
-          TEE.add_get_tag_relation env_extension (Name.var var) ~scrutinee:block
-        | _ -> env_extension
-      in
-      let allowed =
-        Name_occurrences.add_name allowed (Name.var var) NM.normal
-      in
-      cse, (prim, extra_binding) :: extra_bindings, env_extension, allowed
+      cse, (prim, bound_to_map) :: needs_extra_binding
+
+(* The parameter of the join for a primitive that [join_one_cse_equation] found
+   to need one. *)
+let make_extra_binding ~machine_width prim bound_to_map
+    (cse, env_extension, allowed) =
+  let prim_result_kind = P.result_kind' (EP.to_primitive prim) in
+  let var = Variable.create "cse_param" prim_result_kind in
+  let var_duid = Flambda_debug_uid.none in
+  let extra_param =
+    BP.create var (K.With_subkind.anything prim_result_kind) var_duid
+  in
+  let bound_to = RI.Map.map Rhs_kind.bound_to bound_to_map in
+  let cse = EP.Map.add prim (Simple.var var) cse in
+  let extra_args =
+    RI.Map.map (fun simple : EA.t -> Already_in_scope simple) bound_to
+  in
+  let extra_binding = { extra_param; extra_args } in
+  let env_extension =
+    (* For the primitives Is_int and Get_tag, they're strongly linked to their
+       argument: additional information on the cse parameter should translate
+       into additional information on the argument. This can be done by giving
+       them the appropriate type. The same could be done for a lot of the other
+       non-arithmetic primitives, but in the other cases the join of the types
+       will usually give us the relevant equation anyway. *)
+    match[@ocaml.warning "-fragile-match"] EP.to_primitive prim with
+    | Unary (Is_int { variant_only = true }, scrutinee) ->
+      TEE.add_is_int_relation ~machine_width env_extension (Name.var var)
+        ~scrutinee
+    | Unary (Get_tag, block) ->
+      TEE.add_get_tag_relation env_extension (Name.var var) ~scrutinee:block
+    | _ -> env_extension
+  in
+  let allowed = Name_occurrences.add_name allowed (Name.var var) NM.normal in
+  extra_binding, (cse, env_extension, allowed)
 
 let cut_cse_environment ({ by_scope; _ } as t) ~scope_at_fork =
   (* This extracts those CSE equations that arose between the fork point and
@@ -302,7 +331,7 @@ let cut_cse_environment ({ by_scope; _ } as t) ~scope_at_fork =
   let _, _, levels = Scope.Map.split scope_at_fork by_scope in
   Scope.Map.fold
     (fun scope equations result ->
-      try EP.Map.disjoint_union equations result
+      try EP.Map.union_disjoint_domains equations result
       with Invalid_argument _ as exn ->
         Format.eprintf
           "cut_cse_environment failed:@ \n\
@@ -351,28 +380,34 @@ let join0 ~typing_env_at_fork ~cse_at_fork ~cse_at_each_use ~params
        this. Sometimes we can force an equation to satisfy the property by
        explicitly passing the value of the right-hand side as an extra parameter
        to the continuation at the join point. *)
-    let cse', extra_bindings, env_extension', allowed =
+    let cse', needs_extra_binding =
       EP.Map.fold
-        (join_one_cse_equation
-           ~machine_width:(TE.machine_width typing_env_at_fork)
-           ~cse_at_each_use)
-        new_cse
-        (EP.Map.empty, [], TEE.empty, allowed)
+        (join_one_cse_equation ~cse_at_each_use)
+        new_cse (EP.Map.empty, [])
     in
-    let sorted_extra_bindings =
-      List.sort extra_bindings ~cmp:(fun (prim1, _) (prim2, _) ->
+    (* The parameters are created after the sort, so that their stamps follow
+       its order and not the order of [EP.Map]. *)
+    let sorted_needs_extra_binding =
+      List.sort needs_extra_binding ~cmp:(fun (prim1, _) (prim2, _) ->
           P.compare_primitive_application
             ~compare_simple:
               (TE.stable_compare_simples typing_env_with_extra_params)
             (EP.to_primitive prim1) (EP.to_primitive prim2))
     in
-    let extra_params', typing_env_with_extra_params' =
-      List.fold_left sorted_extra_bindings
-        ~init:(EPA.empty, typing_env_with_extra_params)
+    let ( (extra_params', typing_env_with_extra_params'),
+          (cse', env_extension', allowed) ) =
+      List.fold_left sorted_needs_extra_binding
+        ~init:
+          ((EPA.empty, typing_env_with_extra_params), (cse', TEE.empty, allowed))
         ~f:(fun
-            (extra_bindings, typing_env_with_extra_params)
-            (_, { extra_param; extra_args })
+            ((extra_bindings, typing_env_with_extra_params), acc)
+            (prim, bound_to_map)
           ->
+          let { extra_param; extra_args }, acc =
+            make_extra_binding
+              ~machine_width:(TE.machine_width typing_env_at_fork)
+              prim bound_to_map acc
+          in
           let extra_bindings =
             EPA.add extra_bindings ~extra_param ~extra_args
               ~invalids:Apply_cont_rewrite_id.Set.empty
@@ -384,7 +419,7 @@ let join0 ~typing_env_at_fork ~cse_at_fork ~cse_at_each_use ~params
               (Bound_name.create (BP.name extra_param) Name_mode.normal)
               (K.With_subkind.kind (BP.kind extra_param))
           in
-          extra_bindings, typing_env_with_extra_params)
+          (extra_bindings, typing_env_with_extra_params), acc)
     in
     let need_other_round =
       (* If we introduce new parameters, then CSE equations involving the
@@ -392,7 +427,7 @@ let join0 ~typing_env_at_fork ~cse_at_fork ~cse_at_each_use ~params
          round. *)
       not (EPA.is_empty extra_params')
     in
-    let cse = EP.Map.disjoint_union prev_cse cse' in
+    let cse = EP.Map.union_disjoint_domains prev_cse cse' in
     (* The order of cse arguments does not matter since only simples already in
        scope are used as extra arguments. *)
     let extra_params = EPA.concat ~outer:extra_params' ~inner:extra_params in

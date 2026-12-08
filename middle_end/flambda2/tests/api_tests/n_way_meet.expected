@@ -1,0 +1,53 @@
+Variable brought in by the join inside a meet:
+p/0N :
+  (Val!
+   (Variant
+    (blocks (alloc_mode Heap)
+     (known
+      {(tag_0 => (Known 2), ((Val (= join_var/3N)) (Val (= join_var/3N))))}))))
+join_var/3N : (Val! (Variant (tagged_imms ⊤)))
+Variables of the single case of a meet:
+Result type:
+  (Val!
+   (Variant
+    (blocks (alloc_mode Heap)
+     (known
+      {(tag_0 => (Known 1),
+        ((Val!
+          (Variant
+           (tagged_imms (Naked_immediate ⊤))
+           (blocks (alloc_mode Heap)
+            (known
+             {(tag_0 => (Known 1), ((Val (= q/4N)))
+               (equations
+                (q/4N :
+                  (Val!
+                   (Variant
+                    (blocks (alloc_mode Heap)
+                     (known
+                      {(tag_0 => (Known 2), ((Val (= a/5N)) (Val (= a/5N))))})))))))
+              (tag_1 => (Known 1), ((Val (= q/4N)))
+               (equations
+                (q/4N :
+                  (Val!
+                   (Variant
+                    (blocks (alloc_mode Heap)
+                     (known
+                      {(tag_0 => (Known 2), ((Val (= b/6N)) (Val (= b/6N))))})))))))}))
+           (when_block
+            (equations
+             (q/4N :
+               (Val!
+                (Variant
+                 (blocks (alloc_mode Heap)
+                  (known
+                   {(tag_0 => (Known 2),
+                     ((Val (= join_var/7N)) (Val (= join_var/7N))))})))))))))))}))))
+Every name of the result type is bound.
+q/4N :
+  (Val!
+   (Variant
+    (blocks (alloc_mode Heap)
+     (known
+      {(tag_0 => (Known 2), ((Val (= join_var/7N)) (Val (= join_var/7N))))}))))
+join_var/7N : (Val ⊤)

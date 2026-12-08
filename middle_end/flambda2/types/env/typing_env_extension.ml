@@ -18,8 +18,19 @@ module TG = Type_grammar
 
 type t = TG.Env_extension.t
 
+(* The equations are folded over in an order of names that does not depend on
+   their numbers (the order used to print them), not in the order of
+   [Name.Map]. *)
+let fold_equations equation equations acc =
+  List.fold_left
+    (fun acc (name, ty) -> equation name ty acc)
+    acc
+    (List.sort
+       (fun (name1, _) (name2, _) -> TG.compare_names_for_printing name1 name2)
+       (Name.Map.bindings equations))
+
 let fold ~equation ({ equations } : t) acc =
-  Name.Map.fold equation equations acc
+  fold_equations equation equations acc
 
 let invariant ({ equations } : t) =
   if Flambda_features.check_invariants ()
@@ -62,7 +73,7 @@ let replace_equation ({ equations } : t) name ty =
 let disjoint_union ({ equations = equations1 } : t)
     ({ equations = equations2 } : t) =
   TG.Env_extension.create
-    ~equations:(Name.Map.disjoint_union equations1 equations2)
+    ~equations:(Name.Map.union_disjoint_domains equations1 equations2)
 
 let ids_for_export = TG.Env_extension.ids_for_export
 
@@ -89,7 +100,7 @@ module With_extra_variables = struct
     let acc =
       List.fold_left (fun acc var -> variable var acc) acc t.existential_vars
     in
-    Name.Map.fold equation t.equations acc
+    fold_equations equation t.equations acc
 
   let empty = { existential_vars = []; equations = Name.Map.empty }
 

@@ -46,13 +46,22 @@ type t =
         is_a_functor : bool
       }
   | Jsir_inlining_disabled
+  | Inlining_disabled_by_flag
 
 val print : Format.formatter -> t -> unit
 
 val report : Format.formatter -> t -> unit
 
+(** What becomes of the inlined attribute of a call that is not inlined. *)
+type attribute_if_not_inlined =
+  | Keep_attribute
+      (** Kept, marked as not used because of the call site decision. *)
+  | Erase_attribute  (** Replaced by [Default_inlined]. *)
+  | Erase_request_to_inline
+      (** See [Inlined_attribute.erase_request_to_inline]. *)
+
 type can_inline = private
-  | Do_not_inline of { erase_attribute_if_ignored : bool }
+  | Do_not_inline of { attribute_if_ignored : attribute_if_not_inlined }
   | Inline of
       { unroll_to : int option;
         was_inline_always : bool

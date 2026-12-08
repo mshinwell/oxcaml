@@ -1,0 +1,20 @@
+With the binary join:
+y/0N :
+  (Val!
+   (Variant
+    (blocks (alloc_mode Heap)
+     (known
+      {(tag_0 => (Known 2),
+        ((Val (= x/1N))
+         (Val! (Variant (tagged_imms (Naked_immediate { 5 6 }))))))}))))
+x/1N : (Val (= y/0N))
+With the n-way join:
+y/2N :
+  (Val!
+   (Variant
+    (blocks (alloc_mode Heap)
+     (known
+      {(tag_0 => (Known 2),
+        ((Val (= x/3N))
+         (Val! (Variant (tagged_imms (Naked_immediate { 5 6 }))))))}))))
+x/3N : (Val (= y/2N))

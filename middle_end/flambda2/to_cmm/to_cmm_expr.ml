@@ -399,6 +399,28 @@ let translate_apply env res apply =
         extra_args
     in
     let extra_args = List.rev extra_args_rev in
+    (* The extra arguments are used in the handler below, which runs after the
+       call has raised. An expression that the environment has substituted for
+       one of them (a load, typically: the call is not yet a binding of the
+       environment, so nothing has stopped the substitution) must be computed
+       before the call: it is bound here, around the wrapper. As for the
+       arguments of the call, the last one is computed first. *)
+    let extra_args_bindings, extra_args =
+      List.fold_left_map
+        (fun bindings (extra_arg : Cmm.expression) ->
+          match extra_arg with
+          | Cvar _ | Cconst_int _ | Cconst_natint _ | Cconst_float32 _
+          | Cconst_float _ | Cconst_symbol _ | Cconst_vec128 _ | Cconst_vec256 _
+          | Cconst_vec512 _ | Cconst_mask _ ->
+            bindings, extra_arg
+          | Clet _ | Cphantom_let _ | Cname_for_debugger _ | Ctuple _ | Cop _
+          | Csequence _ | Cifthenelse _ | Cswitch _ | Ccatch _ | Cexit _
+          | Cinvalid _ ->
+            let var = Backend_var.create_local "*extra_arg*" in
+            ( (Backend_var.With_provenance.create var, extra_arg) :: bindings,
+              Cmm.Cvar var ))
+        [] extra_args
+    in
     let exn_var = Backend_var.create_local "*exn*" in
     let result_var = Backend_var.create_local "*res*" in
     let result_type =
@@ -435,6 +457,11 @@ let translate_apply env res apply =
       C.trywith
         ~exn_var:(Backend_var.With_provenance.create exn_var)
         ~extra_args:[] ~dbg:(Apply.dbg apply) ~body ~handler_cont ~handler ()
+    in
+    let cmm =
+      List.fold_right
+        (fun (var, defining_expr) body -> C.letin var ~defining_expr ~body)
+        extra_args_bindings cmm
     in
     cmm, free_vars, env, res, effs
 
@@ -629,7 +656,8 @@ and let_expr0 env res let_expr (bound_pattern : Bound_pattern.t)
     ->
     let env = Env.enter_inlined_apply env dbg in
     expr env res body
-  | Singleton v, Prim ((Unary (End_region _, _) as p), dbg) ->
+  | Singleton v, Prim ((Unary ((End_region _ | End_try_region _), _) as p), dbg)
+    ->
     (* CR gbury: this is a hack to prevent moving of expressions past an
        End_region. We have to do this manually because we currently have effects
        and coeffects that are not precise enough. Particularly, an immutable
@@ -638,6 +666,10 @@ and let_expr0 env res let_expr (bound_pattern : Bound_pattern.t)
        including must_inline bindings, particularly projections that may project
        from locally allocated closures (and that must not be moved past an
        end_region). *)
+    (* The same holds of [End_try_region], which frees what the body of a
+       try-with allocated on the stack: where the handler has become an ordinary
+       continuation with one use, it is inlined after the read of such a block,
+       with that read still held. *)
     let wrap, env, res =
       Env.flush_delayed_lets ~mode:Flush_everything env res
     in
@@ -733,11 +765,28 @@ and let_cont_not_inlined env res k handler body =
   (* CR gbury: "split" the environment according to which variables the handler
      and the body uses, to allow for inlining to proceed within each
      expression. *)
-  let wrap, env, res = Env.flush_delayed_lets ~mode:Branching_point env res in
   let is_exn_handler = Continuation_handler.is_exn_handler handler in
   let is_cold = Continuation_handler.is_cold handler in
+  (* The handler is translated first, in an environment from which nothing is
+     substituted into it: it runs only when it is jumped to, and a binding moved
+     into it would be computed after the stores, the calls and the ends of
+     regions done before the jump. What the handler uses is then bound here,
+     before the continuation. *)
   let vars, arity, handler, free_vars_of_handler, handler_symbol_inits, res =
-    continuation_handler env res handler
+    continuation_handler
+      (Env.for_handler_of_continuation_not_inlined env)
+      res handler
+  in
+  (* A static update that the handler leaves to be placed where a variable is
+     bound (the keys of [handler_symbol_inits]) names a variable that is not
+     among the free variables of the handler's expression: its binding is
+     flushed here too, so that the update is placed with it below. *)
+  let used_by_handler =
+    Backend_var.Set.union free_vars_of_handler
+      (Env.Symbol_inits.vars handler_symbol_inits)
+  in
+  let wrap, env, res =
+    Env.flush_delayed_lets ~used_by_handler ~mode:Branching_point env res
   in
   let catch_id, env =
     Env.add_jump_cont env k ~param_types:(List.map snd vars)

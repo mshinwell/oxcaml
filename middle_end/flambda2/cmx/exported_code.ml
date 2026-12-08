@@ -49,7 +49,7 @@ let add_code ~keep_code code_map t =
       then Code_or_metadata.remember_only_metadata code_or_metadata
       else code_or_metadata)
     code_map
-  |> Code_id.Map.disjoint_union t
+  |> Code_id.Map.union_disjoint_domains t
 
 let mark_as_imported t =
   Code_id.Map.map_sharing Code_or_metadata.remember_only_metadata t

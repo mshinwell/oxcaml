@@ -15,7 +15,9 @@
 (**************************************************************************)
 
 let hash_seed =
-  let seed = Random.bits () in
+  (* The value that [Random.bits ()] gave here from the default state of
+     [Random], as a constant, so that it does not depend on other draws. *)
+  let seed = 691769754 in
   if seed mod 2 = 0 then seed + 1 else seed
 
 (* Fast integer hashing algorithm for sdolan. With the stdlib Hashtbl
@@ -365,8 +367,6 @@ module Const = struct
 
   let grand_table_of_constants = ref (Table.create ())
 
-  let initialise () = grand_table_of_constants := Table.create ()
-
   let find_data t = Table.find !grand_table_of_constants t
 
   module Descr = Const_data
@@ -427,6 +427,14 @@ module Const = struct
   let const_unit machine_width = const_zero machine_width
 
   let const_null = create Null
+
+  (* [const_null] is made once, when this module is loaded. Every table of
+     constants holds [Null] under that id, so that [const_null] is the constant
+     [Null] after a reset too. *)
+  let initialise () =
+    let table = Table.create () in
+    Table.add_with_id table Null const_null;
+    grand_table_of_constants := table
 
   let const_poison kind name = create (Poison (kind, name))
 
@@ -491,7 +499,8 @@ module Variable = struct
 
   let create_in_compilation_unit ~compilation_unit ?user_visible name kind =
     let name_stamp =
-      (* CR mshinwell: check for overflow on 32 bit *)
+      if !previous_name_stamp = max_int
+      then Misc.fatal_error "Have run out of name stamps";
       incr previous_name_stamp;
       !previous_name_stamp
     in

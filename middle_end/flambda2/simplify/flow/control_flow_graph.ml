@@ -83,7 +83,8 @@ let map_fold_on_children { children; dummy_toplevel_cont; _ } f acc =
     | Null -> map
     | This s ->
       Continuation.Set.fold
-        (fun child map -> Continuation.Map.disjoint_union map (aux child acc))
+        (fun child map ->
+          Continuation.Map.union_disjoint_domains map (aux child acc))
         s map
   in
   aux dummy_toplevel_cont acc

@@ -64,7 +64,7 @@ module Make (Rec_info_expr : Rec_info_expr0.S) :
     (* The special case here is actually very common; it appears, for instance,
        when something gets composed when its own inverse, which happens often in
        the back-and-forth in [Typing_env.add_equation] for instance *)
-    if from == to_ then Id else Change_depth { from; to_ }
+    if Rec_info_expr.equal from to_ then Id else Change_depth { from; to_ }
 
   let is_id = function Id -> true | Change_depth _ -> false
 

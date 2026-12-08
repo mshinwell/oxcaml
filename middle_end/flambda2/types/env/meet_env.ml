@@ -108,8 +108,8 @@ let replace_concrete_equation t name ty =
 
 exception Bottom_equation
 
-let add_concrete_equation_on_canonical_name ~raise_on_bottom t name ~coercion ty
-    ~(meet_expanded_head : meet_expanded_head) =
+let rec add_concrete_equation_on_canonical_name ~raise_on_bottom t name
+    ~coercion ty ~(meet_expanded_head : meet_expanded_head) =
   let ty =
     (* [ty] applies to [(coerce name coercion)], so the type of [name] is
        [(coerce ty (inverse coercion))] *)
@@ -123,6 +123,21 @@ let add_concrete_equation_on_canonical_name ~raise_on_bottom t name ~coercion ty
   let existing_ty_of_name = TE.find t.typing_env name (Some kind) in
   (* Since [name] is known to be canonical, it must have a concrete type. *)
   let existing_ty = ET.of_non_alias_type existing_ty_of_name in
+  let[@inline] record_result env ty =
+    (* The meet can have made [name] an alias of another simple. The type is
+       then added to that simple, and [name] keeps its alias type. *)
+    let canonical =
+      TE.get_canonical_simple_ignoring_name_mode env.typing_env
+        (Simple.name name)
+    in
+    if Simple.equal canonical (Simple.name name)
+    then
+      map_typing_env env ~f:(fun env ->
+          replace_concrete_equation env name (ET.to_type ty))
+    else
+      add_or_delay_concrete_equation_on_canonical ~raise_on_bottom env canonical
+        ty ~meet_expanded_head
+  in
   match meet_expanded_head t ty existing_ty with
   | Bottom _ ->
     if raise_on_bottom
@@ -131,14 +146,10 @@ let add_concrete_equation_on_canonical_name ~raise_on_bottom t name ~coercion ty
       map_typing_env t ~f:(fun t ->
           TE.replace_equation t name (MTC.bottom kind))
   | Ok ((Right_input | Both_inputs), env) -> env
-  | Ok (Left_input, env) ->
-    map_typing_env env ~f:(fun env ->
-        replace_concrete_equation env name (ET.to_type ty))
-  | Ok (New_result ty', env) ->
-    map_typing_env env ~f:(fun env ->
-        replace_concrete_equation env name (ET.to_type ty'))
+  | Ok (Left_input, env) -> record_result env ty
+  | Ok (New_result ty', env) -> record_result env ty'
 
-let adding_equation_for_name t name ~f =
+and adding_equation_for_name t name ~f =
   let adding_equations_for_names = t.adding_equations_for_names in
   let t =
     { t with
@@ -147,7 +158,7 @@ let adding_equation_for_name t name ~f =
   in
   { (f t) with adding_equations_for_names }
 
-let add_or_delay_concrete_equation_on_canonical_name ~raise_on_bottom t name
+and add_or_delay_concrete_equation_on_canonical_name ~raise_on_bottom t name
     ~coercion ty ~meet_expanded_head =
   (* If we were to add an equation on [x] while already adding an equation on
      [x], either the inner equation would get overriden by the outer equation
@@ -179,13 +190,13 @@ let add_or_delay_concrete_equation_on_canonical_name ~raise_on_bottom t name
           add_concrete_equation_on_canonical_name ~raise_on_bottom t name
             ~coercion ty ~meet_expanded_head)
 
-let add_concrete_equation_on_const ~raise_on_bottom t const ty
+and add_concrete_equation_on_const ~raise_on_bottom t const ty
     ~(meet_expanded_head : meet_expanded_head) =
   match meet_expanded_head t ty (ET.create_const const) with
   | Ok (_, env) -> env
   | Bottom _ -> if raise_on_bottom then raise Bottom_equation else t
 
-let add_or_delay_concrete_equation_on_canonical ~raise_on_bottom t simple ty
+and add_or_delay_concrete_equation_on_canonical ~raise_on_bottom t simple ty
     ~meet_expanded_head =
   (* When adding a type to a canonical name, we need to call [meet] with the
      existing type for that name in order to ensure we record the most precise
@@ -333,11 +344,17 @@ let add_env_extension_from_level t level ~meet_expanded_head =
           level t)
   in
   let t =
-    Name.Map.fold
-      (fun name ty t ->
+    (* In an order of names that does not depend on their numbers, as
+       [Typing_env_extension.fold]. *)
+    List.fold_left
+      (fun t (name, ty) ->
         try add_equation ~raise_on_bottom:true t name ty ~meet_expanded_head
         with Bottom_equation -> map_typing_env ~f:TE.make_bottom t)
-      (TEL.equations level) t
+      t
+      (List.sort
+         (fun (name1, _) (name2, _) ->
+           TG.compare_names_for_printing name1 name2)
+         (Name.Map.bindings (TEL.equations level)))
   in
   map_typing_env t ~f:(fun t ->
       Variable.Map.fold

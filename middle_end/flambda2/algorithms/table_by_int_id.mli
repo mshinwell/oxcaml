@@ -43,6 +43,11 @@ end) : sig
 
   val add : t -> E.t -> Id.t
 
+  (** [add_with_id t elt id] gives [elt] the id [id] in [t]. [id] must be the id
+      that [add] gave to [elt] in another table of this module, and [t] must
+      hold neither [elt] nor [id]. *)
+  val add_with_id : t -> E.t -> Id.t -> unit
+
   val find : t -> Id.t -> E.t
 
   type serializable

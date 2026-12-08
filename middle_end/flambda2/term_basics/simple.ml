@@ -159,16 +159,9 @@ module List = struct
       Name_occurrences.empty t
 
   let apply_renaming t renaming =
-    let changed = ref false in
-    let result =
-      List.map
-        (fun simple ->
-          let simple' = apply_renaming simple renaming in
-          if not (simple == simple') then changed := true;
-          simple')
-        t
-    in
-    if not !changed then t else result
+    Misc.Stdlib.List.map_sharing
+      (fun simple -> apply_renaming simple renaming)
+      t
 end
 
 module With_kind = struct

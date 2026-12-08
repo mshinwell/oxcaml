@@ -188,7 +188,9 @@ let compare_unsigned_generic n1 n2 ~compare ~strictly_negative =
   (* CR-someday mshinwell: Use faster implementation and/or implementation in
      the stdlib when available. *)
   (* This relies on the two's complement encoding, take care! *)
-  match strictly_negative n1, strictly_negative n2 with
+  let n1_is_negative = strictly_negative n1 in
+  let n2_is_negative = strictly_negative n2 in
+  match n1_is_negative, n2_is_negative with
   | true, true -> compare n1 n2
   | true, false -> 1
   | false, true -> -1

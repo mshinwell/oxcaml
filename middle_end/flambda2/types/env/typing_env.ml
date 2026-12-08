@@ -1163,10 +1163,17 @@ end = struct
           else defined_symbols_without_equations)
         env.defined_symbols []
     in
+    (* In an order of the symbols' names, not of their numbers: this list is
+       written into the .cmx file. *)
+    let defined_symbols_without_equations =
+      List.sort stable_compare_symbols defined_symbols_without_equations
+    in
     { defined_symbols_without_equations; code_age_relation; names_to_types }
 
   let predefined_exceptions symbols : t =
-    let defined_symbols_without_equations = Symbol.Set.elements symbols in
+    let defined_symbols_without_equations =
+      List.sort stable_compare_symbols (Symbol.Set.elements symbols)
+    in
     { defined_symbols_without_equations;
       code_age_relation = Code_age_relation.empty;
       names_to_types = Name.Map.empty
@@ -1190,6 +1197,9 @@ end = struct
                   Binding_time.With_name_mode.symbols )
                 cached ))
         symbols ([], Name.Map.empty)
+    in
+    let defined_symbols_without_equations =
+      List.sort stable_compare_symbols defined_symbols_without_equations
     in
     { defined_symbols_without_equations; code_age_relation; names_to_types }
 
@@ -1252,7 +1262,7 @@ end = struct
       Code_age_relation.union t1.code_age_relation t2.code_age_relation
     in
     let names_to_types =
-      Name.Map.disjoint_union t1.names_to_types t2.names_to_types
+      Name.Map.union_disjoint_domains t1.names_to_types t2.names_to_types
     in
     { defined_symbols_without_equations; code_age_relation; names_to_types }
 

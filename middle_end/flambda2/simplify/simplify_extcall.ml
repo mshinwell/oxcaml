@@ -97,10 +97,9 @@ let simplify_comparison_of_boxed_numbers ~dbg dacc ~kind ~cmp_prim cont a b =
 let simplify_comparison ~dbg ~dacc ~cont ~tagged_prim ~float_prim
     ~boxed_int_prim a b a_ty b_ty =
   let tenv = DA.typing_env dacc in
-  match
-    ( T.prove_is_a_boxed_or_tagged_number tenv a_ty,
-      T.prove_is_a_boxed_or_tagged_number tenv b_ty )
-  with
+  let a_proof = T.prove_is_a_boxed_or_tagged_number tenv a_ty in
+  let b_proof = T.prove_is_a_boxed_or_tagged_number tenv b_ty in
+  match a_proof, b_proof with
   | Proved Tagged_immediate, Proved Tagged_immediate ->
     simplify_comparison_of_tagged_immediates ~dbg dacc cont a b
       ~cmp_prim:tagged_prim

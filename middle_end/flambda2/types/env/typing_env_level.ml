@@ -37,7 +37,11 @@ let find_kind t var = Variable.Map.find var t.defined_vars
 let variable_is_defined t var = Variable.Map.mem var t.defined_vars
 
 let print_equations ppf equations =
-  let equations = Name.Map.bindings equations in
+  let equations =
+    List.sort
+      (fun (name1, _) (name2, _) -> TG.compare_names_for_printing name1 name2)
+      (Name.Map.bindings equations)
+  in
   match equations with
   | [] -> Format.pp_print_string ppf "()"
   | _ :: _ ->
@@ -47,7 +51,12 @@ let print_equations ppf equations =
       equations
 
 let print_symbol_projections ppf symbol_projections =
-  let symbol_projections = Variable.Map.bindings symbol_projections in
+  let symbol_projections =
+    List.sort
+      (fun (var1, _) (var2, _) ->
+        TG.compare_names_for_printing (Name.var var1) (Name.var var2))
+      (Variable.Map.bindings symbol_projections)
+  in
   match symbol_projections with
   | [] -> Format.pp_print_string ppf "()"
   | _ :: _ ->
@@ -79,11 +88,18 @@ let [@ocamlformat "disable"] print ppf
 let fold_on_defined_vars f t init =
   Binding_time.Map.fold
     (fun _bt vars acc ->
-      Variable.Set.fold
-        (fun var acc ->
+      (* The variables that share a binding time are taken by name stamp, not in
+         the order of [Variable.Set], which follows numbers derived from a hash;
+         they are then given binding times in this order. *)
+      List.fold_left
+        (fun acc var ->
           let kind = Variable.Map.find var t.defined_vars in
           f var kind acc)
-        vars acc)
+        acc
+        (List.sort
+           (fun var1 var2 ->
+             Int.compare (Variable.name_stamp var1) (Variable.name_stamp var2))
+           (Variable.Set.elements vars)))
     t.binding_times init
 
 let empty =

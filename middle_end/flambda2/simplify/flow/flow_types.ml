@@ -194,7 +194,10 @@ module Acc = struct
       map : Continuation_info.t Continuation.Map.t;
       extra : Continuation_extra_params_and_args.t Continuation.Map.t;
       lifted_constants : Lifted_constant_state.t;
-      dummy_toplevel_cont : Continuation.t
+      dummy_toplevel_cont : Continuation.t;
+      definition_order : int Variable.Map.t;
+      next_definition_index : int;
+      continuation_order : int Continuation.Map.t
     }
 
   let print_stack ppf stack =
@@ -209,7 +212,9 @@ module Acc = struct
     Continuation.Map.print Continuation_extra_params_and_args.print ppf extra
 
   let [@ocamlformat "disable"] print ppf
-      { stack; map; extra; lifted_constants; dummy_toplevel_cont = _ } =
+      { stack; map; extra; lifted_constants; dummy_toplevel_cont = _;
+        definition_order = _; next_definition_index = _;
+        continuation_order = _ } =
     Format.fprintf ppf
       "@[<hov 1>(\
        @[<hov 1>(stack %a)@]@ \
@@ -303,11 +308,12 @@ end
 module Alias_result = struct
   type t =
     { aliases_kind : Flambda_kind.t Variable.Map.t;
-      continuation_parameters : Continuation_param_aliases.t Continuation.Map.t
+      continuation_parameters : Continuation_param_aliases.t Continuation.Map.t;
+      definition_order : int Variable.Map.t
     }
 
   let [@ocamlformat "disable"] print ppf
-      { aliases_kind; continuation_parameters } =
+      { aliases_kind; continuation_parameters; definition_order = _ } =
     Format.fprintf ppf
       "@[<hov 1>(\
          @[<hov 1>(aliases_kind@ %a)@]@ \

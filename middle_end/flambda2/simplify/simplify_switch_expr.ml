@@ -127,7 +127,12 @@ let rebuild_arm uacc arm (action, ~annotations, use_id, arity, env_at_use)
             assert (Bound_parameters.is_empty params);
             check_handler ~handler ~action
           | Non_inlinable_zero_arity { handler = Known handler } ->
-            check_handler ~handler ~action
+            if Flambda_features.switch_merging_and_shortcuts ()
+            then check_handler ~handler ~action
+            else
+              (* -no-flambda2-switch-merging-and-shortcuts: no jump to a
+                 continuation that only jumps is shortcut. *)
+              Some action
           | Non_inlinable_zero_arity { handler = Unknown } -> Some action
           | Invalid _ -> None
           | Toplevel_or_function_return_or_exn_continuation _ ->
@@ -773,6 +778,9 @@ let rebuild_switch
   let switch_merged =
     match mergeable_arms with
     | No_arms | Not_mergeable -> None
+    | Mergeable _ when not (Flambda_features.switch_merging_and_shortcuts ()) ->
+      (* -no-flambda2-switch-merging-and-shortcuts *)
+      None
     | Mergeable { cont; args } ->
       let num_args = List.length args in
       let mergeable_args =

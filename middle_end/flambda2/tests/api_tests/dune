@@ -192,3 +192,69 @@
  (modules compare_texts)
  (libraries
   ocamloptcomp ocamlfrontend flambda2_compare flambda2_parser flambda2_terms))
+
+(rule
+ (target reset_const_null.output)
+ (deps reset_const_null.exe)
+ (action
+  (with-stderr-to
+   %{target}
+   (run %{deps}))))
+
+(rule
+ (alias runtest)
+ (action
+  (diff reset_const_null.expected reset_const_null.output)))
+
+(executable
+ (name reset_const_null)
+ (modes native)
+ (instrumentation (backend bisect_ppx))
+ (modules reset_const_null)
+ (libraries flambda2_identifiers))
+
+(rule
+ (target n_way_meet.output)
+ (deps n_way_meet.exe)
+ (action
+  (with-stderr-to
+   %{target}
+   (run %{deps}))))
+
+(rule
+ (alias runtest)
+ (action
+  (diff n_way_meet.expected n_way_meet.output)))
+
+(executable
+ (name n_way_meet)
+ (modes native)
+ (instrumentation (backend bisect_ppx))
+ (modules n_way_meet)
+ (libraries
+  ocamloptcomp ocamlfrontend
+  flambda2_bound_identifiers flambda2_cmx flambda2_identifiers flambda2_kinds
+  flambda2_nominal flambda2_numbers flambda2_term_basics flambda2_types))
+
+(rule
+ (target alias_during_meet.output)
+ (deps alias_during_meet.exe)
+ (action
+  (with-stderr-to
+   %{target}
+   (run %{deps}))))
+
+(rule
+ (alias runtest)
+ (action
+  (diff alias_during_meet.expected alias_during_meet.output)))
+
+(executable
+ (name alias_during_meet)
+ (modes native)
+ (instrumentation (backend bisect_ppx))
+ (modules alias_during_meet)
+ (libraries
+  ocamloptcomp ocamlfrontend
+  flambda2_bound_identifiers flambda2_cmx flambda2_identifiers flambda2_kinds
+  flambda2_nominal flambda2_numbers flambda2_term_basics flambda2_types))

@@ -241,12 +241,19 @@ module type Map = sig
 
   val of_list : (key * 'a) list -> 'a t
 
+  (** [disjoint_union ~eq m1 m2] is the union of [m1] and [m2]. A key may be in
+      both maps only where [eq] says that its two data are equal; any other
+      common key is an error. [eq] must be reflexive. *)
   val disjoint_union :
-    ?eq:('a -> 'a -> bool) ->
+    eq:('a -> 'a -> bool) ->
     ?print:(Format.formatter -> 'a -> unit) ->
     'a t ->
     'a t ->
     'a t
+
+  (** [union_disjoint_domains m1 m2] is the union of [m1] and [m2], which must
+      have no key in common: a common key is an error whatever its data. *)
+  val union_disjoint_domains : 'a t -> 'a t -> 'a t
 
   val map_keys : (key -> key) -> 'a t -> 'a t
 

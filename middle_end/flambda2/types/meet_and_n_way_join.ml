@@ -249,17 +249,24 @@ type ext =
         when_b : TEE.t
       }
 
+(* [Join_env.cut_and_n_way_join] can bring a variable of a joined environment
+   into its result under the variable's own name, so a variable that the
+   environment already binds is not defined again. *)
+let define_in_types env var kind =
+  if TE.mem (ME.current_typing_env env) (Name.var var)
+  then env
+  else
+    ME.add_definition env
+      (Bound_name.create_var
+         (Bound_var.create var Flambda_debug_uid.none
+            (* Variables with [Name_mode.in_types] do not exist at runtime, so
+               we do not equip them with a [Flambda_debug_uid.t]. See #3967. *)
+            Name_mode.in_types))
+      kind
+
 let add_defined_vars env level =
   TEL.fold_on_defined_vars
-    (fun var kind env ->
-      ME.add_definition env
-        (Bound_name.create_var
-           (Bound_var.create var Flambda_debug_uid.none
-              (* Variables with [Name_mode.in_types] do not exist at runtime, so
-                 we do not equip them with a [Flambda_debug_uid.t]. See
-                 #3967. *)
-              Name_mode.in_types))
-        kind)
+    (fun var kind env -> define_in_types env var kind)
     level env
 
 let[@inline] meet_disjunction ~meet_a ~meet_b ~bottom_a ~bottom_b
@@ -449,15 +456,15 @@ let[@inline] meet_row_like :
       Join_env.cut_and_n_way_join ~n_way_join_type ~meet_expanded_head
         ~cut_after:common_scope initial_env initial_tenv scoped_envs
     in
-    Variable.Map.fold
-      (fun var kind env ->
-        ME.add_definition env
-          (Bound_name.create_var
-             (* Variables with [Name_mode.in_types] do not exist at runtime, so
-                we do not equip them with a [Flambda_debug_uid.t]. See #3967. *)
-             (Bound_var.create var Flambda_debug_uid.none Name_mode.in_types))
-          kind)
-      !extra_variables result_env
+    (* The variables are defined by name stamp, not in the order of
+       [Variable.Map], which follows numbers derived from a hash. *)
+    List.fold_left
+      (fun env (var, kind) -> define_in_types env var kind)
+      result_env
+      (List.sort
+         (fun (var1, _) (var2, _) ->
+           Int.compare (Variable.name_stamp var1) (Variable.name_stamp var2))
+         (Variable.Map.bindings !extra_variables))
   in
   let open struct
     type result_env =
@@ -590,7 +597,15 @@ let[@inline] meet_row_like :
           let env_extension =
             if need_join
             then add_extra_variables_and_extract_extension env
-            else TEE.empty
+            else
+              (* The extension of the only case is not kept. The variables that
+                 the meet of the case defined are recorded all the same: the
+                 type of the case can name them (in the extensions of a variant
+                 that is one of its fields, for example), so they must be
+                 defined in the result, as they are when there are several
+                 cases. *)
+              let (_ : TEE.t) = add_extra_variables_and_extract_extension env in
+              TEE.empty
           in
           if TEE.is_empty env_extension
           then ()
@@ -1518,8 +1533,10 @@ and reduce_inverse_relations env naked_immediates inverse_relations :
     match
       TG.Relation.Map.fold
         (fun relation names env ->
-          Name.Set.fold
-            (fun name env ->
+          (* The names are taken in an order that does not depend on their
+             numbers (the order used to print them). *)
+          List.fold_left
+            (fun env name ->
               let add_equation ty =
                 match
                   ME.add_equation_strict env name ty ~meet_expanded_head
@@ -1555,7 +1572,8 @@ and reduce_inverse_relations env naked_immediates inverse_relations :
                 with
                 | Known shape -> add_equation shape
                 | Unknown -> env))
-            names env)
+            env
+            (List.sort TG.compare_names_for_printing (Name.Set.elements names)))
         inverse_relations env
     with
     | exception Bottom_result -> Bottom

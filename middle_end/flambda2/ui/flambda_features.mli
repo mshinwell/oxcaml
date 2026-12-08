@@ -50,8 +50,9 @@ val join_algorithm : unit -> join_algorithm
 (** How a join decides that the types it is given in the joined environments are
     all the same type, in which case it keeps that type instead of joining.
     [Physical] tests physical equality, so the result of a join depends on how
-    types are shared in memory. [Structural] tests [Type_grammar.equal].
-    [No_sharing] never decides so when there is more than one type. *)
+    types are shared in memory. [Structural], the default, tests
+    [Type_grammar.equal]. [No_sharing] never decides so when there is more than
+    one type. *)
 type join_sharing = Oxcaml_flags.join_sharing =
   | Physical
   | Structural
@@ -82,6 +83,26 @@ val simplify_stubs : unit -> bool
 val kind_checks : unit -> bool
 
 val match_in_match : unit -> bool
+
+(** Whether Simplify eliminates common subexpressions (the default). *)
+val cse : unit -> bool
+
+(** Whether Simplify turns self tail calls into loops (the default). *)
+val loopify : unit -> bool
+
+(** Whether function calls may be inlined (the default). When this is false no
+    call is inlined, whatever its attributes or those of the callee. *)
+val inlining : unit -> bool
+
+(** Whether Simplify reifies types into constants and symbols (the default). *)
+val reification : unit -> bool
+
+(** Whether Simplify merges switch arms and shortcuts jumps to jumps (the
+    default). *)
+val switch_merging_and_shortcuts : unit -> bool
+
+(** Whether Simplify unboxes mutable blocks that do not escape (the default). *)
+val mutable_unboxing : unit -> bool
 
 val flat_float_array : unit -> bool
 

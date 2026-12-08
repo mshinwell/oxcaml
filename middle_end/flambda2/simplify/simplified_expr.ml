@@ -69,7 +69,8 @@ and simplified_handler =
 
 and simplified_handlers_group =
   | Recursive of
-      { simplified_continuation_handlers : simplified_handler Continuation.Map.t
+      { simplified_continuation_handlers :
+          simplified_handler Continuation.Lmap.t
       }
   | Non_recursive of
       { cont : Continuation.t;

@@ -53,6 +53,7 @@ type t =
         is_a_functor : bool
       }
   | Jsir_inlining_disabled
+  | Inlining_disabled_by_flag
 
 let [@ocamlformat "disable"] rec print ppf t =
   match t with
@@ -119,9 +120,16 @@ let [@ocamlformat "disable"] rec print ppf t =
       threshold
       is_a_functor
   | Jsir_inlining_disabled -> Format.fprintf ppf "Jsir_inlining_disabled"
+  | Inlining_disabled_by_flag ->
+    Format.fprintf ppf "Inlining_disabled_by_flag"
+
+type attribute_if_not_inlined =
+  | Keep_attribute
+  | Erase_attribute
+  | Erase_request_to_inline
 
 type can_inline =
-  | Do_not_inline of { erase_attribute_if_ignored : bool }
+  | Do_not_inline of { attribute_if_ignored : attribute_if_not_inlined }
   | Inline of
       { unroll_to : int option;
         was_inline_always : bool
@@ -134,16 +142,16 @@ let rec can_inline (t : t) : can_inline =
   | Speculatively_not_inline _ | Definition_says_not_to_inline
   | Argument_types_not_useful ->
     (* If there's an [@inlined] attribute on this, something's gone wrong *)
-    Do_not_inline { erase_attribute_if_ignored = false }
+    Do_not_inline { attribute_if_ignored = Keep_attribute }
   | Never_inlined_attribute ->
     (* If there's an [@inlined] attribute on this, something's gone wrong *)
-    Do_not_inline { erase_attribute_if_ignored = false }
+    Do_not_inline { attribute_if_ignored = Keep_attribute }
   | Unrolling_depth_exceeded ->
     (* If there's an [@unrolled] attribute on this, then we'll ignore the
        attribute when we stop unrolling, which is fine *)
-    Do_not_inline { erase_attribute_if_ignored = true }
+    Do_not_inline { attribute_if_ignored = Erase_attribute }
   | Forward_inlined_attribute_but_nothing_to_forward ->
-    Do_not_inline { erase_attribute_if_ignored = false }
+    Do_not_inline { attribute_if_ignored = Keep_attribute }
   | Begin_unrolling unroll_to ->
     Inline { unroll_to = Some unroll_to; was_inline_always = false }
   | Continue_unrolling ->
@@ -162,7 +170,14 @@ let rec can_inline (t : t) : can_inline =
   | Attribute_always -> Inline { unroll_to = None; was_inline_always = true }
   | Replay_history_says_must_inline t' -> can_inline t'
   | Jsir_inlining_disabled ->
-    Do_not_inline { erase_attribute_if_ignored = false }
+    Do_not_inline { attribute_if_ignored = Keep_attribute }
+  | Inlining_disabled_by_flag ->
+    (* The user asked for no inlining at all: an [@inlined] or [@unrolled]
+       attribute on this call is ignored for that reason, so it is erased and
+       the warning about inlining attributes that were not used does not fire on
+       its account. Any other attribute is kept: in particular [Never_inlined],
+       which the call of a probe handler must keep. *)
+    Do_not_inline { attribute_if_ignored = Erase_request_to_inline }
 
 (* CR mshinwell/gbury: tidy up by using Format.pp_print_text *)
 let rec report_reason fmt t =
@@ -232,6 +247,9 @@ let rec report_reason fmt t =
   | Jsir_inlining_disabled ->
     Format.fprintf fmt
       "function@ inlining@ is@ disabled@ for@ Js_of_ocaml@ translation"
+  | Inlining_disabled_by_flag ->
+    Format.fprintf fmt
+      "function@ inlining@ is@ disabled@ by@ -no-flambda2-inlining"
 
 let report fmt t =
   Format.fprintf fmt

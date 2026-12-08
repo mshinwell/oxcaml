@@ -30,8 +30,8 @@ let code loopify(never) size(7) newer_version_of(`fn[tests11.ml:23,2--70]_1`)
   let map_foo =
     %project_value_slot.[`fn[tests11.ml:23,2--70]`].[map_foo] (my_closure)
   in
-  apply unknown_arity &my_alloc_region inlined(never)
-    (map_foo : val? * val? * imm tagged -> val?)
+  apply &my_alloc_region inlined(never)
+    map_foo
       ($`camlTests11__fn[tests11.ml:23,39--51]_3`,
        $`camlTests11__fn[tests11.ml:23,52--67]_2`,
        0)
@@ -44,8 +44,7 @@ and code rec loopify(never) size(69) newer_version_of(map_foo_4)
         my_closure &my_alloc_region my_depth
         -> k * k1
         : [ 0 | 0 of val * val ] =
-  apply unknown_arity &my_alloc_region
-    (seq : imm tagged -> [ 0 | 0 of val * val ]) (0) -> k2 * k1
+  apply &my_alloc_region seq (0) -> k2 * k1
     where k2 (`*match*` : [ 0 | 0 of val * val ]) =
       let prim = %is_int (`*match*`) in
       (switch prim
@@ -79,12 +78,11 @@ and code rec loopify(never) size(69) newer_version_of(map_foo_4)
                  cont k2 (`fn[tests11.ml:23,2--70]`))
               where k2 (staticcatch_result : val) =
                 ((let Pfield = %block_load.[`0`] (`*match*`) in
-                  apply unknown_arity &my_alloc_region
-                    (f : _ -> val) (Pfield) -> k2 * k1)
+                  apply &my_alloc_region f (Pfield) -> k2 * k1)
                    where k2 (apply_result : val) =
                      let Pmakeblock =
                        %block.[`0`].my_alloc_region
-                         (apply_result : val, staticcatch_result : val)
+                         (apply_result, staticcatch_result)
                      in
                      cont k (Pmakeblock))))
 and code loopify(never) size(4) newer_version_of(`fn[tests11.ml:23,2--70]_1_1`)
@@ -93,8 +91,7 @@ and code loopify(never) size(4) newer_version_of(`fn[tests11.ml:23,2--70]_1_1`)
         -> k * k1 =
   apply direct(map_foo_4_1 &my_alloc_region) inlined(never)
          inlining_state(depth(1))
-    ($camlTests11__map_foo_4 ~ depth do_not_inline -> do_not_inline
-     : val? * val? * imm tagged -> val?)
+    $camlTests11__map_foo_4
       ($`camlTests11__fn[tests11.ml:23,39--51]_3`,
        $`camlTests11__fn[tests11.ml:23,52--67]_2`,
        0)
@@ -105,8 +102,7 @@ and code loopify(never) size(4) newer_version_of(`fn[tests11.ml:23,2--70]_1_1`)
         -> k * k1 =
   apply direct(map_foo_4_1 &my_alloc_region) inlined(never)
          inlining_state(depth(1))
-    ($camlTests11__map_foo_4 ~ depth do_not_inline -> do_not_inline
-     : val? * val? * imm tagged -> val?)
+    $camlTests11__map_foo_4
       ($`camlTests11__fn[tests11.ml:23,39--51]_3`,
        $`camlTests11__fn[tests11.ml:23,52--67]_2`,
        0)

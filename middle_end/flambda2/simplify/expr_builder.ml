@@ -321,8 +321,18 @@ let create_let_symbols uacc lifted_constant ~body =
       ~f:(remove_unused_value_slots uacc)
   in
   let expr, uacc = create_let_symbol0 uacc bound_static static_consts ~body in
-  Variable.Map.fold
-    (fun var proj (expr, uacc) ->
+  (* The lets are made in the order of the projections (a symbol, then a field
+     or slot), not in the order of the variables, which follows their numbers.
+     No defining expression below names a variable bound by another of these
+     lets ([apply_projection] follows such a variable to its own projection), so
+     any order of them is correct. *)
+  let projections_in_order =
+    List.stable_sort
+      (fun (_, proj1) (_, proj2) -> Symbol_projection.compare proj1 proj2)
+      (Variable.Map.bindings symbol_projections)
+  in
+  List.fold_left
+    (fun (expr, uacc) (var, proj) ->
       let rec apply_projection proj coercion_from_proj_to_var =
         match LC.apply_projection lifted_constant proj with
         | Some simple ->
@@ -431,7 +441,7 @@ let create_let_symbols uacc lifted_constant ~body =
       (* Not removing any operation here as the let bindings would have been
          created for the first time here.*)
       expr, uacc)
-    symbol_projections (expr, uacc)
+    (expr, uacc) projections_in_order
 
 let place_lifted_constants uacc ~lifted_constants_from_defining_expr
     ~lifted_constants_from_body ~put_bindings_around_body ~body =
@@ -484,12 +494,14 @@ let create_switch uacc ~condition_dbg ~scrutinee ~arms =
           arms Apply_cont_expr.Set.empty
       in
       match Apply_cont_expr.Set.get_singleton actions with
-      | Some action ->
+      | Some action when Flambda_features.switch_merging_and_shortcuts () ->
         (* The resulting [Debuginfo] on the [Apply_cont] will be arbitrarily
            chosen from amongst the [Debuginfo] values on the arms, but this
            seems fine. *)
         change_to_apply_cont action
-      | None ->
+      | Some _ | None ->
+        (* With -no-flambda2-switch-merging-and-shortcuts, a switch whose arms
+           all do the same stays a switch. *)
         let switch = Switch.create ~condition_dbg ~scrutinee ~arms in
         let uacc =
           UA.add_free_names uacc (Switch.free_names switch)

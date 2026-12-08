@@ -29,7 +29,9 @@ type return_kind =
   | Exn
 
 let hash_seed =
-  let seed = Random.bits () in
+  (* The value that [Random.bits ()] gave here from the default state of
+     [Random], as a constant, so that it does not depend on other draws. *)
+  let seed = 1061553262 in
   if seed mod 2 = 0 then seed + 1 else seed
 
 let hash2 a b =

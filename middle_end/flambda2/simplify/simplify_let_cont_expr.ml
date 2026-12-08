@@ -270,7 +270,8 @@ let decide_param_usage_recursive ~required_names ~invariant_set ~removed_aliased
   else Unused
 
 let extra_params_for_continuation_param_aliases cont uacc rewrite_ids =
-  let Flow_types.Alias_result.{ continuation_parameters; aliases_kind; _ } =
+  let Flow_types.Alias_result.
+        { continuation_parameters; aliases_kind; definition_order } =
     UA.continuation_param_aliases uacc
   in
   let required_extra_args =
@@ -280,18 +281,25 @@ let extra_params_for_continuation_param_aliases cont uacc rewrite_ids =
      the Int_ids hash, because that is unstable and produces noise in fexpr
      dumps.
 
-     Ideally, we'd want to create the parameters according to the binding times
-     of the original variables, but currently binding times are not comparable
-     across scopes, so we instead sort the extra args according to their name
-     stamp, which should be a good enough approximation for now. *)
-  let extra_args_for_aliases_sorted_by_stamp =
-    Variable.Set.fold
-      (fun var acc -> (Variable.name_stamp var, var) :: acc)
-      required_extra_args.extra_args_for_aliases []
-    |> List.sort (fun (stamp1, _) (stamp2, _) -> Int.compare stamp2 stamp1)
+     They are sorted by the order in which the flow analysis recorded their
+     definitions, the last first, as [EPA.add] prepends. A variable not recorded
+     there (bound by a new let for an extra argument) comes after, by stamp. *)
+  let extra_args_for_aliases_sorted =
+    List.sort
+      (fun var1 var2 ->
+        match
+          ( Variable.Map.find_opt var1 definition_order,
+            Variable.Map.find_opt var2 definition_order )
+        with
+        | Some index1, Some index2 -> Int.compare index2 index1
+        | Some _, None -> 1
+        | None, Some _ -> -1
+        | None, None ->
+          Int.compare (Variable.name_stamp var2) (Variable.name_stamp var1))
+      (Variable.Set.elements required_extra_args.extra_args_for_aliases)
   in
   List.fold_left
-    (fun epa (_stamp, var) ->
+    (fun epa var ->
       let extra_args =
         Apply_cont_rewrite_id.Map.of_set
           (fun _id -> EPA.Extra_arg.Already_in_scope (Simple.var var))
@@ -309,7 +317,7 @@ let extra_params_for_continuation_param_aliases cont uacc rewrite_ids =
       EPA.add
         ~extra_param:(Bound_parameter.create var var_kind var_duid)
         ~extra_args epa ~invalids:Apply_cont_rewrite_id.Set.empty)
-    EPA.empty extra_args_for_aliases_sorted_by_stamp
+    EPA.empty extra_args_for_aliases_sorted
 
 let add_extra_params_for_mutable_unboxing cont uacc extra_params_and_args =
   let Flow_types.Mutable_unboxing_result.{ additional_epa; _ } =
@@ -759,6 +767,14 @@ let rebuild_single_non_recursive_handler ~rebuild_expr ~at_unit_toplevel
                   | Some (cont, args) -> Shortcut_to (cont, args)
                   | None -> Unknown)
           in
+          let behaviour : behaviour =
+            match behaviour with
+            | Shortcut_to _
+              when not (Flambda_features.switch_merging_and_shortcuts ()) ->
+              (* -no-flambda2-switch-merging-and-shortcuts *)
+              Unknown
+            | Invalid | Shortcut_to _ | Unknown -> behaviour
+          in
           match behaviour with
           | Invalid ->
             let arity = Bound_parameters.arity params in
@@ -866,7 +882,7 @@ let rec rebuild_continuation_handlers_loop ~rebuild_body ~rebuild_expr
     (* Common setup for recursive handlers: add rewrites; for now: always add
        params (ignore alias analysis) *)
     let uacc =
-      Continuation.Map.fold
+      Continuation.Lmap.fold
         (fun cont (handler : Simplified_expr.simplified_handler) uacc ->
           make_rewrite_for_recursive_continuation uacc ~cont
             ~is_cold:handler.is_cold ~original_invariant_params
@@ -879,12 +895,13 @@ let rec rebuild_continuation_handlers_loop ~rebuild_body ~rebuild_expr
     in
     (* Rebuild all the handlers *)
     let rec loop uacc invariant_params remaining_handlers rebuilt_handlers k =
-      match Continuation.Map.min_binding_opt remaining_handlers with
-      | None -> k (Option.get invariant_params) rebuilt_handlers uacc
-      | Some (cont, handler) ->
-        let remaining_handlers =
-          Continuation.Map.remove cont remaining_handlers
-        in
+      match remaining_handlers with
+      | [] ->
+        k
+          (Option.get invariant_params)
+          (Continuation.Lmap.of_list (List.rev rebuilt_handlers))
+          uacc
+      | (cont, handler) :: remaining_handlers ->
         rebuild_single_recursive_handler ~rebuild_expr cont handler uacc
           (fun cont_invariant_params rebuilt_handler uacc ->
             let invariant_params =
@@ -904,11 +921,11 @@ let rec rebuild_continuation_handlers_loop ~rebuild_body ~rebuild_expr
                 else Some invariant_params
             in
             loop uacc invariant_params remaining_handlers
-              (Continuation.Lmap.add cont rebuilt_handler rebuilt_handlers)
+              ((cont, rebuilt_handler) :: rebuilt_handlers)
               k)
     in
-    loop uacc None simplified_continuation_handlers Continuation.Lmap.empty
-      (fun invariant_params rebuilt_handlers uacc ->
+    loop uacc None (Continuation.Lmap.bindings simplified_continuation_handlers)
+      [] (fun invariant_params rebuilt_handlers uacc ->
         (* Add all rewrites and continue rebuilding *)
         rebuild_continuation_handlers_loop ~rebuild_body ~rebuild_expr
           ~simplified_body ~name_occurrences_of_subsequent_exprs
@@ -1061,13 +1078,27 @@ let sort_handlers data handlers =
       let group : Simplified_expr.simplified_handlers_group =
         match (group : SCC.component) with
         | Has_loop conts ->
+          (* The handlers of the group are kept in the order in which the
+             original term binds them, so that neither the order in which they
+             are rebuilt nor their order in the result depends on the names of
+             the continuations. *)
           let simplified_continuation_handlers =
-            List.fold_left
-              (fun group cont ->
-                Continuation.Map.add cont
-                  (Continuation.Map.find cont handlers)
-                  group)
-              Continuation.Map.empty conts
+            List.filter_map
+              (fun cont ->
+                if List.exists (Continuation.equal cont) conts
+                then Some (cont, Continuation.Map.find cont handlers)
+                else None)
+              (Original_handlers.bound_continuations
+                 data.after_downwards_traversal_of_body.handlers)
+          in
+          if List.compare_lengths simplified_continuation_handlers conts <> 0
+          then
+            Misc.fatal_errorf
+              "Recursive group not among the original handlers: %a"
+              (Format.pp_print_list Continuation.print)
+              conts;
+          let simplified_continuation_handlers =
+            Continuation.Lmap.of_list simplified_continuation_handlers
           in
           Recursive { simplified_continuation_handlers }
         | No_loop cont ->
@@ -1104,6 +1135,15 @@ let rec compute_specialized_continuation ~replay ~simplify_expr ~original_cont
     let lifted_params = original.lifted_params in
     let is_exn_handler = original.is_exn_handler in
     let denv = data.after_downwards_traversal_of_body.denv_for_join in
+    (* A specialized copy is reached from one use only, so it does not
+       postdominate the body of the [Let_cont], and it must not be treated as
+       being at unit toplevel whatever the state of [denv_for_join] is (the
+       generic handler was not: see
+       [Simplify_switch_expr.decide_continuation_specialization0]). Otherwise a
+       lifted constant coming from elsewhere, for example from a continuation
+       lifted out of the handler, can be placed inside one copy although it is
+       used on a path that goes through another copy. *)
+    let denv = DE.set_at_unit_toplevel_state denv false in
     let arg_types_by_use_id =
       let uses =
         Continuation_uses.create cont (Bound_parameters.arity params)
@@ -1530,12 +1570,14 @@ and simplify_recursive_handlers ~down_to_up ~data ~simplified_body
     (* This is the core loop to simplify all handlers defined by a recursive let
        cont. We loop over all handlers, each time taking the first handler that
        we have not yet processed and that has at least one use, until we have
-       seen every handler that is reachable. *)
-    (* CR-someday ncourant: this makes the order in which continuations are
-       processed dependant on things like the name of the compilation unit
-       (because it affects the order on [Continuation.t], and thus the element
-       returned by [min_elt_opt]). *)
-    match Continuation.Set.min_elt_opt reachable_handlers_to_simplify with
+       seen every handler that is reachable. "First" is in the order in which
+       the let cont binds the handlers, so that the order in which they are
+       processed does not depend on the names of the continuations. *)
+    match
+      List.find_opt
+        (fun cont -> Continuation.Set.mem cont reachable_handlers_to_simplify)
+        (Continuation.Lmap.keys continuation_handlers)
+    with
     | None ->
       (* all remaining_handlers are unreachable *)
       let data : after_downwards_traversal_of_body_and_handlers_data =
@@ -1742,7 +1784,7 @@ and simplify_handlers ~simplify_expr ~down_to_up ~denv_for_join ~simplified_body
     let all_uses =
       List.filter_map
         (CUE.get_continuation_uses body_continuation_uses_env)
-        (Continuation.Set.elements all_conts_set)
+        (Continuation.Lmap.keys continuation_handlers)
     in
     let arity = Bound_parameters.arity invariant_params in
     let arg_types_by_use_id =

@@ -58,6 +58,25 @@ let match_in_match () =
   !Oxcaml_flags.Flambda2.match_in_match
   |> with_default ~f:(fun d -> d.match_in_match)
 
+let cse () = !Oxcaml_flags.Flambda2.cse |> with_default ~f:(fun d -> d.cse)
+
+let loopify () =
+  !Oxcaml_flags.Flambda2.loopify |> with_default ~f:(fun d -> d.loopify)
+
+let inlining () =
+  !Oxcaml_flags.Flambda2.inlining |> with_default ~f:(fun d -> d.inlining)
+
+let reification () =
+  !Oxcaml_flags.Flambda2.reification |> with_default ~f:(fun d -> d.reification)
+
+let switch_merging_and_shortcuts () =
+  !Oxcaml_flags.Flambda2.switch_merging_and_shortcuts
+  |> with_default ~f:(fun d -> d.switch_merging_and_shortcuts)
+
+let mutable_unboxing () =
+  !Oxcaml_flags.Flambda2.mutable_unboxing
+  |> with_default ~f:(fun d -> d.mutable_unboxing)
+
 type join_algorithm = Oxcaml_flags.join_algorithm =
   | Binary
   | N_way

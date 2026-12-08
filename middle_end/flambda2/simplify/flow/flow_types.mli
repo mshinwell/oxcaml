@@ -114,7 +114,14 @@ module Acc : sig
       map : Continuation_info.t Continuation.Map.t;
       extra : Continuation_extra_params_and_args.t Continuation.Map.t;
       lifted_constants : Lifted_constant_state.t;
-      dummy_toplevel_cont : Continuation.t
+      dummy_toplevel_cont : Continuation.t;
+      definition_order : int Variable.Map.t;
+          (** The index of each variable in the order in which the downward pass
+              recorded its definition. *)
+      next_definition_index : int;
+      continuation_order : int Continuation.Map.t
+          (** The index of each continuation in the order in which the downward
+              pass entered it (from the counter of [definition_order]). *)
     }
 
   val print : Format.formatter -> t -> unit
@@ -174,7 +181,8 @@ end
 module Alias_result : sig
   type t =
     { aliases_kind : Flambda_kind.t Variable.Map.t;
-      continuation_parameters : Continuation_param_aliases.t Continuation.Map.t
+      continuation_parameters : Continuation_param_aliases.t Continuation.Map.t;
+      definition_order : int Variable.Map.t
     }
 
   val print : Format.formatter -> t -> unit

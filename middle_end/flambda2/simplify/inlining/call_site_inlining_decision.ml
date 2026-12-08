@@ -271,7 +271,7 @@ let might_inline dacc ~apply ~code_metadata ~function_type ~simplify_expr
         | Forward_inlined_attribute_but_nothing_to_forward | Attribute_always
         | Replay_history_says_must_inline _ | Begin_unrolling _
         | Continue_unrolling | Definition_says_inline _ | Jsir_inlining_disabled
-          ->
+        | Inlining_disabled_by_flag ->
           (* These can't be returned by the speculative inlining cases below. *)
           if Flambda_features.check_light_invariants ()
           then
@@ -337,6 +337,12 @@ let make_decision0 dacc ~simplify_expr ~rebuild_expr ~function_type ~apply
   | Never_inlined -> do_not_inline Never_inlined_attribute
   | Forward_inlined ->
     do_not_inline Forward_inlined_attribute_but_nothing_to_forward
+  | _ when not (Flambda_features.inlining ()) ->
+    (* With -no-flambda2-inlining no call is inlined, whatever the attributes on
+       the call or on the callee (stubs and [@inline] functions included) and
+       whatever the unrolling state: this case comes before all those that can
+       inline. *)
+    do_not_inline Inlining_disabled_by_flag
   | Default_inlined | Unroll _ | Always_inlined _ | Hint_inlined -> (
     match
       DE.find_code_metadata_exn (DA.denv dacc) (FT.code_id function_type)

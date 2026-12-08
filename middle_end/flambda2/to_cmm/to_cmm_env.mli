@@ -29,6 +29,9 @@ module Symbol_inits : sig
 
   val merge : t -> t -> t
 
+  (** The variables at whose binding an initialization is to be placed. *)
+  val vars : t -> Backend_var.Set.t
+
   val is_empty : t -> bool
 
   val print : Format.formatter -> t -> unit
@@ -311,9 +314,19 @@ type flush_mode =
   | Branching_point
   | Flush_everything
 
+(** The environment in which to translate the handler of a continuation that is
+    not inlined: none of the delayed let bindings can be substituted into it
+    (but for trivial ones). To be followed by [flush_delayed_lets] with the free
+    variables of the translated handler, and the variables at which its static
+    initializations are to be placed ([Symbol_inits.vars]), as
+    [used_by_handler]. *)
+val for_handler_of_continuation_not_inlined : t -> t
+
 (** Wrap the given Cmm expression with all the delayed let bindings accumulated
-    in the environment. *)
+    in the environment. The bindings of the variables in [used_by_handler] are
+    flushed whatever the mode. *)
 val flush_delayed_lets :
+  ?used_by_handler:free_vars ->
   mode:flush_mode ->
   t ->
   To_cmm_result.t ->

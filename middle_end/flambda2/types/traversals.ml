@@ -455,9 +455,8 @@ end = struct
   let unbox discriminant fields =
     Unbox
       ( discriminant,
-        List.fold_left
-          (Accessor.Map.disjoint_union ?eq:None ?print:None)
-          Accessor.Map.empty fields )
+        List.fold_left Accessor.Map.union_disjoint_domains Accessor.Map.empty
+          fields )
 
   type 'a block_field = 'a pattern Accessor.Map.t
 

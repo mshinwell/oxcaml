@@ -128,8 +128,9 @@ module Alias_set : sig
   val filter : t -> f:(Simple.t -> bool) -> t
 
   (** Return the best alias in the set, where constants are better than symbols,
-      which are better than variables, and ties are broken (arbitrarily) by
-      [Simple.compare]. Returns [None] if the alias set is empty. *)
+      which are better than variables; among symbols the least by linkage name
+      is taken, among variables the least by compilation unit then name stamp.
+      Returns [None] if the alias set is empty. *)
   val find_best : t -> Simple.t option
 
   val print : Format.formatter -> t -> unit

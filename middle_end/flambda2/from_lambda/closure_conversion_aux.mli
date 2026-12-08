@@ -103,6 +103,7 @@ end
 module Inlining : sig
   type inlinable_result =
     | Not_inlinable
+    | Not_inlinable_because_inlining_disabled_by_flag
     | Inlinable of Code.t
 
   val threshold : unit -> int

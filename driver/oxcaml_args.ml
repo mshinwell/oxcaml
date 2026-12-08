@@ -672,8 +672,8 @@ let mk_flambda2_join_sharing f =
       \      (Flambda 2 only)\n\
       \      Valid values are: \n\
       \       \"physical\" tests physical equality, so the result of a join\n\
-      \       depends on how types are shared in memory (default);\n\
-      \       \"structural\" tests structural equality;\n\
+      \       depends on how types are shared in memory;\n\
+      \       \"structural\" tests structural equality (default);\n\
       \       \"none\" never detects it, except when there is a single type." )
 
 let mk_flambda2_join_points f =
@@ -691,6 +691,93 @@ let mk_no_flambda2_join_points f =
       " Propagate information to a join point only if there are\n\
       \     zero or one incoming edge(s)%s (Flambda 2 only)"
       (format_not_default Flambda2.Default.join_points) )
+
+let mk_flambda2_cse f =
+  ( "-flambda2-cse",
+    Arg.Unit f,
+    Printf.sprintf
+      " Eliminate common subexpressions in Simplify%s (Flambda 2 only)"
+      (format_default Flambda2.Default.cse) )
+
+let mk_no_flambda2_cse f =
+  ( "-no-flambda2-cse",
+    Arg.Unit f,
+    Printf.sprintf
+      " Do not eliminate common subexpressions in Simplify: no CSE\n\
+      \     equation is recorded, found or joined%s (Flambda 2 only)"
+      (format_not_default Flambda2.Default.cse) )
+
+let mk_flambda2_loopify f =
+  ( "-flambda2-loopify",
+    Arg.Unit f,
+    Printf.sprintf " Turn self tail calls into a loop%s (Flambda 2 only)"
+      (format_default Flambda2.Default.loopify) )
+
+let mk_no_flambda2_loopify f =
+  ( "-no-flambda2-loopify",
+    Arg.Unit f,
+    Printf.sprintf " Do not turn self tail calls into a loop%s (Flambda 2 only)"
+      (format_not_default Flambda2.Default.loopify) )
+
+let mk_flambda2_inlining f =
+  ( "-flambda2-inlining",
+    Arg.Unit f,
+    Printf.sprintf " Inline function calls%s (Flambda 2 only)"
+      (format_default Flambda2.Default.inlining) )
+
+let mk_no_flambda2_inlining f =
+  ( "-no-flambda2-inlining",
+    Arg.Unit f,
+    Printf.sprintf
+      " Do not inline any function call, not even a stub or one marked\n\
+      \     [@inline] or [@inlined]%s (Flambda 2 only)"
+      (format_not_default Flambda2.Default.inlining) )
+
+let mk_flambda2_reification f =
+  ( "-flambda2-reification",
+    Arg.Unit f,
+    Printf.sprintf
+      " Reify the types of the results of primitives%s (Flambda 2 only)"
+      (format_default Flambda2.Default.reification) )
+
+let mk_no_flambda2_reification f =
+  ( "-no-flambda2-reification",
+    Arg.Unit f,
+    Printf.sprintf
+      " Do not reify the types of the results of primitives, nor\n\
+      \     lift allocations by it; other constant propagation stays%s\n\
+      \     (Flambda 2 only)"
+      (format_not_default Flambda2.Default.reification) )
+
+let mk_flambda2_switch_merging_and_shortcuts f =
+  ( "-flambda2-switch-merging-and-shortcuts",
+    Arg.Unit f,
+    Printf.sprintf
+      " Merge switch arms and shortcut jumps to jumps%s (Flambda 2 only)"
+      (format_default Flambda2.Default.switch_merging_and_shortcuts) )
+
+let mk_no_flambda2_switch_merging_and_shortcuts f =
+  ( "-no-flambda2-switch-merging-and-shortcuts",
+    Arg.Unit f,
+    Printf.sprintf
+      " Do not merge the arms of a switch into one jump, and do not\n\
+      \     shortcut a jump to a jump%s (Flambda 2 only)"
+      (format_not_default Flambda2.Default.switch_merging_and_shortcuts) )
+
+let mk_flambda2_mutable_unboxing f =
+  ( "-flambda2-mutable-unboxing",
+    Arg.Unit f,
+    Printf.sprintf
+      " Unbox blocks that do not escape in the flow analysis%s (Flambda 2 only)"
+      (format_default Flambda2.Default.mutable_unboxing) )
+
+let mk_no_flambda2_mutable_unboxing f =
+  ( "-no-flambda2-mutable-unboxing",
+    Arg.Unit f,
+    Printf.sprintf
+      " Do not unbox blocks that do not escape in the flow analysis of\n\
+      \     Simplify%s (Flambda 2 only)"
+      (format_not_default Flambda2.Default.mutable_unboxing) )
 
 let mk_flambda2_unbox_along_intra_function_control_flow f =
   ( "-flambda2-unbox-along-intra-function-control-flow",
@@ -1564,6 +1651,18 @@ module type Oxcaml_options = sig
   val no_reaper_change_calling_conventions : unit -> unit
   val flambda2_match_in_match : unit -> unit
   val no_flambda2_match_in_match : unit -> unit
+  val flambda2_cse : unit -> unit
+  val no_flambda2_cse : unit -> unit
+  val flambda2_loopify : unit -> unit
+  val no_flambda2_loopify : unit -> unit
+  val flambda2_inlining : unit -> unit
+  val no_flambda2_inlining : unit -> unit
+  val flambda2_reification : unit -> unit
+  val no_flambda2_reification : unit -> unit
+  val flambda2_switch_merging_and_shortcuts : unit -> unit
+  val no_flambda2_switch_merging_and_shortcuts : unit -> unit
+  val flambda2_mutable_unboxing : unit -> unit
+  val no_flambda2_mutable_unboxing : unit -> unit
   val simplify_stubs : unit -> unit
   val no_simplify_stubs : unit -> unit
   val stubs_forward_inlining : unit -> unit
@@ -1794,6 +1893,20 @@ module Make_oxcaml_options (F : Oxcaml_options) = struct
         F.no_reaper_change_calling_conventions;
       mk_flambda2_match_in_match F.flambda2_match_in_match;
       mk_no_flambda2_match_in_match F.no_flambda2_match_in_match;
+      mk_flambda2_cse F.flambda2_cse;
+      mk_no_flambda2_cse F.no_flambda2_cse;
+      mk_flambda2_loopify F.flambda2_loopify;
+      mk_no_flambda2_loopify F.no_flambda2_loopify;
+      mk_flambda2_inlining F.flambda2_inlining;
+      mk_no_flambda2_inlining F.no_flambda2_inlining;
+      mk_flambda2_reification F.flambda2_reification;
+      mk_no_flambda2_reification F.no_flambda2_reification;
+      mk_flambda2_switch_merging_and_shortcuts
+        F.flambda2_switch_merging_and_shortcuts;
+      mk_no_flambda2_switch_merging_and_shortcuts
+        F.no_flambda2_switch_merging_and_shortcuts;
+      mk_flambda2_mutable_unboxing F.flambda2_mutable_unboxing;
+      mk_no_flambda2_mutable_unboxing F.no_flambda2_mutable_unboxing;
       mk_simplify_stubs F.simplify_stubs;
       mk_no_simplify_stubs F.no_simplify_stubs;
       mk_stubs_forward_inlining F.stubs_forward_inlining;
@@ -2278,6 +2391,23 @@ module Oxcaml_options_impl = struct
   let no_flambda2_reaper = clear Flambda2.enable_reaper
   let flambda2_match_in_match = set Flambda2.match_in_match
   let no_flambda2_match_in_match = clear Flambda2.match_in_match
+  let flambda2_cse = set Flambda2.cse
+  let no_flambda2_cse = clear Flambda2.cse
+  let flambda2_loopify = set Flambda2.loopify
+  let no_flambda2_loopify = clear Flambda2.loopify
+  let flambda2_inlining = set Flambda2.inlining
+  let no_flambda2_inlining = clear Flambda2.inlining
+  let flambda2_reification = set Flambda2.reification
+  let no_flambda2_reification = clear Flambda2.reification
+
+  let flambda2_switch_merging_and_shortcuts =
+    set Flambda2.switch_merging_and_shortcuts
+
+  let no_flambda2_switch_merging_and_shortcuts =
+    clear Flambda2.switch_merging_and_shortcuts
+
+  let flambda2_mutable_unboxing = set Flambda2.mutable_unboxing
+  let no_flambda2_mutable_unboxing = clear Flambda2.mutable_unboxing
 
   let reaper_preserve_direct_calls s =
     match s with
@@ -2872,6 +3002,13 @@ module Extra_params = struct
     | "flambda2-expert-max-function-simplify-run" ->
         set_int Flambda2.Expert.max_function_simplify_run
     | "flambda2-match-in-match" -> set Flambda2.match_in_match
+    | "flambda2-cse" -> set Flambda2.cse
+    | "flambda2-loopify" -> set Flambda2.loopify
+    | "flambda2-inlining" -> set Flambda2.inlining
+    | "flambda2-reification" -> set Flambda2.reification
+    | "flambda2-switch-merging-and-shortcuts" ->
+        set Flambda2.switch_merging_and_shortcuts
+    | "flambda2-mutable-unboxing" -> set Flambda2.mutable_unboxing
     | "flambda2-expert-cont-lifting-budget" ->
         (match Compenv.check_int ppf name v with
         | Some i -> Flambda2.Expert.cont_lifting_budget := Oxcaml_flags.Set i

@@ -21,6 +21,7 @@ let continuation_flags = 0
 let next_stamp =
   let next_stamp = ref 0 in
   fun () ->
+    if !next_stamp = max_int then Misc.fatal_error "Have run out of name stamps";
     incr next_stamp;
     !next_stamp
 
