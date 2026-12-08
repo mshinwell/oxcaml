@@ -4,7 +4,9 @@ let code loopify(never) size(8) newer_version_of(f_0)
         my_closure &my_alloc_region my_depth
         -> k * k1
         : [ 0 of imm tagged * imm tagged ] =
-  let Pmakeblock = %block.[`0`].my_alloc_region (2, 2) in
+  let Pmakeblock =
+    %block.[`0`].my_alloc_region (2 : imm tagged, 2 : imm tagged)
+  in
   cont k (Pmakeblock)
 in
 let $camlReification_flag_off__f_1 = closure f_0_1 @f &toplevel in

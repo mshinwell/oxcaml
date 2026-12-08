@@ -5,7 +5,10 @@ let code loopify(never) size(46) newer_version_of(f_0)
         -> k * k1
         : imm tagged =
   let `region` = %begin_region () in
-  let r = %block.mut.[`0`].my_alloc_region.local[`region`] (0, 1) in
+  let r =
+    %block.mut.[`0`].my_alloc_region.local[`region`]
+      (0 : imm tagged, 1 : imm tagged)
+  in
   (let prim = %int_comp.le (1, n) in
    switch prim
      | 0 -> k2

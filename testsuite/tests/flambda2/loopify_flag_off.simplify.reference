@@ -15,7 +15,7 @@ and code rec loopify(default tailrec) size(20) newer_version_of(sum_0)
       let int_sub = %int_barith.sub (n, 1) in
       apply direct(sum_0_1 &my_alloc_region)
         ($camlLoopify_flag_off__sum_1 ~ depth my_depth -> succ my_depth
-         : _ -> imm tagged)
+         : imm tagged * imm tagged -> imm tagged)
           (int_sub, int_add)
           -> k * k1
 in
