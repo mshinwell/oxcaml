@@ -1,0 +1,219 @@
+--- TEAM-FOLDER/tmp/PLAN/rearr/types-contract/draft23/HoldsAliasedMeet.v	2026-12-08 04:55:30.814937687 +0000
++++ HoldsAliasedMeet.v	2026-12-08 04:58:44.926934163 +0000
+@@ -2,18 +2,21 @@
+    equation of an alias type makes the name and the simple aliased.
+ 
+    The relation [holds_aliased] is in HoldsAliased.v. The join inside
+-   the meet is any join that answers the typing environment of the
+-   environment of the meet that it is given ([join_answers_its_env],
+-   MeetSteadyInterface1.v); the join that forgets is one. The choices
+-   and the fuel are any.
++   the meet is any join with which every answer of the meet of
++   expanded types has the relation of the walk, at every fuel
++   ([aliased_at_every_fuel]). A join that answers the typing
++   environment of the environment of the meet that it is given
++   ([join_answers_its_env], MeetSteadyInterface1.v) is one
++   ([answering_join_keeps_aliased]); the join that forgets answers it.
++   The choices and the fuel are any.
+ 
+    The relation of the walk is [steady_aliased]: from an environment
+    that has [defined_known], the call is steady, and where the aliases
+    are consistent they stay consistent and what was held aliased is
+    held aliased. The functions of [Meet_env] have it by the walk of
+-   MeetEnvSteady.v, a step of the meet of expanded types by
+-   [meet_expanded_head_step_keeps] of MeetStepSteady.v, and the meet at
+-   every fuel by induction ([meet_expanded_head_steady_aliased]).
++   MeetEnvSteady.v. For a join that answers its environment, a step of
++   the meet of expanded types has it by [meet_expanded_head_step_keeps]
++   of MeetStepSteady.v, and the meet at every fuel by induction.
+ 
+    KEPT. [add_equation_steady_aliased] and the same for
+    [add_env_extension], [add_equations_on_params], the three relations,
+@@ -307,17 +310,30 @@
+            mh_rec).
+ Qed.
+ 
+-(* The meet of expanded types, at every fuel. *)
+-Theorem meet_expanded_head_steady_aliased (join : join_scoped_envs)
+-    (choices : meet_choices) (fuel : nat) :
+-  join_answers_its_env join ->
+-  meet_R steady_aliased (Meet.meet_expanded_head join choices fuel).
++(* With this join inside the meet, every answer of the meet of
++   expanded types has the relation of the walk, at every fuel. *)
++Definition aliased_at_every_fuel (join : join_scoped_envs)
++    (choices : meet_choices) : Prop :=
++  forall fuel : nat,
++    meet_R steady_aliased (Meet.meet_expanded_head join choices fuel).
++
++(* A join that answers its environment is such a join. *)
++Theorem answering_join_keeps_aliased (join : join_scoped_envs)
++    (choices : meet_choices) :
++  join_answers_its_env join -> aliased_at_every_fuel join choices.
+ Proof.
+-  intros Hjoin. induction fuel as [ | fuel IH].
++  intros Hjoin fuel. induction fuel as [ | fuel IH].
+   - intros menv menv' e1 e2 r H. discriminate H.
+   - exact (meet_expanded_head_step_steady_aliased join choices _ Hjoin IH).
+ Qed.
+ 
++(* The meet of expanded types, at a fuel. *)
++Theorem meet_expanded_head_steady_aliased (join : join_scoped_envs)
++    (choices : meet_choices) (fuel : nat) :
++  aliased_at_every_fuel join choices ->
++  meet_R steady_aliased (Meet.meet_expanded_head join choices fuel).
++Proof. intros Hmeet. exact (Hmeet fuel). Qed.
++
+ (* ======================================================================== *)
+ (* The functions that Simplify calls                                        *)
+ (* ======================================================================== *)
+@@ -341,12 +357,12 @@
+ Variable choices : meet_choices.
+ Variable fuel : nat.
+ 
+-Hypothesis join_answers : join_answers_its_env join.
++Hypothesis meet_aliased : aliased_at_every_fuel join choices.
+ 
+ Let mh : meet_expanded_head := Meet.meet_expanded_head join choices fuel.
+ 
+ Let mh_in : meet_in steady_aliased mh :=
+-  meet_expanded_head_steady_aliased join choices fuel join_answers.
++  meet_expanded_head_steady_aliased join choices fuel meet_aliased.
+ 
+ Lemma use_meet_env_steady_aliased (tenv tenv' : Typing_env.t)
+     (f : Meet_env.t -> option Meet_env.t) :
+@@ -493,7 +509,7 @@
+ Variable choices : meet_choices.
+ Variable fuel : nat.
+ 
+-Hypothesis join_answers : join_answers_its_env join.
++Hypothesis meet_aliased : aliased_at_every_fuel join choices.
+ 
+ (* KEPT. *)
+ 
+@@ -504,7 +520,7 @@
+   keeps_aliased tenv tenv'.
+ Proof.
+   intros Hinvariant H. apply (steady_aliased_keeps _ _ Hinvariant).
+-  exact (add_equation_steady_aliased join choices fuel join_answers _ _ _ _
++  exact (add_equation_steady_aliased join choices fuel meet_aliased _ _ _ _
+            H).
+ Qed.
+ 
+@@ -516,7 +532,7 @@
+   keeps_aliased tenv tenv'.
+ Proof.
+   intros Hinvariant H. apply (steady_aliased_keeps _ _ Hinvariant).
+-  exact (add_env_extension_steady_aliased join choices fuel join_answers _ _
++  exact (add_env_extension_steady_aliased join choices fuel meet_aliased _ _
+            _ H).
+ Qed.
+ 
+@@ -531,7 +547,7 @@
+ Proof.
+   intros Hinvariant H. apply (steady_aliased_keeps _ _ Hinvariant).
+   exact (add_equations_on_params_steady_aliased join choices fuel
+-           join_answers _ _ _ _ H).
++           meet_aliased _ _ _ _ H).
+ Qed.
+ 
+ Theorem add_is_null_relation_keeps_aliased (tenv tenv' : Typing_env.t)
+@@ -542,7 +558,7 @@
+   keeps_aliased tenv tenv'.
+ Proof.
+   intros Hinvariant H. apply (steady_aliased_keeps _ _ Hinvariant).
+-  exact (add_is_null_relation_steady_aliased join choices fuel join_answers
++  exact (add_is_null_relation_steady_aliased join choices fuel meet_aliased
+            _ _ _ _ H).
+ Qed.
+ 
+@@ -554,7 +570,7 @@
+   keeps_aliased tenv tenv'.
+ Proof.
+   intros Hinvariant H. apply (steady_aliased_keeps _ _ Hinvariant).
+-  exact (add_is_int_relation_steady_aliased join choices fuel join_answers
++  exact (add_is_int_relation_steady_aliased join choices fuel meet_aliased
+            _ _ _ _ H).
+ Qed.
+ 
+@@ -566,7 +582,7 @@
+   keeps_aliased tenv tenv'.
+ Proof.
+   intros Hinvariant H. apply (steady_aliased_keeps _ _ Hinvariant).
+-  exact (add_get_tag_relation_steady_aliased join choices fuel join_answers
++  exact (add_get_tag_relation_steady_aliased join choices fuel meet_aliased
+            _ _ _ _ H).
+ Qed.
+ 
+@@ -577,7 +593,7 @@
+   keeps_aliased tenv tenv'.
+ Proof.
+   intros Hinvariant H. apply (steady_aliased_keeps _ _ Hinvariant).
+-  exact (meet_steady_aliased join choices fuel join_answers _ _ _ _ _ H).
++  exact (meet_steady_aliased join choices fuel meet_aliased _ _ _ _ _ H).
+ Qed.
+ 
+ Theorem meet_shape_keeps_aliased (tenv tenv' : Typing_env.t)
+@@ -587,7 +603,7 @@
+   keeps_aliased tenv tenv'.
+ Proof.
+   intros Hinvariant H. apply (steady_aliased_keeps _ _ Hinvariant).
+-  exact (meet_shape_steady_aliased join choices fuel join_answers _ _ _ _ H).
++  exact (meet_shape_steady_aliased join choices fuel meet_aliased _ _ _ _ H).
+ Qed.
+ 
+ (* MADE: a name is given the alias type of a simple; the environment
+@@ -602,7 +618,7 @@
+ Proof.
+   intros Hknown Hconsistent Hadd.
+   pose proof (meet_expanded_head_steady_aliased join choices fuel
+-                join_answers) as Hmeet.
++                meet_aliased) as Hmeet.
+   unfold Flambda2_types.add_equation, Meet_env.use_meet_env in Hadd.
+   destruct (Meet_env.add_equation (Meet_env.create tenv) n
+               (alias_type_of k a) _) as [env' | ] eqn:Henv;
+@@ -742,7 +758,7 @@
+ Variable choices : meet_choices.
+ Variable fuel : nat.
+ 
+-Hypothesis join_answers : join_answers_its_env join.
++Hypothesis meet_aliased : aliased_at_every_fuel join choices.
+ 
+ (* One call of a function that Simplify calls on a typing environment,
+    the join apart. *)
+@@ -805,19 +821,19 @@
+   - apply unchanged_carried; reflexivity.
+   - apply unchanged_carried; reflexivity.
+   - exact (steady_aliased_carried _ _
+-             (add_equation_steady_aliased join choices fuel join_answers _ _
++             (add_equation_steady_aliased join choices fuel meet_aliased _ _
+                 _ _ H)).
+   - exact (steady_aliased_carried _ _
+-             (add_env_extension_steady_aliased join choices fuel join_answers
++             (add_env_extension_steady_aliased join choices fuel meet_aliased
+                 _ _ _ H)).
+   - exact (steady_aliased_carried _ _
+              (add_is_int_relation_steady_aliased join choices fuel
+-                join_answers _ _ _ _ H)).
++                meet_aliased _ _ _ _ H)).
+   - exact (steady_aliased_carried _ _
+              (add_get_tag_relation_steady_aliased join choices fuel
+-                join_answers _ _ _ _ H)).
++                meet_aliased _ _ _ _ H)).
+   - exact (steady_aliased_carried _ _
+-             (meet_steady_aliased join choices fuel join_answers _ _ _ _ _
++             (meet_steady_aliased join choices fuel meet_aliased _ _ _ _ _
+                 H)).
+ Qed.
+ 
+@@ -864,9 +880,9 @@
+   destruct (Hkept1 (proj1 (proj2 (proj2 (invariant_parts tenv0
+                                            Hinvariant)))))
+     as [Hconsistent1 _].
+-  pose proof (add_equation_alias_made_from join choices fuel join_answers
++  pose proof (add_equation_alias_made_from join choices fuel meet_aliased
+                 tenv1 tenv2 n k a Hknown1 Hconsistent1 Hequation) as Hmade.
+-  destruct (add_equation_steady_aliased join choices fuel join_answers _ _ _
++  destruct (add_equation_steady_aliased join choices fuel meet_aliased _ _ _
+               _ Hequation Hknown1) as [[Hknown2 _] Hkept2].
+   destruct (Hkept2 Hconsistent1) as [Hconsistent2 _].
+   destruct (calls_carried _ _ Hafter Hknown2) as [_ Hkept3].

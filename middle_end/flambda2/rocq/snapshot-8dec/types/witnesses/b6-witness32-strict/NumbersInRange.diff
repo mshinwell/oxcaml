@@ -1,0 +1,223 @@
+113a114,120
+> (* This copy is B1's file with the places changed that the model with a
+>    number of turns in the meet's environment forces (the tree
+>    overnight-8dec/stream-b/b2/strict-trial/tree). There the functions
+>    that add a type to a canonical element are one function on a number
+>    of turns, and the test that a name is canonical still is in
+>    [record_result]. *)
+> 
+1518,1521c1525,1527
+< (* A name gets a type that may be stored; if the type has one constant
+<    for only value, the name becomes an alias of the constant. The name
+<    need not be canonical: the model tests that it is where the type
+<    has one constant, and stops if it is not. *)
+---
+> (* A canonical name gets a type that may be stored; if the type has one
+>    constant for only value, the name becomes an alias of the
+>    constant. *)
+1524a1531
+>   is_canonical (Typing_env.aliases tenv) (simple_of_name n) ->
+1529c1536
+<   intros Hranged Hty.
+---
+>   intros Hranged Hcanonical Hty.
+1533,1535c1540
+<   - destruct (Aliases.canonical (Typing_env.aliases tenv) (simple_of_name n))
+<       eqn:Hcanonical; [ | discriminate ].
+<     destruct (Typing_env.add_alias tenv (simple_of_name n) (Const c))
+---
+>   - destruct (Typing_env.add_alias tenv (simple_of_name n) (Const c))
+1556a1562,1625
+> (* A name whose canonical element is the name is canonical. *)
+> Lemma itself_is_canonical (tenv : Typing_env.t) (n : name) :
+>   aliases_consistent (Typing_env.aliases tenv) ->
+>   simple_equal
+>     (Typing_env.get_canonical_simple_ignoring_name_mode tenv
+>        (simple_of_name n))
+>     (simple_of_name n)
+>   = true ->
+>   is_canonical (Typing_env.aliases tenv) (simple_of_name n).
+> Proof.
+>   intros Hconsistent Hequal.
+>   apply (proj1 (simple_equal_decides_equality _ _)) in Hequal.
+>   rewrite canonical_simple_eq in Hequal.
+>   pose proof (canonical_element_canonical (Typing_env.aliases tenv)
+>                 (simple_of_name n) Hconsistent) as Hcanonical.
+>   rewrite Hequal in Hcanonical. exact Hcanonical.
+> Qed.
+> 
+> (* What is asked of the recursive call [again]: on a canonical element
+>    in range, with a type that may be stored, it answers bottom or adds
+>    in range. *)
+> Definition again_added (again : Meet_env.add_to_canonical) : Prop :=
+>   forall (env : Meet_env.t) (s : simple) (e : Expanded_type.t)
+>     (r : Or_bottom.t Meet_env.t),
+>     ranged (Meet_env.typing_env env) ->
+>     is_canonical (Typing_env.aliases (Meet_env.typing_env env)) s ->
+>     simple_in_range s = true ->
+>     shape e ->
+>     again env s e = Some r ->
+>     added_or_bottom (Meet_env.typing_env env) r.
+> 
+> (* The type that the meet answered for a name is recorded. If the name
+>    is canonical still, it gets the type. If the meet made it an alias,
+>    the type goes to its canonical element, by the recursive call. *)
+> Lemma record_result_added (again : Meet_env.add_to_canonical)
+>     (env : Meet_env.t) (n : name) (e : Expanded_type.t)
+>     (r : Or_bottom.t Meet_env.t) :
+>   again_added again ->
+>   ranged (Meet_env.typing_env env) ->
+>   shape e ->
+>   Meet_env.record_result again env n e = Some r ->
+>   added_or_bottom (Meet_env.typing_env env) r.
+> Proof.
+>   intros Hagain Hranged Hshape.
+>   pose proof Hranged as (Hconsistent & Hconstants & _).
+>   unfold Meet_env.record_result. cbv zeta.
+>   destruct (simple_equal
+>               (Typing_env.get_canonical_simple_ignoring_name_mode
+>                  (Meet_env.typing_env env) (simple_of_name n))
+>               (simple_of_name n)) eqn:Hequal.
+>   - destruct (Meet_env.replace_concrete_equation (Meet_env.typing_env env) n
+>                 (Expanded_type.to_type e))
+>       as [tenv' | ] eqn:Hreplace; cbv beta iota; [ | discriminate ].
+>     intros [= <-].
+>     exact (replace_concrete_equation_added _ tenv' n _ Hranged
+>              (itself_is_canonical _ n Hconsistent Hequal)
+>              (to_type_storable e Hshape) Hreplace).
+>   - rewrite canonical_simple_eq. intros Hstep.
+>     exact (Hagain env _ e r Hranged
+>              (canonical_element_canonical _ _ Hconsistent)
+>              (canonical_in_range _ _ Hconstants (simple_of_name_in_range n))
+>              Hshape Hstep).
+> Qed.
+> 
+1560c1629,1630
+< Lemma concrete_equation_on_canonical_name_added (env : Meet_env.t)
+---
+> Lemma concrete_equation_on_canonical_name_added
+>     (again : Meet_env.add_to_canonical) (env : Meet_env.t)
+1561a1632
+>   again_added again ->
+1566c1637,1638
+<   Meet_env.add_concrete_equation_on_canonical_name true env n e meet_head
+---
+>   Meet_env.add_concrete_equation_on_canonical_name_with again true env n e
+>     meet_head
+1570,1571c1642,1643
+<   intros Hranged Hcanonical Hshape.
+<   unfold Meet_env.add_concrete_equation_on_canonical_name. cbv zeta.
+---
+>   intros Hagain Hranged Hcanonical Hshape.
+>   unfold Meet_env.add_concrete_equation_on_canonical_name_with. cbv zeta.
+1586,1593c1658,1661
+<     + destruct (Meet_env.replace_concrete_equation (Meet_env.typing_env env1)
+<                   n (Expanded_type.to_type e))
+<         as [tenv' | ] eqn:Hreplace; cbv beta iota; [ | discriminate ].
+<       intros [= <-].
+<       destruct (replace_concrete_equation_added _ tenv' n _ Hranged1
+<                   (to_type_storable e Hshape) Hreplace)
+<         as [Hranged2 Hadds2].
+<       exact (conj Hranged2 (adds_trans _ _ _ Hadds1 Hadds2)).
+---
+>     + intros Hstep.
+>       exact (added_after _ _ r Hadds1
+>                (record_result_added again env1 n e r Hagain Hranged1 Hshape
+>                   Hstep)).
+1596,1603c1664,1667
+<     + destruct (Meet_env.replace_concrete_equation (Meet_env.typing_env env1)
+<                   n (Expanded_type.to_type e'))
+<         as [tenv' | ] eqn:Hreplace; cbv beta iota; [ | discriminate ].
+<       intros [= <-].
+<       destruct (replace_concrete_equation_added _ tenv' n _ Hranged1
+<                   (to_type_storable e' Hnew) Hreplace)
+<         as [Hranged2 Hadds2].
+<       exact (conj Hranged2 (adds_trans _ _ _ Hadds1 Hadds2)).
+---
+>     + intros Hstep.
+>       exact (added_after _ _ r Hadds1
+>                (record_result_added again env1 n e' r Hagain Hranged1 Hnew
+>                   Hstep)).
+1606c1670,1671
+< Lemma equation_on_canonical_name_added (env : Meet_env.t) (n : name)
+---
+> Lemma equation_on_canonical_name_added
+>     (again : Meet_env.add_to_canonical) (env : Meet_env.t) (n : name)
+1607a1673
+>   again_added again ->
+1612,1613c1678,1679
+<   Meet_env.add_or_delay_concrete_equation_on_canonical_name true env n e
+<     meet_head
+---
+>   Meet_env.add_or_delay_concrete_equation_on_canonical_name_with again true
+>     env n e meet_head
+1617,1618c1683,1684
+<   intros Hranged Hcanonical Hshape.
+<   unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name.
+---
+>   intros Hagain Hranged Hcanonical Hshape.
+>   unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name_with.
+1626,1627c1692,1693
+<     refine (concrete_equation_on_canonical_name_added _ n e _ _ _ Hshape
+<               Hstep);
+---
+>     refine (concrete_equation_on_canonical_name_added again _ n e _ Hagain _
+>               _ Hshape Hstep);
+1630a1697,1735
+> (* The function on a number of turns. A turn is used where the meet
+>    made the name an alias: the type then goes to the canonical element
+>    of the name, which is in range. *)
+> Lemma equation_on_canonical_turns_added (turns : nat) :
+>   forall (env : Meet_env.t) (s : simple) (e : Expanded_type.t)
+>     (r : Or_bottom.t Meet_env.t),
+>     ranged (Meet_env.typing_env env) ->
+>     is_canonical (Typing_env.aliases (Meet_env.typing_env env)) s ->
+>     simple_in_range s = true ->
+>     shape e ->
+>     Meet_env.add_or_delay_concrete_equation_on_canonical_fuel turns true env
+>       s e meet_head
+>     = Some r ->
+>     added_or_bottom (Meet_env.typing_env env) r.
+> Proof.
+>   induction turns as [ | turns IH];
+>     intros env s e r Hranged Hcanonical Hs Hshape; [ discriminate | ].
+>   cbn [Meet_env.add_or_delay_concrete_equation_on_canonical_fuel]. cbv zeta.
+>   destruct s as [x | sym | c].
+>   - exact (equation_on_canonical_name_added
+>              (fun env simple ty =>
+>                 Meet_env.add_or_delay_concrete_equation_on_canonical_fuel
+>                   turns true env simple ty meet_head)
+>              env (Name_var x) e r IH Hranged Hcanonical Hshape).
+>   - exact (equation_on_canonical_name_added
+>              (fun env simple ty =>
+>                 Meet_env.add_or_delay_concrete_equation_on_canonical_fuel
+>                   turns true env simple ty meet_head)
+>              env (Name_symbol sym) e r IH Hranged Hcanonical Hshape).
+>   - unfold Meet_env.add_concrete_equation_on_const.
+>     destruct (meet_head env e (Expanded_type.create_const c))
+>       as [[rb | r1 env1] | ] eqn:Hmeet;
+>       cbv beta iota; [ | | discriminate ]; intros [= <-]; [ exact I | ].
+>     destruct (Hmeet_head env e _ _ Hranged Hshape
+>                 (or_intror (ex_intro _ c (conj eq_refl Hs))) Hmeet)
+>       as (Hranged1 & Hadds1 & _).
+>     exact (conj Hranged1 Hadds1).
+> Qed.
+> 
+1641,1654c1746,1747
+<   intros Hranged Hcanonical Hs Hshape. destruct s as [x | sym | c];
+<     cbn [Meet_env.add_or_delay_concrete_equation_on_canonical].
+<   - exact (equation_on_canonical_name_added env (Name_var x) e r Hranged
+<              Hcanonical Hshape).
+<   - exact (equation_on_canonical_name_added env (Name_symbol sym) e r
+<              Hranged Hcanonical Hshape).
+<   - unfold Meet_env.add_concrete_equation_on_const.
+<     destruct (meet_head env e (Expanded_type.create_const c))
+<       as [[rb | r1 env1] | ] eqn:Hmeet;
+<       cbv beta iota; [ | | discriminate ]; intros [= <-]; [ exact I | ].
+<     destruct (Hmeet_head env e _ _ Hranged Hshape
+<                 (or_intror (ex_intro _ c (conj eq_refl Hs))) Hmeet)
+<       as (Hranged1 & Hadds1 & _).
+<     exact (conj Hranged1 Hadds1).
+---
+>   exact (equation_on_canonical_turns_added (S (Meet_env.demotion_turns env))
+>            env s e r).

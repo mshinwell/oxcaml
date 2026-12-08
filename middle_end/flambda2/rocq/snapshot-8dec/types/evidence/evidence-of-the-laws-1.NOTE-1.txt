@@ -1,0 +1,19 @@
+tmp/PLAN/rearr/types-contract/evidence-of-the-laws-1.NOTE-1.txt
+A NOTE BESIDE THE SEALED FOLDER evidence-of-the-laws-1 (its sums file:
+a999a5652aa4b32d13ea3e811ac9cc659bf44bf77f6f5e6aaea272477cb7d7b8). By B1
+(session 2363c784), 8 December 2026. The folder is not changed.
+
+THE TABLE HAS NO ROW WHOSE COLUMN "law" IS law_add_equation_keeps OR
+law_meet_keeps. In the record guarded_first_class_slice of draft 32 the
+two fields have the GUARDED laws:
+- row 23, field guarded_class_add_equation_keeps, law
+  law_guarded_add_equation_keeps (line 1622 of the Spec). Its column
+  "the_law_is" has: resolves_nothing M -> law_add_equation_keeps (line
+  1606).
+- row 26, field guarded_class_meet_keeps, law law_guarded_meet_keeps
+  (line 1820). Its column "the_law_is" has: resolves_nothing M ->
+  law_meet_keeps (line 1803).
+A file of the port that names the field class_add_equation_keeps of
+first_class_slice (a record of the drafts before) is to be joined with
+row 23, and class_meet_keeps with row 26. The evidence of each row is
+the evidence of the statement where the loader answers nothing.

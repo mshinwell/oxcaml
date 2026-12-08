@@ -1,0 +1,56 @@
+--- TEAM-FOLDER/tmp/PLAN/rearr/types-contract/draft23/PassedOverJoin.v	2026-12-08 04:55:30.825937800 +0000
++++ PassedOverJoin.v	2026-12-08 04:58:44.941934317 +0000
+@@ -26,8 +26,8 @@
+      source passes over.
+    - [join_keeps_passed_over]: the same where the meet given is the
+      model's, with choices that do not define a known variable again
+-     and a join inside it that answers the typing environment that it
+-     is given.
++     and a join inside it that has [passed_at_every_fuel]
++     (PassedOverMeet.v).
+    - [let_variable_through_join]: the Let of a simple, calls up to the
+      fork, the join, and calls after it; in the last environment
+      neither query answers the variable of the Let. *)
+@@ -211,11 +211,11 @@
+ Variable fuel : nat.
+ 
+ Hypothesis defines_once : define_again choices = false.
+-Hypothesis join_answers : join_answers_its_env join.
++Hypothesis meet_passed : passed_at_every_fuel join choices.
+ 
+ (* The same, where the meet is the model's, with choices that do not
+-   define a known variable again and a join inside it that answers the
+-   environment that it is given. *)
++   define a known variable again and a join inside it that has
++   [passed_at_every_fuel]. *)
+ Theorem join_keeps_passed_over (A : Type) (join_choices : Join_env.choices)
+     (join_depth : nat) (join_fuel : fuels) (avoid : list variable)
+     (inputs : join_inputs A) (target : Typing_env.t)
+@@ -232,7 +232,7 @@
+   exact (join_keeps_passed_over_with
+            (Meet.meet_expanded_head join choices fuel)
+            (meet_expanded_head_steady_passed join choices fuel defines_once
+-              join_answers)
++              meet_passed)
+            A join_choices join_depth join_fuel avoid inputs target analysis
+            x).
+ Qed.
+@@ -288,15 +288,15 @@
+                 ty Hinvariant Hno_bottom Hnot_bottom Hunknown Hquery Hadd)
+     as Hmade.
+   pose proof (meet_expanded_head_steady_passed join choices fuel defines_once
+-                join_answers) as Hmeet.
++                meet_passed) as Hmeet.
+   pose proof
+     (passed_carried_trans _ _ _
+-       (calls_passed_carried join choices fuel defines_once join_answers _ _
++       (calls_passed_carried join choices fuel defines_once meet_passed _ _
+           Hto_fork)
+        (passed_carried_trans _ _ _
+           (join_passed_carried _ Hmeet A join_choices join_depth join_fuel
+              avoid inputs target analysis Hinputs Hkinded Hagree Hjoin)
+-          (calls_passed_carried join choices fuel defines_once join_answers
++          (calls_passed_carried join choices fuel defines_once meet_passed
+              _ _ Hafter)))
+     as Hcarried.
+   destruct (Hcarried (invariant_defined_known tenv1 Hinvariant1))

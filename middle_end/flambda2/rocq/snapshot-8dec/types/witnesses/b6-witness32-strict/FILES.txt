@@ -1,0 +1,37 @@
+The files of this folder. They compile against the strict tree
+(overnight-8dec/stream-b/b2/strict-trial/tree) with the patch
+b6/cut-and-add/E1-CONTRACT-strict.patch (a copy at tmp/B6/e1/tree), in
+the work folder tmp/NL/work/witness32-strict/. COMPILED.txt has the
+status of each in one run from nothing, in the order of the run.
+port.sh writes every .v and .diff file here from the sealed folders
+that it names, and checks each NAME.diff.
+
+Same bytes as in tmp/PLAN/rearr/types-contract/draft32/ (B1):
+  TypesContractDraft32Spec.v ChecksPassOneUse.v MeetSteadyInterface1.v
+  MeetStepSteady.v ChecksPassAccounted.v MeetStepOnce.v
+  RangeNotEveryType.v TypesContractDraft32Examples.v RangeExamples.v
+  RangeExamplesWitness.v AuditTypesContractDraft32.v
+  AuditTypesContractDraft32Examples.v AuditRangeExamples.v
+  RangeJoinOneUse.v (it is B2S's file of b2/range-wide-c, which has
+  the bytes of B1's: RangeJoinOneUse.diff is empty)
+Changed from that folder, with NAME.diff beside each:
+  MeetEnvSteady.v HoldsAliased.v PassedOver.v HoldsAliasedMeet.v
+  HoldsAliasedJoin.v PassedOverMeet.v PassedOverJoin.v (same bytes as
+  in b6/witness28-strict/: B1's seven files are those of draft 28)
+  NumbersInRange.v: THE WIDE RANGE WITNESS, B2S's file for this tree
+  (b2/range-wide-c, its seal 36), by make-range-wide.py: two names of
+  files in its head comment are changed, and nothing else
+  TypesContractDraft32Model.v (by make-model32.py: my file of
+  b6/witness31-strict/ with the changes that B1 made from draft 31 to
+  draft 32; the five new statements are B1's text)
+Same bytes as in b6/witness28-strict/:
+  SecondRoute.v ThirdRoute.v OneCase.v CutAndAdd.v CutAndAddLaw.v
+  CutAndAddLawStrict.v MeetStepJoined.v (MeetStepJoined.diff is against
+  MeetStepOnce.v) MeetCutAndAdd.v MeetCutAndAddKept.v
+New (by make-strict32.py, from the files for draft 31 of
+b6/witness31-strict/: the number of the draft is changed, and each of
+the two witnesses gets the guarded records of draft 32, each a
+converse lemma of the Spec applied):
+  TypesContractDraft32Strict.v TypesContractDraft32CutAndAdd.v
+  AuditTypesContractDraft32Strict.v AuditWitness32Strict.v
+The five logs are what the five Audit files print in that run.

@@ -1,0 +1,15 @@
+rows: 16 (the eleven of the lead in 11 rows: two names are in two folders; and the five of the frame)
+the file of the tree: tmp/TL/night/pure-first/r4/trunk-4/_build/real/types/Flambda2_types_state.v, sha256 70ea8c4e45f995900b59e0356f2d90e5a07c160362ab248648eaf43af72c8fac; lines with the word Parameter: 331; lines that begin a Definition: 0
+the lead's sealed file of the step: simplify-port/lead/d19/t3-step-1/hand/Real_step_simple.v, sha256 7f8982710671e0612342362789b8355bf371aae84e1b0c1b446f3c5decb1c0cc
+the lead's sealed file of the return: simplify-port/lead/d19/t3-return-1/hand/Return_walk.v, sha256 de8abbd1ea975a00c0ca6bca0a1af386c4f96d3f5b5b573910d8e6e0b7c2d6a0
+the lead's sealed file of the frame: simplify-port/lead/d19/t3-frame-1/hand/Frame.v, sha256 e421fbc5ce374575083abfb01a3338128d6068f55c796b961956669f81353d75
+note slo1: state-laws-owed-1/STATE-LAWS-OWED-1.tsv, sha256 3873055e0e7a1815dd9b17ac93079083f83dd16f1138cd6a6d8f55b750a61675
+note slo2: state-laws-owed-2/STATE-LAWS-OWED-2.md, sha256 fb40a11ff46c79c61ddd119b3558c427513af4c3598af816ff7e5cb062ce196e
+note fccs: first-class-calls-state-1/FIRST-CLASS-CALLS-STATE-1.tsv, sha256 d24da1e826f24e68180bd7aa90bf3ad5133624822fbaa84bd8bf3b45c3eed3a7
+note rr1: resolver-read-1/RESOLVER-READ-1.md, sha256 47ca6c997fa9d17d213f66bd0326097276b8f876f422d4d63fa0886dc77fcba9
+note arn1: aliases-read-note-1/ALIASES-READ-NOTE-1.md, sha256 ae1a97747bdff1bd14b8ad6271961a19a7140dbf09a15e1ebd670393861d12f9
+note f3i: frame-three-items-1/FRAME-THREE-ITEMS-1.md, sha256 32edfbc42b9fe6a286ad5d84ed72dafe949a30acbaa7f439f913917e2fe1fb62
+THE STATE: 8 rows
+THE RESOLVER: 4 rows
+THE ALIASES: 4 rows
+verdicts: AS STATED; AS STATED (it is the narrow form); AS STATED (the two forms); A STRONGER LAW HOLDS IN THE NARROW FORM; AS STATED, BY A SEARCH; A NARROWER STATEMENT HAS A READING LINE BY LINE; AS STATED, IF aliases_read HOLDS OF EMPTY ALIASES; AS STATED, ON A CLAUSE OF core_flags; AS STATED, ON A CONDITION OF THE VARIABLE aliases_read; AS STATED, under the lead's ruling on resolver_quiet; AS STATED: THE STATEMENT NOW HAS THE PREMISE THAT MY NOTE ASKED; AS STATED; A STRONGER LAW HOLDS: keeps the state

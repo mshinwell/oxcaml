@@ -1,0 +1,225 @@
+21,22c21,24
+<    The file is compiled against the build of the model at
+<    7b28bc2157 (at 98737d9332 no .v file of the model differs), and
+---
+>    The file is compiled against the model in which a [Get_tag]
+>    relation holds only of a block (the tree
+>    overnight-8dec/stream-b/b2/strict-trial/tree), with one premise more
+>    in the contract of the join inside the meet (CutAndAddLaw.v), and
+28c30,38
+<    NumbersInRange.v.
+---
+>    NumbersInRange.v. In HoldsAliasedMeet.v, HoldsAliasedJoin.v,
+>    PassedOverMeet.v and PassedOverJoin.v the premise of what is proved
+>    of the model's meet is on the meet, not on the join inside it.
+>    MeetEnvSteady.v, HoldsAliased.v and PassedOver.v are changed where
+>    they read the functions of the meet's environment. For that model
+>    one line of the proof of [model_add_get_tag_relation] and the first
+>    premise of [n_way_laws_of_what_is_kept] differ from the file for
+>    the tip. TypesContractDraft32Strict.v, beside this file, has the
+>    witness with the compiler's choice at [Get_tag].
+78c88,89
+<    inside the meet that answers the environment that it is given: an
+---
+>    inside the meet with which the meet keeps what is aliased at every
+>    fuel ([aliased_at_every_fuel], HoldsAliasedMeet.v): an
+91,92c102,104
+<    ([define_again]) and a join inside the meet that answers the
+<    environment that it is given (PassedOverMeet.v, PassedOverJoin.v).
+---
+>    ([define_again]) and a join inside the meet with which the meet
+>    keeps what is passed over at every fuel ([passed_at_every_fuel],
+>    PassedOverMeet.v; PassedOverJoin.v).
+103,113c115,122
+<    every valuation respects every type: the model has one compilation
+<    unit, and its meaning of a [Get_tag] relation allows an immediate as
+<    the scrutinee. So the witness is of
+<    the model's meet with choices
+<    that are sound for that meaning. It is NOT a witness for the choice
+<    that the compiler makes at [Get_tag]: FlambdaMeetChoicesSpec.v proves
+<    that the model's meet with that choice is not sound for this
+<    meaning. A use is joinable with a fork, in the context of any scope,
+<    if the fork knows every symbol that the use knows, and the use has,
+<    at the kind of the fork, each name that both know
+<    ([model_joinable]).
+---
+>    every valuation respects every type: the
+>    model has one compilation unit, and in its meaning a [Get_tag]
+>    relation holds only of a block, so that a valuation that an
+>    environment admits gives a block to the scrutinee of each [Get_tag]
+>    relation that the environment has for a name that holds a value.
+>    A use is joinable with a fork, in the context of any scope, if the
+>    fork knows every symbol that the use knows, and the use has, at the
+>    kind of the fork, each name that both know ([model_joinable]).
+120,121c129,132
+<    held equal are for a join inside the meet that answers the
+<    environment that it is given. Section [Forgetful]
+---
+>    held equal and of what is passed over are under
+>    [aliased_at_every_fuel] and [passed_at_every_fuel]. A join inside
+>    the meet that answers the environment that it is given has the
+>    third contract and these two. Section [Forgetful]
+178,180c189,191
+<    [model_laws_under_contracts] has the three records under the two
+<    contracts of the model, for any join inside the meet that answers
+<    the environment that it is given and choices that do not define a
+---
+>    [model_laws_under_contracts] has the three records under the three
+>    contracts of the meet of expanded types, [aliased_at_every_fuel]
+>    and [passed_at_every_fuel], for choices that do not define a
+1755c1766
+<     right. split; [ exists fields; exact Hblock | exact Htag ]. }
+---
+>     split; [ exists fields; exact Hblock | exact Htag ]. }
+3950,3951c3961,3962
+< (* The laws of an alias, for a join inside the meet that answers the       *)
+< (* environment that it is given                                             *)
+---
+> (* The laws of an alias and of what is passed over, for a join inside the  *)
+> (* meet with which the meet keeps what is aliased and what is passed over  *)
+3954c3965,3966
+< Hypothesis join_answers_ : MeetSteadyInterface1.join_answers_its_env join.
+---
+> Hypothesis meet_aliased_ : HoldsAliasedMeet.aliased_at_every_fuel join choices.
+> Hypothesis meet_passed_ : PassedOverMeet.passed_at_every_fuel join choices.
+3963c3975
+<            join_answers_ te te' n k a (proj1 Hfits) Hadd).
+---
+>            meet_aliased_ te te' n k a (proj1 Hfits) Hadd).
+3987c3999
+<              join_answers_ te te' n t Hinvariant Hadd).
+---
+>              meet_aliased_ te te' n t Hinvariant Hadd).
+3989c4001
+<              fuel join_answers_ te te' n scrutinee Hinvariant Hadd).
+---
+>              fuel meet_aliased_ te te' n scrutinee Hinvariant Hadd).
+3991c4003
+<              fuel join_answers_ te te' n scrutinee Hinvariant Hadd).
+---
+>              fuel meet_aliased_ te te' n scrutinee Hinvariant Hadd).
+3996c4008
+<              join_answers_ te te'' t1 t2 t' Hinvariant Hmeet).
+---
+>              meet_aliased_ te te'' t1 t2 t' Hinvariant Hmeet).
+3998c4010
+<              fuel join_answers_ te te' (Env_extension equations) Hinvariant
+---
+>              fuel meet_aliased_ te te' (Env_extension equations) Hinvariant
+4001c4013
+<              join_answers_ A join_choices join_depth join_fuel
+---
+>              meet_aliased_ A join_choices join_depth join_fuel
+4068c4080
+<              defines_once_ join_answers_ te te' n t x0 Hinvariant Hadd).
+---
+>              defines_once_ meet_passed_ te te' n t x0 Hinvariant Hadd).
+4070c4082
+<              choices fuel defines_once_ join_answers_ te te' n scrutinee x0
+---
+>              choices fuel defines_once_ meet_passed_ te te' n scrutinee x0
+4073c4085
+<              fuel defines_once_ join_answers_ te te' n scrutinee x0
+---
+>              fuel defines_once_ meet_passed_ te te' n scrutinee x0
+4079c4091
+<              defines_once_ join_answers_ te te'' t1 t2 t' x0 Hinvariant
+---
+>              defines_once_ meet_passed_ te te'' t1 t2 t' x0 Hinvariant
+4082c4094
+<              fuel defines_once_ join_answers_ te te' (Env_extension equations)
+---
+>              fuel defines_once_ meet_passed_ te te' (Env_extension equations)
+4087c4099
+<              defines_once_ join_answers_ A join_choices join_depth join_fuel
+---
+>              defines_once_ meet_passed_ A join_choices join_depth join_fuel
+4595,4599c4607,4611
+< (* Under the two contracts of its meet of expanded types, the model's
+<    library has the laws of the three records, for every join inside
+<    the meet that answers the environment that it is given, for choices
+<    that do not define a known variable again, and for all fuels: the
+<    laws in their domains, from the laws with no domain. *)
+---
+> (* Under the three contracts of its meet of expanded types, and where
+>    the meet keeps what is aliased and what is passed over at every
+>    fuel, the model's library has the laws of the three records, for
+>    choices that do not define a known variable again: the laws in
+>    their domains, from the laws with no domain. *)
+4606c4618,4621
+<   MeetSteadyInterface1.join_answers_its_env join ->
+---
+>   MeetSteadyInterface1.meet_steady
+>     (Meet.meet_expanded_head join choices fuel) ->
+>   HoldsAliasedMeet.aliased_at_every_fuel join choices ->
+>   PassedOverMeet.passed_at_every_fuel join choices ->
+4624,4625c4639
+<   intros Hk Hs Hjoin Honce.
+<   pose proof (meet_expanded_head_is_steady join choices fuel Hjoin) as Hst.
+---
+>   intros Hk Hs Hst Haliased Hpassed Honce.
+4730c4744
+<                join_fuel target_width Hjoin).
+---
+>                join_fuel target_width Haliased).
+4732c4746
+<                join_depth join_fuel target_width Hjoin).
+---
+>                join_depth join_fuel target_width Haliased).
+4749c4763
+<                join_depth join_fuel target_width Hjoin Honce).
+---
+>                join_depth join_fuel target_width Hpassed Honce).
+4811c4825,4828
+<   MeetSteadyInterface1.join_answers_its_env join ->
+---
+>   MeetSteadyInterface1.meet_steady
+>     (Meet.meet_expanded_head join choices fuel) ->
+>   HoldsAliasedMeet.aliased_at_every_fuel join choices ->
+>   PassedOverMeet.passed_at_every_fuel join choices ->
+4817c4834
+<   intros Hk Hs Hjoin Honce.
+---
+>   intros Hk Hs Hst Haliased Hpassed Honce.
+4821c4838,4839
+<            join_depth join_fuel target_width Hk Hs Hjoin Honce).
+---
+>            join_depth join_fuel target_width Hk Hs Hst Haliased Hpassed
+>            Honce).
+4830c4848,4851
+<   MeetSteadyInterface1.join_answers_its_env join ->
+---
+>   MeetSteadyInterface1.meet_steady
+>     (Meet.meet_expanded_head join choices fuel) ->
+>   HoldsAliasedMeet.aliased_at_every_fuel join choices ->
+>   PassedOverMeet.passed_at_every_fuel join choices ->
+4836c4857
+<   intros Hk Hs Hjoin Honce.
+---
+>   intros Hk Hs Hst Haliased Hpassed Honce.
+4840c4861
+<               Hjoin Honce)).
+---
+>               Hst Haliased Hpassed Honce)).
+4883c4904,4910
+<            forgetful_join_answers_its_env eq_refl).
+---
+>            (meet_expanded_head_is_steady forgetful_join repaired_choices fuel
+>               forgetful_join_answers_its_env)
+>            (HoldsAliasedMeet.answering_join_keeps_aliased forgetful_join
+>               repaired_choices forgetful_join_answers_its_env)
+>            (PassedOverMeet.answering_join_keeps_passed forgetful_join
+>               repaired_choices eq_refl forgetful_join_answers_its_env)
+>            eq_refl).
+5115,5117c5142,5144
+< (* With the three choices of the meet that [repaired_choices] makes, that
+<    implementation has the laws that say what is kept, with no premise on
+<    its meet. *)
+---
+> (* With choices of the meet that have [get_tag_choice_sound] and the two
+>    other values of [repaired_choices], that implementation has the laws
+>    that say what is kept, with no premise on its meet. *)
+5119c5146
+<   type_of_get_tag_scrutinee choices = immediate_or_blocks_with_these_tags ->
+---
+>   get_tag_choice_sound choices ->

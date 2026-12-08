@@ -1,0 +1,44 @@
+From OxCamlFlambda2Types Require Import TypesContractDraft32Spec
+  TypesContractDraft32Model TypesContractDraft32Strict.
+Print Assumptions strict_contracts.
+Print Assumptions strict_laws.
+Print Assumptions strict_slices.
+Print Assumptions strict_unrestricted.
+Print Assumptions strict_model_is_an_unrestricted_witness.
+Print Assumptions strict_model_is_a_witness.
+Print Assumptions strict_model_has_the_first_class.
+Print Assumptions strict_model_has_the_second_class.
+Print Assumptions strict_model_has_the_range_laws.
+Print Assumptions strict_model_has_the_second_range_laws.
+Print Assumptions strict_model_has_law_range_join_one_use.
+Print Assumptions strict_model_has_law_kind_returns.
+Print Assumptions strict_model_has_law_machine_width_returns.
+Print Assumptions strict_model_has_the_laws_of_create_at.
+Print Assumptions strict_target_width.
+Print Assumptions strict_model_guarded_slices.
+Print Assumptions strict_model_is_a_guarded_witness.
+Print Assumptions strict_model_has_the_guarded_first_class.
+Print Assumptions strict_model_has_the_guarded_second_class.
+Print Assumptions strict_model_resolves_nothing.
+Print Assumptions strict_model_has_the_quiet_slice.
+Print Assumptions strict_model_admits_the_start.
+Print Assumptions strict_model_join_inputs_exist.
+Check strict_model_is_a_witness.
+Check strict_model_is_an_unrestricted_witness.
+Check strict_model_has_the_first_class.
+Check strict_model_has_the_second_class.
+Check strict_model_has_the_range_laws.
+Check strict_model_has_the_second_range_laws.
+Check strict_model_has_law_range_join_one_use.
+Check strict_model_has_law_kind_returns.
+Check strict_model_has_law_machine_width_returns.
+Check strict_model_has_the_laws_of_create_at.
+Check strict_target_width.
+Check strict_model_guarded_slices.
+Check strict_model_is_a_guarded_witness.
+Check strict_model_has_the_guarded_first_class.
+Check strict_model_has_the_guarded_second_class.
+Check strict_model_resolves_nothing.
+Check strict_model_has_the_quiet_slice.
+Print strict_choices.
+Print FlambdaMeetChoicesSpec.only_get_tag_of_blocks.

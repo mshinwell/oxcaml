@@ -25,7 +25,7 @@ The branch grows part by part, with a commit for each part. A part is in the bra
 | part | what it holds | files | files in which a path of the machine was replaced | files not taken |
 |---|---|---|---|---|
 | `pages/` | the pages for the owner, the page of the rearrangement, the state page that each working session of the project keeps, the index of the fixes of the compiler, and the findings on hash order | 13 | 3 | 0 |
-| `types/` | the contract of the types library (draft 32) with its corrections, its witnesses, the tables of evidence and the plan | still to come | | |
+| `types/` | the contract of the types library (draft 32) with its corrections, its witnesses, the tables of evidence and the plan | 279 | 50 | 1 |
 | `tool/` | the source of the tool that writes Rocq texts from the sources of the compiler | still to come | | |
 | `terms/` | sealed folders of the architect: the port of the terms and the lemmas about it | still to come | | |
 | `simplify/` | folders of the lead of the Simplify proofs: the statement of the first theorem and the sealed lemmas about the text of Simplify | still to come | | |

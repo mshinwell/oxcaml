@@ -1,0 +1,14 @@
+From OxCamlFlambda2Types Require Import MeetStepCarried JoinImportsKept
+  PassedCarriedNWay.
+Print Assumptions meet_expanded_head_step_keeps_carried_where.
+Print Assumptions meet_expanded_head_step_keeps_carried_once.
+Print Assumptions join_answers_carries.
+Print Assumptions n_way_join_keeps_imports.
+Print Assumptions first_phases_imports.
+Print Assumptions meet_env_functions_carried.
+Print Assumptions meet_expanded_head_step_carried.
+Print Assumptions carried_at_every_fuel.
+Print Assumptions model_join_carried.
+Print Assumptions n_way_meet_carried.
+Print Assumptions n_way_call_keeps_passed_over.
+Print Assumptions n_way_call_keeps_passed_over_at_get_tag_of_blocks.

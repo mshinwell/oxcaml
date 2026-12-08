@@ -1,0 +1,68 @@
+8c8
+< 10 of number 7 (section 11). This page has every mend of those two
+---
+> 10 of number 7 (section 11). This page has every fix of those two
+33c33
+<    MENDS. NEW: with types loaded from another unit, an ordinary
+---
+>    FIXES. NEW: with types loaded from another unit, an ordinary
+39c39
+<    upstream too. The mend is one file. Its open point is measured,
+---
+>    upstream too. The fix is one file. Its open point is measured,
+137c137
+< - THE MEND (choice 277). Every statement of draft 31 is kept. Six
+---
+> - THE FIX (choice 277). Every statement of draft 31 is kept. Six
+260c260
+< ## 7. The compiler: the known failures and their mends
+---
+> ## 7. The compiler: the known failures and their fixes
+264c264
+< | Failure | Shows with | Mend |
+---
+> | Failure | Shows with | Fix |
+382c382
+< ## 8. The binary join: the failure, the mend, its cost
+---
+> ## 8. The binary join: the failure, the fix, its cost
+392c392
+< - THE MEND, head `98abbfab05`: one file of the join, and five
+---
+> - THE FIX, head `98abbfab05`: one file of the join, and five
+395c395
+<   narrower mend, by a record of the variables that a join kept
+---
+>   narrower fix, by a record of the variables that a join kept
+413c413
+< - THE OPEN POINT (the review of the mend, S1). AN EQUATION IN
+---
+> - THE OPEN POINT (the review of the fix, S1). AN EQUATION IN
+457c457
+<    F are not mended. (b) Candidate (i) and the binary mend, head
+---
+>    F are not mended. (b) Candidate (i) and the binary fix, head
+465c465
+<    each have a small one. (b) Also the binary mend and the guard,
+---
+>    each have a small one. (b) Also the binary fix and the guard,
+468c468
+<    the binary mend.
+---
+>    the binary fix.
+523c523
+<   notes. Each was a fault of my pages. Number 7 had the mends;
+---
+>   notes. Each was a fault of my pages. Number 7 had the fixes;
+530c530
+<   - "the mend is right where..." was no theorem (section 8);
+---
+>   - "the fix is right where..." was no theorem (section 8);
+537c537
+<   a fact". This page has the five mends: failure D on real code;
+---
+>   a fact". This page has the five fixes: failure D on real code;
+565c565
+< | The mends together | `b3/SUMS-B3-33.txt` to `-36.txt` | 0d9c5ecb |
+---
+> | The fixes together | `b3/SUMS-B3-33.txt` to `-36.txt` | 0d9c5ecb |

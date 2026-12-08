@@ -1,0 +1,119 @@
+--- TEAM-FOLDER/tmp/PLAN/rearr/types-contract/draft23/PassedOverMeet.v	2026-12-08 04:55:30.823937780 +0000
++++ PassedOverMeet.v	2026-12-08 04:58:44.938934286 +0000
+@@ -5,18 +5,20 @@
+    are in PassedOver.v. The choices of the meet are any with
+    [define_again choices] false (FlambdaMeet.v): the meet then defines
+    no variable that the environment knows. The join inside the meet is
+-   any join that answers the typing environment of the environment of
++   any join with which every answer of the meet of expanded types has
++   the relation of the walk, at every fuel ([passed_at_every_fuel]).
++   A join that answers the typing environment of the environment of
+    the meet that it is given ([join_answers_its_env],
+-   MeetSteadyInterface1.v); the join that forgets is one. The fuel is
+-   any.
++   MeetSteadyInterface1.v) is one ([answering_join_keeps_passed]); the
++   join that forgets answers it. The fuel is any.
+ 
+    The relation of the walk is [steady_passed]: from an environment
+    that has [defined_known], the call is steady, and where the aliases
+    are consistent they stay consistent and the call has [passed_kept].
+-   The functions of [Meet_env] have it by the walk of MeetEnvSteady.v,
+-   a step of the meet of expanded types by
+-   [meet_expanded_head_step_keeps_once] of MeetStepOnce.v, and the
+-   meet at every fuel by induction ([meet_expanded_head_steady_passed]).
++   The functions of [Meet_env] have it by the walk of MeetEnvSteady.v.
++   For a join that answers its environment, a step of the meet of
++   expanded types has it by [meet_expanded_head_step_keeps_once] of
++   MeetStepOnce.v, and the meet at every fuel by induction.
+ 
+    KEPT. [add_equation_steady_passed] and the same for
+    [add_env_extension], [add_equations_on_params], the three relations,
+@@ -265,19 +267,34 @@
+            meet_env_functions_steady_passed join choices mh_rec).
+ Qed.
+ 
+-(* The meet of expanded types, at every fuel. *)
+-Theorem meet_expanded_head_steady_passed (join : join_scoped_envs)
+-    (choices : meet_choices) (fuel : nat) :
++(* With this join inside the meet, every answer of the meet of
++   expanded types has the relation of the walk, at every fuel. *)
++Definition passed_at_every_fuel (join : join_scoped_envs)
++    (choices : meet_choices) : Prop :=
++  forall fuel : nat,
++    meet_R steady_passed (Meet.meet_expanded_head join choices fuel).
++
++(* A join that answers its environment is such a join. *)
++Theorem answering_join_keeps_passed (join : join_scoped_envs)
++    (choices : meet_choices) :
+   define_again choices = false ->
+   join_answers_its_env join ->
+-  meet_R steady_passed (Meet.meet_expanded_head join choices fuel).
++  passed_at_every_fuel join choices.
+ Proof.
+-  intros Honce Hjoin. induction fuel as [ | fuel IH].
++  intros Honce Hjoin fuel. induction fuel as [ | fuel IH].
+   - intros menv menv' e1 e2 r H. discriminate H.
+   - exact (meet_expanded_head_step_steady_passed join choices _ Honce Hjoin
+              IH).
+ Qed.
+ 
++(* The meet of expanded types, at a fuel. *)
++Theorem meet_expanded_head_steady_passed (join : join_scoped_envs)
++    (choices : meet_choices) (fuel : nat) :
++  define_again choices = false ->
++  passed_at_every_fuel join choices ->
++  meet_R steady_passed (Meet.meet_expanded_head join choices fuel).
++Proof. intros _ Hmeet. exact (Hmeet fuel). Qed.
++
+ (* ======================================================================== *)
+ (* The functions that Simplify calls                                        *)
+ (* ======================================================================== *)
+@@ -302,13 +319,13 @@
+ Variable fuel : nat.
+ 
+ Hypothesis defines_once : define_again choices = false.
+-Hypothesis join_answers : join_answers_its_env join.
++Hypothesis meet_passed : passed_at_every_fuel join choices.
+ 
+ Let mh : meet_expanded_head := Meet.meet_expanded_head join choices fuel.
+ 
+ Let mh_in : meet_in steady_passed mh :=
+   meet_expanded_head_steady_passed join choices fuel defines_once
+-    join_answers.
++    meet_passed.
+ 
+ Lemma use_meet_env_steady_passed (tenv tenv' : Typing_env.t)
+     (f : Meet_env.t -> option Meet_env.t) :
+@@ -685,7 +702,7 @@
+ Variable fuel : nat.
+ 
+ Hypothesis defines_once : define_again choices = false.
+-Hypothesis join_answers : join_answers_its_env join.
++Hypothesis meet_passed : passed_at_every_fuel join choices.
+ 
+ (* One call of a function that Simplify calls on a typing environment,
+    the join apart. A variable that is defined is one that the
+@@ -748,18 +765,18 @@
+   - apply unchanged_passed_carried; reflexivity.
+   - exact (steady_passed_carried _ _
+              (add_equation_steady_passed join choices fuel defines_once
+-                join_answers _ _ _ _ H)).
++                meet_passed _ _ _ _ H)).
+   - exact (steady_passed_carried _ _
+              (add_env_extension_steady_passed join choices fuel defines_once
+-                join_answers _ _ _ H)).
++                meet_passed _ _ _ H)).
+   - exact (steady_passed_carried _ _
+              (add_is_int_relation_steady_passed join choices fuel
+-                defines_once join_answers _ _ _ _ H)).
++                defines_once meet_passed _ _ _ _ H)).
+   - exact (steady_passed_carried _ _
+              (add_get_tag_relation_steady_passed join choices fuel
+-                defines_once join_answers _ _ _ _ H)).
++                defines_once meet_passed _ _ _ _ H)).
+   - exact (steady_passed_carried _ _
+-             (meet_steady_passed join choices fuel defines_once join_answers
++             (meet_steady_passed join choices fuel defines_once meet_passed
+                 _ _ _ _ _ H)).
+ Qed.
+ 

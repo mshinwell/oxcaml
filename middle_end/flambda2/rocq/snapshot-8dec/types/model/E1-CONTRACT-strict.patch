@@ -1,0 +1,377 @@
+--- a/middle_end/flambda2/rocq/types/meet/FlambdaMeetSpec.v
++++ b/middle_end/flambda2/rocq/types/meet/FlambdaMeetSpec.v
+@@ -586,10 +586,30 @@
+     simple_of_kind scoped_env' s kind' ->
+     kind = kind'.
+ 
++(* [scoped_env] is [initial_tenv] one scope further, with more in its
++   last level: the levels before the last, the least binding time and
++   the symbols defined are those of [initial_tenv] after
++   [Typing_env.increment_scope], and what that environment knows
++   [scoped_env] knows, at the same kinds, with the same binding times
++   and name modes. *)
++Definition one_scope_further (initial_tenv scoped_env : Typing_env.t)
++    : Prop :=
++  let entered := Typing_env.increment_scope initial_tenv in
++  Typing_env.current_scope scoped_env = Typing_env.current_scope entered
++  ∧ Typing_env.prev_levels scoped_env = Typing_env.prev_levels entered
++  ∧ Typing_env.min_binding_time scoped_env
++    = Typing_env.min_binding_time entered
++  ∧ Typing_env.defined_symbols scoped_env = Typing_env.defined_symbols entered
++  ∧ (∀ (s : simple) (kind : flambda_kind),
++      simple_of_kind entered s kind -> simple_of_kind scoped_env s kind)
++  ∧ keeps_names entered scoped_env.
++
+ (* The contract of the join that meet is given. Meet calls it on the
+    environments of the alternatives of a disjunction or of the cases of
+    a row-like structure, with the typing environment of [initial_env]
+-   for [initial_tenv] and its scope for [cut_after]. *)
++   for [initial_tenv] and its scope for [cut_after]. Each of the
++   environments is [initial_tenv] one scope further
++   ([one_scope_further]). *)
+ Definition join_scoped_envs_sound (join : join_scoped_envs) : Prop :=
+   ∀ (meet_head : meet_expanded_head) (initial_env result : Meet_env.t)
+     (scoped_envs : list Typing_env.t),
+@@ -600,6 +620,8 @@
+     (∀ scoped_env : Typing_env.t,
+       scoped_env ∈ scoped_envs -> scoped_env_of initial_tenv scoped_env) ->
+     scoped_envs_agree scoped_envs ->
++    (∀ scoped_env : Typing_env.t,
++      scoped_env ∈ scoped_envs -> one_scope_further initial_tenv scoped_env) ->
+     join meet_head (Typing_env.current_scope initial_tenv) initial_env
+       initial_tenv scoped_envs
+     = Some result ->
+--- a/middle_end/flambda2/rocq/types/meet/FlambdaMeetScopesProofs.v
++++ b/middle_end/flambda2/rocq/types/meet/FlambdaMeetScopesProofs.v
+@@ -1698,6 +1698,14 @@
+   - exact (scoped_scoped_env_of tenv tenv_b Hfits_b joined_scoped_b).
+ Qed.
+ 
++Lemma joined_envs_further (scoped_env : Typing_env.t) :
++  scoped_env ∈ [tenv_a; tenv_b] -> one_scope_further tenv scoped_env.
++Proof.
++  intros [ <- | [ <- | [] ] ].
++  - exact joined_scoped_a.
++  - exact joined_scoped_b.
++Qed.
++
+ Section After_join.
+ 
+ Variable result_env menv1 menv2 : Meet_env.t.
+@@ -1716,14 +1724,15 @@
+ Proof.
+   exact (proj1 (proj2 (Hjoin mh joining result_env [tenv_a; tenv_b] Hsound
+                          Hkeeps Hfits joined_envs_of joined_envs_agree
+-                         Hjoined))).
++                         joined_envs_further Hjoined))).
+ Qed.
+ 
+ Lemma joined_fits : typing_env_fits rtenv.
+ Proof.
+   exact (proj1 (proj2 (proj2
+            (Hjoin mh joining result_env [tenv_a; tenv_b] Hsound Hkeeps Hfits
+-              joined_envs_of joined_envs_agree Hjoined)))).
++              joined_envs_of joined_envs_agree joined_envs_further
++              Hjoined)))).
+ Qed.
+ 
+ Lemma joined_new (x : variable) :
+@@ -1737,7 +1746,8 @@
+   intros Hknown Hunknown Ha Hb.
+   apply (proj1 (proj2 (proj2 (proj2
+            (Hjoin mh joining result_env [tenv_a; tenv_b] Hsound Hkeeps Hfits
+-              joined_envs_of joined_envs_agree Hjoined)))) x Hknown Hunknown).
++              joined_envs_of joined_envs_agree joined_envs_further
++              Hjoined)))) x Hknown Hunknown).
+   intros scoped_env [ <- | [ <- | [] ] ]; assumption.
+ Qed.
+ 
+@@ -1750,7 +1760,8 @@
+ Proof.
+   exact (proj2 (proj2 (proj2 (proj2 (proj2
+            (Hjoin mh joining result_env [tenv_a; tenv_b] Hsound Hkeeps Hfits
+-              joined_envs_of joined_envs_agree Hjoined))))) scoped_env s kind).
++              joined_envs_of joined_envs_agree joined_envs_further
++              Hjoined))))) scoped_env s kind).
+ Qed.
+ 
+ (* A variable of the result that the first environment does not know
+@@ -1764,8 +1775,8 @@
+     [ | exact (unknown_not_in_terms rtenv x Hknown) ].
+   exact (proj1 (proj2 (proj2 (proj2 (proj2
+            (Hjoin mh joining result_env [tenv_a; tenv_b] Hsound Hkeeps Hfits
+-              joined_envs_of joined_envs_agree Hjoined))))) x Hknown
+-           Hunknown).
++              joined_envs_of joined_envs_agree joined_envs_further
++              Hjoined))))) x Hknown Hunknown).
+ Qed.
+ 
+ Lemma joined_sound (scoped_env : Typing_env.t) (statics : static_env)
+@@ -1781,7 +1792,8 @@
+     ∧ keeps_equations_valued tenv rtenv valuation valuation'.
+ Proof.
+   exact (proj1 (Hjoin mh joining result_env [tenv_a; tenv_b] Hsound Hkeeps
+-                  Hfits joined_envs_of joined_envs_agree Hjoined)
++                  Hfits joined_envs_of joined_envs_agree joined_envs_further
++                  Hjoined)
+            scoped_env statics valuation).
+ Qed.
+ 
+--- a/middle_end/flambda2/rocq/types/meet/FlambdaMeetRowLikeProofs.v
++++ b/middle_end/flambda2/rocq/types/meet/FlambdaMeetRowLikeProofs.v
+@@ -2145,7 +2145,7 @@
+           in Hknown.
+         discriminate Hknown. }
+   destruct (Hjoin mh joining joined scoped_envs Hsound Hkeeps Hfits Hscoped_of
+-              Hagree Hjoined)
++              Hagree (fun e Hin => proj1 (Hscoped e Hin)) Hjoined)
+     as (Jsound & Jextends & Jfits & Jnew & Jterms & Jkinds).
+   assert (Hdefined :=
+     define_all_defined choices Hdefine kind_of (map fst extra) joined
+--- a/middle_end/flambda2/rocq/types/meet/FlambdaMeetRunsSpec.v
++++ b/middle_end/flambda2/rocq/types/meet/FlambdaMeetRunsSpec.v
+@@ -124,6 +124,8 @@
+     (∀ scoped_env : Typing_env.t,
+       scoped_env ∈ scoped_envs -> scoped_env_of initial_tenv scoped_env) ->
+     scoped_envs_agree scoped_envs ->
++    (∀ scoped_env : Typing_env.t,
++      scoped_env ∈ scoped_envs -> one_scope_further initial_tenv scoped_env) ->
+     join meet_head (Typing_env.current_scope initial_tenv) initial_env
+       initial_tenv scoped_envs
+     = Some result ->
+--- a/middle_end/flambda2/rocq/types/meet/FlambdaMeetValuedSpec.v
++++ b/middle_end/flambda2/rocq/types/meet/FlambdaMeetValuedSpec.v
+@@ -175,6 +175,8 @@
+     (∀ scoped_env : Typing_env.t,
+       scoped_env ∈ scoped_envs -> scoped_env_of initial_tenv scoped_env) ->
+     scoped_envs_agree scoped_envs ->
++    (∀ scoped_env : Typing_env.t,
++      scoped_env ∈ scoped_envs -> one_scope_further initial_tenv scoped_env) ->
+     join meet_head (Typing_env.current_scope initial_tenv) initial_env
+       initial_tenv scoped_envs
+     = Some result ->
+--- a/middle_end/flambda2/rocq/types/meet/FlambdaMeetKeepsSpec.v
++++ b/middle_end/flambda2/rocq/types/meet/FlambdaMeetKeepsSpec.v
+@@ -78,6 +78,8 @@
+     (∀ scoped_env : Typing_env.t,
+       scoped_env ∈ scoped_envs -> scoped_env_of initial_tenv scoped_env) ->
+     scoped_envs_agree scoped_envs ->
++    (∀ scoped_env : Typing_env.t,
++      scoped_env ∈ scoped_envs -> one_scope_further initial_tenv scoped_env) ->
+     join meet_head (Typing_env.current_scope initial_tenv) initial_env
+       initial_tenv scoped_envs
+     = Some result ->
+--- a/middle_end/flambda2/rocq/types/meet/FlambdaMeetKeepsProofs.v
++++ b/middle_end/flambda2/rocq/types/meet/FlambdaMeetKeepsProofs.v
+@@ -53,11 +53,11 @@
+   join_scoped_envs_sound_for (V := no_validity) join.
+ Proof.
+   intros Hjoin meet_head initial_env result scoped_envs. cbv zeta.
+-  intros _ Hkeeps Hfits Hscoped Hagree Hcall.
++  intros _ Hkeeps Hfits Hscoped Hagree Hfurther Hcall.
+   split.
+   - intros scoped_env statics valuation _ Hvalid. destruct Hvalid.
+   - exact (Hjoin meet_head initial_env result scoped_envs Hkeeps Hfits
+-             Hscoped Hagree Hcall).
++             Hscoped Hagree Hfurther Hcall).
+ Qed.
+ 
+ Theorem meet_expanded_head_fuel_keeps :
+@@ -92,7 +92,7 @@
+ Theorem forgetful_join_keeps : forgetful_join_keeps_statement.
+ Proof.
+   intros meet_head initial_env result scoped_envs. cbv zeta.
+-  intros _ Hfits Hscoped Hagree Hcall.
++  intros _ Hfits Hscoped Hagree Hfurther Hcall.
+   assert (Hsound : meet_expanded_head_sound (fun _ _ _ => None)).
+   { intros statics valuation menv expanded1 expanded2 v result' tenv _ _ _ _
+       _ Hmeet.
+@@ -102,7 +102,8 @@
+     discriminate Hmeet. }
+   exact (proj2
+            (forgetful_join_sound (fun _ _ _ => None) initial_env result
+-              scoped_envs Hsound Hkeeps Hfits Hscoped Hagree Hcall)).
++              scoped_envs Hsound Hkeeps Hfits Hscoped Hagree Hfurther
++              Hcall)).
+ Qed.
+ 
+ Theorem meet_with_forgetful_join_keeps :
+--- a/middle_end/flambda2/rocq/types/meet/FlambdaMeetExamplesProofs.v
++++ b/middle_end/flambda2/rocq/types/meet/FlambdaMeetExamplesProofs.v
+@@ -171,7 +171,7 @@
+ Theorem forgetful_join_sound : forgetful_join_sound_statement.
+ Proof.
+   intros meet_head initial_env result scoped_envs initial_tenv Hsound Hkeeps
+-    Hfits Hscoped Hagree Hjoin.
++    Hfits Hscoped Hagree _ Hjoin.
+   injection Hjoin as <-.
+   split; [ | split; [ | split; [ | split; [ | split ] ] ] ].
+   - intros scoped_env statics valuation Hin _ Hinitial Hscoped_env _.
+--- a/middle_end/flambda2/rocq/types/meet/FlambdaMeetValuedProofs.v
++++ b/middle_end/flambda2/rocq/types/meet/FlambdaMeetValuedProofs.v
+@@ -109,10 +109,10 @@
+ Theorem forgetful_join_precise : forgetful_join_precise_statement.
+ Proof.
+   intros meet_head initial_env result scoped_envs initial_tenv Hprecise
+-    Hkeeps Hfits Hscoped Hagree Hjoin.
++    Hkeeps Hfits Hscoped Hagree Hfurther Hjoin.
+   destruct (forgetful_join_sound meet_head initial_env result scoped_envs
+               (meet_precise_gives_sound meet_head Hprecise) Hkeeps Hfits
+-              Hscoped Hagree Hjoin)
++              Hscoped Hagree Hfurther Hjoin)
+     as [_ Hrest].
+   split; [ | exact Hrest ].
+   injection Hjoin as <-.
+--- a/middle_end/flambda2/rocq/types/meet/FlambdaMeetParamsProofs.v
++++ b/middle_end/flambda2/rocq/types/meet/FlambdaMeetParamsProofs.v
+@@ -83,7 +83,7 @@
+ Theorem naming_join_sound : naming_join_sound_statement.
+ Proof.
+   intros q meet_head initial_env result scoped_envs initial_tenv Hsound Hkeeps
+-    Hfits Hscoped Hagree Hjoin.
++    Hfits Hscoped Hagree Hfurther Hjoin.
+   unfold naming_join in Hjoin. fold initial_tenv in Hjoin.
+   destruct (Typing_env.mem None initial_tenv (Name_var q)
+             || existsb
+@@ -92,7 +92,7 @@
+                  scoped_envs
+             || among q (Meet_env.names_to_avoid initial_env)) eqn:Htest.
+   { exact (forgetful_join_sound meet_head initial_env result scoped_envs
+-             Hsound Hkeeps Hfits Hscoped Hagree Hjoin). }
++             Hsound Hkeeps Hfits Hscoped Hagree Hfurther Hjoin). }
+   apply orb_false_iff in Htest. destruct Htest as [Htest Havoid].
+   apply orb_false_iff in Htest. destruct Htest as [Hunknown Hno_scoped].
+   assert (Hscoped_unknown :
+--- a/middle_end/flambda2/rocq/types/join/FlambdaJoinMeetProofs.v
++++ b/middle_end/flambda2/rocq/types/join/FlambdaJoinMeetProofs.v
+@@ -1201,7 +1201,7 @@
+ Theorem model_join_scoped_envs_keeps : model_join_scoped_envs_keeps_statement.
+ Proof.
+   intros join_choices join_depth fuel Hrest mh initial_env result scoped_envs
+-    initial_tenv Hmh Hfits Hscoped Hagree Hjoin.
++    initial_tenv Hmh Hfits Hscoped Hagree _ Hjoin.
+   unfold model_join_scoped_envs, Join_env.cut_and_n_way_join in Hjoin.
+   cbv zeta in Hjoin.
+   destruct (Join_env.cut_for_joins _ _) as [envs | ] eqn:Hcut;
+--- a/middle_end/flambda2/rocq/types/join/FlambdaJoinMeetCheckedProofs.v
++++ b/middle_end/flambda2/rocq/types/join/FlambdaJoinMeetCheckedProofs.v
+@@ -526,13 +526,13 @@
+ Theorem checked_join_sound_on : checked_join_sound_on_statement.
+ Proof.
+   intros join_depth fuel mh initial_env result scoped_envs initial_tenv Hsound
+-    Hmh Hfits Hscoped Hagree Hchecked.
++    Hmh Hfits Hscoped Hagree Hfurther Hchecked.
+   pose proof (checked_join_answers_as_model _ _ _ _ _ _ _ _ _ Hchecked)
+     as Hjoin.
+   split;
+     [ | exact (model_join_scoped_envs_keeps_outright Join_env.repaired_choices
+                  join_depth fuel mh initial_env result scoped_envs Hmh Hfits
+-                 Hscoped Hagree Hjoin) ].
++                 Hscoped Hagree Hfurther Hjoin) ].
+   intros scoped_env statics valuation Hin Hstatics Hsat_initial Hsat_use
+     Hvalued_use.
+   assert (Hbottom : Typing_env.is_bottom scoped_env = false).
+--- a/middle_end/flambda2/rocq/types/join/FlambdaJoinRepairProofs.v
++++ b/middle_end/flambda2/rocq/types/join/FlambdaJoinRepairProofs.v
+@@ -636,6 +636,84 @@
+   - intros sym Hsym. discriminate Hsym.
+ Qed.
+ 
++(* Each joined environment is the first one scope further. *)
++Lemma entered_names_to_types :
++  Typing_env.names_to_types
++    (Typing_env.increment_scope Brought_in.initial_tenv)
++  = initial_entries.
++Proof. vm_compute. reflexivity. Qed.
++
++(* An environment in which [p] and [g] have types of their kinds, with
++   their binding times and name modes, knows at their kinds the
++   [Simple]s that the first environment knows one scope further. *)
++Lemma entered_kinds_kept (tenv' : Typing_env.t) :
++  keeps_names (Typing_env.increment_scope Brought_in.initial_tenv) tenv' ->
++  ∀ (s : simple) (kind : flambda_kind),
++    simple_of_kind (Typing_env.increment_scope Brought_in.initial_tenv) s
++      kind ->
++    simple_of_kind tenv' s kind.
++Proof.
++  intros Hnames s kind Hs.
++  assert (Hname :
++    ∀ n : name,
++      simple_of_kind (Typing_env.increment_scope Brought_in.initial_tenv)
++        (simple_of_name n) kind ->
++      simple_of_kind tenv' (simple_of_name n) kind).
++  { intros n Hn. rewrite simple_of_kind_name_iff in Hn.
++    rewrite simple_of_kind_name_iff.
++    destruct Hn as [ (ty & binding_time_and_mode & Hlookup & <-)
++                   | (Hnone & Hmem & _) ].
++    - left.
++      destruct (Hnames n ty binding_time_and_mode Hlookup)
++        as (ty' & Hlookup' & Hkind').
++      exists ty', binding_time_and_mode. split; assumption.
++    - exfalso. rewrite entered_names_to_types in Hnone.
++      unfold initial_entries in Hnone. destruct n as [ y | sym ].
++      + unfold Typing_env.mem in Hmem.
++        rewrite entered_names_to_types in Hmem.
++        unfold initial_entries in Hmem. rewrite Hnone in Hmem.
++        discriminate Hmem.
++      + discriminate Hmem. }
++  destruct s as [ y | sym | c ].
++  - exact (Hname (Name_var y) Hs).
++  - exact (Hname (Name_symbol sym) Hs).
++  - exact Hs.
++Qed.
++
++Lemma first_further :
++  one_scope_further Brought_in.initial_tenv Brought_in.first_env.
++Proof.
++  assert (Hnames :
++    keeps_names (Typing_env.increment_scope Brought_in.initial_tenv)
++      Brought_in.first_env).
++  { intros n ty binding_time_and_mode Hlookup.
++    rewrite entered_names_to_types in Hlookup.
++    unfold initial_entries in Hlookup.
++    entries_cases Hlookup n; try discriminate;
++      injection Hlookup as <- <-; eexists;
++      (split; [ vm_compute; reflexivity | reflexivity ]). }
++  split; [ reflexivity | ]. split; [ reflexivity | ].
++  split; [ reflexivity | ]. split; [ reflexivity | ].
++  split; [ exact (entered_kinds_kept _ Hnames) | exact Hnames ].
++Qed.
++
++Lemma second_further :
++  one_scope_further Brought_in.initial_tenv Brought_in.second_env.
++Proof.
++  assert (Hnames :
++    keeps_names (Typing_env.increment_scope Brought_in.initial_tenv)
++      Brought_in.second_env).
++  { intros n ty binding_time_and_mode Hlookup.
++    rewrite entered_names_to_types in Hlookup.
++    unfold initial_entries in Hlookup.
++    entries_cases Hlookup n; try discriminate;
++      injection Hlookup as <- <-; eexists;
++      (split; [ vm_compute; reflexivity | reflexivity ]). }
++  split; [ reflexivity | ]. split; [ reflexivity | ].
++  split; [ reflexivity | ]. split; [ reflexivity | ].
++  split; [ exact (entered_kinds_kept _ Hnames) | exact Hnames ].
++Qed.
++
+ (* The kinds of the [Simple]s of the two joined environments. *)
+ Definition kind_in_instance (s : simple) (kind : flambda_kind) : Prop :=
+   match s with
+@@ -954,9 +1032,15 @@
+     as [Hmeet_sound [Hmeet_keeps [Hfits [Hscoped Hagree]]]].
+   destruct (brought_in_no_valuation choices Hchoices)
+     as [result [Hjoin Hnone]].
++  assert (Hfurther :
++    ∀ scoped_env : Typing_env.t,
++      scoped_env ∈ [Brought_in.first_env; Brought_in.second_env] ->
++      one_scope_further Brought_in.initial_tenv scoped_env).
++  { intros scoped_env [<- | [<- | []]];
++      [ exact first_further | exact second_further ]. }
+   destruct (Hsound Brought_in.meet_head Brought_in.initial_env result
+               [Brought_in.first_env; Brought_in.second_env] Hmeet_sound
+-              Hmeet_keeps Hfits Hscoped Hagree Hjoin)
++              Hmeet_keeps Hfits Hscoped Hagree Hfurther Hjoin)
+     as [Hvalues _].
+   destruct (brought_in_run (Static_env [] []))
+     as [Hsat_initial [Hsat_second [Hvalued _]]].

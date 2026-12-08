@@ -1,0 +1,28 @@
+The files of this folder: the model with the n-way join inside the
+meet, for DRAFT 32 of the contract of the types, with the mend of the
+compiler's time (seal 75). They compile against the strict tree with
+the patch of the join's contract (tmp/B6/e1/tree) and against the
+compiled files of b6/witness32-strict, in the work folder
+tmp/NL/work/nway32-fast/. COMPILED.txt has the status of each in one
+run from nothing, in the order of the run.
+make-nway32.py writes every .v file here from b6/nway31-fast, which
+make-nway31.py writes from b6/nway30-fast (seal 75). made.out is what
+the script printed: 16 files have the same bytes, in 10 the number of
+the draft changes and nothing else, and 4 have statements more:
+  NwayFirstClassNoPremise.v: the guarded record of the first class,
+  and [resolves_nothing] of the meaning.
+  JoinOneUseProved.v: the guarded record of the second class under the
+  two laws of the aliases.
+  AuditNwayFirstClass32.v and AuditJoinOneUseProved.v: those three.
+Each new statement is a converse lemma of the Spec applied. NO OTHER
+STATEMENT AND NO PROOF IS CHANGED.
+THE TWO LAWS OF THE ALIASES ARE B2S's: AliasesCarried.v,
+AliasesCarriedNWay.v and AuditAliasesNway.v are B2S's files
+(b2/aliases-nway, its seal 39, on draft 30), with the number of the
+draft changed and nothing else. NwayGuardedSecondClass.v and its audit
+are new: the guarded record of the second class with no premise, the
+converse lemma applied to B2S's record.
+Domain.v is the one with the wide flat (B2S's
+b2/nway-first-class-wide-29). The range files are in
+b6/witness32-strict: B2S's wide range witness.
+The seven logs are what the seven Audit files print in that run.

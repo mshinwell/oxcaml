@@ -1,0 +1,70 @@
+--- TEAM-FOLDER/tmp/PLAN/rearr/types-contract/draft23/HoldsAliasedJoin.v	2026-12-08 04:55:30.816937707 +0000
++++ HoldsAliasedJoin.v	2026-12-08 04:58:44.929934194 +0000
+@@ -19,8 +19,8 @@
+      aliased what the source holds aliased ([holds_aliased],
+      HoldsAliased.v).
+    - [join_keeps_aliased]: the same where the meet given is the
+-     model's, with a join inside it that answers the typing environment
+-     that it is given.
++     model's, with a join inside it that has [aliased_at_every_fuel]
++     (HoldsAliasedMeet.v).
+    - [alias_through_join]: an equation of an alias type, calls up to
+      the fork, the join, and calls after it; every valuation that
+      satisfies the last environment strictly gives the name the value
+@@ -310,10 +310,10 @@
+ Variable choices : meet_choices.
+ Variable fuel : nat.
+ 
+-Hypothesis join_answers : join_answers_its_env join.
++Hypothesis meet_aliased : aliased_at_every_fuel join choices.
+ 
+ (* The same, where the meet is the model's, with a join inside it that
+-   answers the environment that it is given. *)
++   has [aliased_at_every_fuel]. *)
+ Theorem join_keeps_aliased (A : Type) (join_choices : Join_env.choices)
+     (join_depth : nat) (join_fuel : fuels) (avoid : list variable)
+     (inputs : join_inputs A) (target : Typing_env.t)
+@@ -325,7 +325,7 @@
+   keeps_aliased (source inputs) target.
+ Proof.
+   exact (join_keeps_aliased_with (Meet.meet_expanded_head join choices fuel)
+-           (meet_expanded_head_steady_aliased join choices fuel join_answers)
++           (meet_expanded_head_steady_aliased join choices fuel meet_aliased)
+            A join_choices join_depth join_fuel avoid inputs target analysis).
+ Qed.
+ 
+@@ -352,28 +352,28 @@
+   eval_simple valuation (simple_of_name n) = eval_simple valuation a.
+ Proof.
+   intros Hinvariant Hbefore Hequation Hto_fork Hjoin Hafter Hsatisfied.
+-  destruct (calls_carried join choices fuel join_answers _ _ Hbefore
++  destruct (calls_carried join choices fuel meet_aliased _ _ Hbefore
+               (invariant_defined_known tenv0 Hinvariant))
+     as [Hknown1 Hkept1].
+   destruct (Hkept1 (proj1 (proj2 (proj2 (invariant_parts tenv0
+                                            Hinvariant)))))
+     as [Hconsistent1 _].
+-  pose proof (add_equation_alias_made_from join choices fuel join_answers
++  pose proof (add_equation_alias_made_from join choices fuel meet_aliased
+                 tenv1 tenv2 n k a Hknown1 Hconsistent1 Hequation) as Hmade.
+-  destruct (add_equation_steady_aliased join choices fuel join_answers _ _ _
++  destruct (add_equation_steady_aliased join choices fuel meet_aliased _ _ _
+               _ Hequation Hknown1) as [[Hknown2 _] Hkept2].
+   destruct (Hkept2 Hconsistent1) as [Hconsistent2 _].
+-  destruct (calls_carried join choices fuel join_answers _ _ Hto_fork
++  destruct (calls_carried join choices fuel meet_aliased _ _ Hto_fork
+               Hknown2) as [Hknown_fork Hkept_fork].
+   destruct (Hkept_fork Hconsistent2) as [Hconsistent_fork Hkeeps_fork].
+   destruct (join_aliases_carried (Meet.meet_expanded_head join choices fuel)
+               (meet_expanded_head_steady_aliased join choices fuel
+-                 join_answers)
++                 meet_aliased)
+               A join_choices join_depth join_fuel avoid inputs target
+               analysis Hjoin Hknown_fork) as [Hknown_target Hkept_target].
+   destruct (Hkept_target Hconsistent_fork)
+     as [Hconsistent_target Hkeeps_target].
+-  destruct (calls_carried join choices fuel join_answers _ _ Hafter
++  destruct (calls_carried join choices fuel meet_aliased _ _ Hafter
+               Hknown_target) as [_ Hkept3].
+   destruct (Hkept3 Hconsistent_target) as [_ Hkeeps3].
+   exact (holds_aliased_forces statics valuation tenv3 (simple_of_name n) a

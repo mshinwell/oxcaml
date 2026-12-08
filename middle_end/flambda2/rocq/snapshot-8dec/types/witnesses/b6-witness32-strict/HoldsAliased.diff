@@ -1,0 +1,53 @@
+--- TEAM-FOLDER/tmp/PLAN/rearr/types-contract/draft23/HoldsAliased.v	2026-12-08 04:55:30.811937656 +0000
++++ HoldsAliased.v	2026-12-08 04:58:44.924934142 +0000
+@@ -46,6 +46,12 @@
+    environment strictly gives each parameter the value of its
+    argument, or gives neither a value. *)
+ 
++(* This copy is B6's file with the places changed that the model with a
++   number of turns in the meet's environment forces (item B2S; the tree
++   overnight-8dec/stream-b/b2/strict-trial/tree). There the functions
++   that add a type to a canonical element are one function on a number
++   of turns. *)
++
+ From Stdlib Require Import ZArith List Bool Lia.
+ From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
+ From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+@@ -382,16 +388,17 @@
+ Proof.
+   intros Hnames Hdescr Hadd.
+   assert (Hname :
+-    forall n : name,
+-      Meet_env.add_or_delay_concrete_equation_on_canonical_name true env n e
+-        (Meet.meet_expanded_head join choices fuel)
++    forall (again : Meet_env.add_to_canonical) (n : name),
++      Meet_env.add_or_delay_concrete_equation_on_canonical_name_with again
++        true env n e (Meet.meet_expanded_head join choices fuel)
+       = Some r ->
+       r = Or_bottom.Bottom \/ r = Or_bottom.Ok env).
+-  { intros n Hn.
+-    unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name in Hn.
++  { intros again n Hn.
++    unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name_with
++      in Hn.
+     rewrite Hnames in Hn. cbn [Keyed.among existsb] in Hn.
+     unfold Meet_env.adding_equation_for_name,
+-      Meet_env.add_concrete_equation_on_canonical_name in Hn.
++      Meet_env.add_concrete_equation_on_canonical_name_with in Hn.
+     cbn [Meet_env.typing_env] in Hn.
+     destruct (Typing_env.find _ n _) as [existing | ]; [ | discriminate Hn ].
+     destruct (Expanded_type.of_non_alias_type existing) as [e2 | ];
+@@ -403,9 +410,11 @@
+         as [-> [-> | ->]]; injection Hn as <-; right;
+         destruct env as [tenv names avoid]; cbn in Hnames; subst names;
+         reflexivity. }
++  unfold Meet_env.add_or_delay_concrete_equation_on_canonical in Hadd.
++  cbn [Meet_env.add_or_delay_concrete_equation_on_canonical_fuel] in Hadd.
++  cbv zeta in Hadd.
+   destruct c as [y | sym | cst];
+-    cbn [Meet_env.add_or_delay_concrete_equation_on_canonical] in Hadd;
+-    [ exact (Hname _ Hadd) | exact (Hname _ Hadd) | ].
++    [ exact (Hname _ _ Hadd) | exact (Hname _ _ Hadd) | ].
+   unfold Meet_env.add_concrete_equation_on_const in Hadd.
+   destruct (Meet.meet_expanded_head join choices fuel env e _)
+     as [[r0 | r0 env3] | ] eqn:Hmeet; [ | | discriminate Hadd ].

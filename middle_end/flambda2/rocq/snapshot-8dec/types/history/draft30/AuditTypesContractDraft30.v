@@ -1,0 +1,596 @@
+From OxCamlFlambda2Types Require Import TypesContractDraft30Spec
+  TypesContractDraft30Model.
+From OxCamlFlambda2Types Require ChecksPassOneUse ChecksPassAccounted
+  MeetSteadyInterface1 MeetEnvSteady MeetStepSteady HoldsAliased
+  HoldsAliasedMeet HoldsAliasedJoin PassedOver MeetStepOnce PassedOverMeet
+  PassedOverJoin NumbersInRange RangeJoinOneUse.
+Print Assumptions Contract.unrestricted_witness_is_a_witness.
+Print Assumptions Contract.add_equation_of_unrestricted.
+Print Assumptions Contract.meet_of_unrestricted.
+Print Assumptions Contract.meet_bottom_of_unrestricted.
+Print Assumptions Contract.add_env_extension_of_unrestricted.
+Print Assumptions Contract.join_of_unrestricted.
+Print Assumptions Contract.add_env_extension_of_empty.
+Print Assumptions Contract.first_class_of_first_slice.
+Print Assumptions Contract.witness_has_the_first_class.
+Print Assumptions Contract.second_class_of_slices.
+Print Assumptions Contract.witness_has_the_second_class.
+Print Assumptions Contract.meet_bottom_of_meet.
+Print Assumptions Contract.meet_bottom_of_meet_unrestricted.
+Print Assumptions Contract.add_equation_of_admitted.
+Print Assumptions Contract.meet_of_admitted.
+Print Assumptions Contract.let_step_in_terms.
+Print Assumptions Contract.created_admits_the_start.
+Print Assumptions Contract.something_is_admitted.
+Print Assumptions Contract.some_type_holds_each_value.
+Print Assumptions Contract.created_unknown_is_usable.
+Print Assumptions Contract.machine_width_kept.
+Print Assumptions Contract.argument_met_with_binder_type.
+Print Assumptions Contract.argument_met_with_binder_of_nothing.
+Print Assumptions Contract.brought_in_known_of_one_use.
+Print Assumptions Contract.brought_in_known_of_fork.
+Print Assumptions Contract.reported_variable_has_the_value_of_its_argument.
+Print Assumptions Contract.join_of_one_use.
+Print Assumptions Contract.join_of_one_use_reports_nothing.
+Print Assumptions Contract.valued_in_terms.
+Print Assumptions Contract.reported_argument_has_a_value.
+Print Assumptions Contract.reported_variable_holds_its_argument.
+Print Assumptions Contract.valued_extended.
+Print Assumptions Contract.valued_at_the_start.
+Print Assumptions Contract.valued_after_add_variable.
+Print Assumptions Contract.valued_where_no_other_variable.
+Print Assumptions Contract.valued_after_add_symbol_definition.
+Print Assumptions Contract.valued_unchanged.
+Print Assumptions Contract.term_type_in_later_environment.
+Print Assumptions Contract.variables_added_keeps.
+Print Assumptions Contract.made_from_keeps.
+Print Assumptions Contract.joinable_where_made.
+Print Assumptions Contract.made_by_calls_keeps_equal.
+Print Assumptions Contract.alias_holds_later.
+Print Assumptions Contract.recorded_type_is_the_alias.
+Print Assumptions Contract.parameter_met_holds_its_argument.
+Print Assumptions Contract.variable_defined_with_a_type.
+Print Assumptions Contract.variable_defined_keeps_plain.
+Print Assumptions Contract.let_step_admitted.
+Print Assumptions Contract.untyped_after_variables_added.
+Print Assumptions Contract.parameters_untyped.
+Print Assumptions Contract.term_type_is_plain.
+Print Assumptions Contract.plain_meet_in_domain.
+Print Assumptions Contract.binder_meet_in_domain.
+Print Assumptions Contract.binder_of_nothing_is_plain.
+Print Assumptions Contract.meet_shape_is_a_call.
+Print Assumptions Contract.untag_let_step.
+Print Assumptions Contract.switch_arm_in_plain_environment.
+Print Assumptions Contract.tag_let_step.
+Print Assumptions Contract.made_by_calls_keeps_passed_over.
+Print Assumptions Contract.let_variable_not_answered.
+Print Assumptions Contract.tagged_immediate_in_range.
+Print Assumptions Contract.let_of_simple_in_range.
+Print Assumptions Contract.range_join_one_use_holds.
+Print Assumptions Contract.binder_type_in_range.
+Print Assumptions Contract.parameter_with_unknown_type_in_range.
+Print Assumptions Contract.parameters_with_unknown_types_in_range.
+Print Assumptions Contract.variables_added_in_range.
+Print Assumptions Contract.parameters_defined_in_range.
+Print Assumptions Contract.found_for_parameters_in_range.
+Print Assumptions width_eqb_eq.
+Print Assumptions width_eqb_refl.
+Print Assumptions all_some_in.
+Print Assumptions second_determines_first.
+Print Assumptions first_determines_place.
+Print Assumptions no_new_variable.
+Print Assumptions no_new_variable_same.
+Print Assumptions no_new_variable_b_holds.
+Print Assumptions valued_kept.
+Print Assumptions meet_call.
+Print Assumptions model_start.
+Print Assumptions model_admits_valid_statics.
+Print Assumptions model_create_returns.
+Print Assumptions model_unknown_returns.
+Print Assumptions model_kind_returns.
+Print Assumptions model_machine_width_returns.
+Print Assumptions model_create_at.
+Print Assumptions model_create_at_width.
+Print Assumptions model_create_at_returns.
+Print Assumptions model_target_width.
+Print Assumptions model_untyped_alone.
+Print Assumptions model_create.
+Print Assumptions model_unknown.
+Print Assumptions model_bottom.
+Print Assumptions model_alias_type_of.
+Print Assumptions model_this_tagged_immediate.
+Print Assumptions unknown_type_fits.
+Print Assumptions bottom_type_fits.
+Print Assumptions kind_type_for_const.
+Print Assumptions model_creators_usable.
+Print Assumptions model_kind.
+Print Assumptions model_kind_determined.
+Print Assumptions model_creators_kind.
+Print Assumptions model_mem.
+Print Assumptions model_find.
+Print Assumptions model_find_fits.
+Print Assumptions model_find_kind.
+Print Assumptions model_find_kind_stored.
+Print Assumptions model_quiet_slice.
+Print Assumptions model_type_simple_in_term.
+Print Assumptions model_prove_equals_tagged_immediates.
+Print Assumptions model_meet_equals_tagged_immediates.
+Print Assumptions model_these_tagged_immediates.
+Print Assumptions model_any_tagged_immediate.
+Print Assumptions model_these_naked_immediates.
+Print Assumptions model_unknown_with_subkind.
+Print Assumptions unknown_with_subkind_fits.
+Print Assumptions any_tagged_immediate_fits.
+Print Assumptions these_naked_immediates_fits.
+Print Assumptions these_tagged_immediates_fits.
+Print Assumptions model_more_creators_usable.
+Print Assumptions kind_unknown_with_subkind.
+Print Assumptions kind_these_tagged_immediates.
+Print Assumptions kind_these_naked_immediates.
+Print Assumptions model_more_creators_kind.
+Print Assumptions model_arity_of_list.
+Print Assumptions model_add_symbol_definition.
+Print Assumptions model_machine_width.
+Print Assumptions model_in_terms_known.
+Print Assumptions model_in_terms_stored.
+Print Assumptions model_create_in_terms.
+Print Assumptions model_add_variable_in_terms.
+Print Assumptions model_add_symbol_definition_in_terms.
+Print Assumptions model_type_simple_in_term_in_terms.
+Print Assumptions model_add_variable.
+Print Assumptions steady_no_new_variable.
+Print Assumptions kept_by_meet_in_terms.
+Print Assumptions kept_by_meet_symbols.
+Print Assumptions model_add_equation_unrestricted.
+Print Assumptions model_add_equation_keeps.
+Print Assumptions model_meet_unrestricted.
+Print Assumptions model_meet_keeps.
+Print Assumptions model_add_equation_in_terms.
+Print Assumptions model_meet_in_terms.
+Print Assumptions get_tag_for_block_fits.
+Print Assumptions is_int_for_scrutinee_fits.
+Print Assumptions get_tag_scrutinee_type_fits.
+Print Assumptions is_int_scrutinee_type_fits.
+Print Assumptions get_tag_scrutinee_type_satisfied.
+Print Assumptions is_int_scrutinee_type_satisfied.
+Print Assumptions add_relation_kept.
+Print Assumptions add_relation_added.
+Print Assumptions scrutinee_value_kept.
+Print Assumptions model_add_get_tag_relation.
+Print Assumptions model_add_is_int_relation.
+Print Assumptions simple_at_kind_value.
+Print Assumptions get_tag_relation_kept.
+Print Assumptions model_add_get_tag_relation_keeps.
+Print Assumptions model_add_get_tag_relation_in_terms.
+Print Assumptions is_int_relation_kept.
+Print Assumptions model_add_is_int_relation_keeps.
+Print Assumptions model_add_is_int_relation_in_terms.
+Print Assumptions model_bottom_admits_nothing.
+Print Assumptions use_at_in.
+Print Assumptions in_use_at.
+Print Assumptions model_ids_distinct.
+Print Assumptions inputs_of_fit.
+Print Assumptions join_call.
+Print Assumptions join_accounted.
+Print Assumptions created_found.
+Print Assumptions join_with_extends.
+Print Assumptions model_join_answers_analysis.
+Print Assumptions model_join_keeps.
+Print Assumptions model_created_defined_at_uses.
+Print Assumptions join_admits_at_valued_run.
+Print Assumptions model_join_unrestricted.
+Print Assumptions model_kept_defined_at_one_use.
+Print Assumptions join_analysis_created.
+Print Assumptions no_definition_nothing_created.
+Print Assumptions model_one_use_reports_nothing.
+Print Assumptions model_join_one_use_variables.
+Print Assumptions model_join_one_use_plain.
+Print Assumptions model_admits_extended.
+Print Assumptions model_stored_known.
+Print Assumptions model_create_no_variable.
+Print Assumptions model_add_variable_stores.
+Print Assumptions model_add_symbol_definition_stores.
+Print Assumptions found_of_kind.
+Print Assumptions canonical_element_kinded.
+Print Assumptions model_type_simple_in_term_alias.
+Print Assumptions model_increment_scope.
+Print Assumptions model_bump_current_level_scope.
+Print Assumptions model_with_code_age_relation.
+Print Assumptions model_this_naked_immediate.
+Print Assumptions model_add_variable_names.
+Print Assumptions model_add_equation_symbols.
+Print Assumptions model_meet_names.
+Print Assumptions model_add_get_tag_relation_symbols.
+Print Assumptions model_add_is_int_relation_symbols.
+Print Assumptions model_add_definitions_of_params.
+Print Assumptions model_find_params.
+Print Assumptions model_add_env_extension_unrestricted.
+Print Assumptions model_add_env_extension_keeps.
+Print Assumptions model_add_env_extension_empty.
+Print Assumptions model_get_canonical_simple.
+Print Assumptions model_get_canonical_simple_in_terms.
+Print Assumptions model_created_in_terms_at_uses.
+Print Assumptions model_join_names.
+Print Assumptions model_joinable_holds.
+Print Assumptions model_meet_one_kind.
+Print Assumptions model_meet_ok_one_kind.
+Print Assumptions no_new_variable_holds.
+Print Assumptions model_new_variable_equation.
+Print Assumptions model_plain_mild.
+Print Assumptions model_plain_creators.
+Print Assumptions model_create_plain.
+Print Assumptions model_plain_env_kept.
+Print Assumptions model_add_equation_plain.
+Print Assumptions model_meet_plain.
+Print Assumptions model_meet_binder_states_nothing.
+Print Assumptions model_untyped_equation.
+Print Assumptions meet_shape_is_meet.
+Print Assumptions model_meet_shape.
+Print Assumptions model_tagged_immediate_alias_to.
+Print Assumptions model_tagged_immediate_alias_to_kind.
+Print Assumptions model_tagged_immediate_alias_to_usable.
+Print Assumptions model_tagged_immediate_alias_to_plain.
+Print Assumptions tag_immediate_call.
+Print Assumptions model_tag_immediate.
+Print Assumptions model_tag_immediate_kind.
+Print Assumptions model_tag_immediate_usable.
+Print Assumptions model_tag_immediate_plain.
+Print Assumptions model_agree_quiet.
+Print Assumptions model_equal_forces.
+Print Assumptions get_alias_opt_alias_type.
+Print Assumptions get_alias_opt_unknown_with_subkind.
+Print Assumptions meet_type_alias_right.
+Print Assumptions meet_answer_type.
+Print Assumptions model_meet_of_alias.
+Print Assumptions model_meet_with_alias.
+Print Assumptions model_alias_made.
+Print Assumptions model_call_keeps_equal.
+Print Assumptions not_known.
+Print Assumptions model_passed_over_made.
+Print Assumptions model_call_keeps_passed_over.
+Print Assumptions model_passed_over_not_answered.
+Print Assumptions no_flag_no_premise.
+Print Assumptions model_range_create_with.
+Print Assumptions model_range_add_variable_with.
+Print Assumptions model_range_add_equation_with.
+Print Assumptions model_range_type_simple_in_term_with.
+Print Assumptions model_range_alias_type_of_with.
+Print Assumptions model_range_get_canonical_simple_with.
+Print Assumptions model_range_unknown_with.
+Print Assumptions model_range_bottom_with.
+Print Assumptions model_range_unknown_with_subkind_with.
+Print Assumptions model_range_this_tagged_immediate_with.
+Print Assumptions model_range_this_naked_immediate_with.
+Print Assumptions model_range_any_tagged_immediate_with.
+Print Assumptions model_range_these_naked_immediates_with.
+Print Assumptions model_range_these_tagged_immediates_with.
+Print Assumptions model_range_meet_equals_tagged_immediates_with.
+Print Assumptions model_range_prove_equals_tagged_immediates_with.
+Print Assumptions model_range_laws_with.
+Print Assumptions model_range_create.
+Print Assumptions model_range_add_variable.
+Print Assumptions model_range_add_equation.
+Print Assumptions model_range_type_simple_in_term.
+Print Assumptions model_range_alias_type_of.
+Print Assumptions model_range_get_canonical_simple.
+Print Assumptions model_range_unknown.
+Print Assumptions model_range_bottom.
+Print Assumptions model_range_unknown_with_subkind.
+Print Assumptions model_range_this_tagged_immediate.
+Print Assumptions model_range_this_naked_immediate.
+Print Assumptions model_range_any_tagged_immediate.
+Print Assumptions model_range_these_naked_immediates.
+Print Assumptions model_range_these_tagged_immediates.
+Print Assumptions model_range_meet_equals_tagged_immediates.
+Print Assumptions model_range_prove_equals_tagged_immediates.
+Print Assumptions model_range_laws.
+Print Assumptions model_range_increment_scope.
+Print Assumptions model_range_bump_current_level_scope.
+Print Assumptions model_range_with_code_age_relation.
+Print Assumptions model_range_add_env_extension_empty.
+Print Assumptions model_range_unknown_with_subkind_value.
+Print Assumptions model_range_meet.
+Print Assumptions model_range_find.
+Print Assumptions model_range_join_one_use_no_domain.
+Print Assumptions model_second_range_laws.
+Print Assumptions meet_expanded_head_is_steady.
+Print Assumptions forgetful_join_answers_its_env.
+Print Assumptions model_laws_under_contracts.
+Print Assumptions model_is_an_unrestricted_witness_under_contracts.
+Print Assumptions model_is_a_witness_under_contracts.
+Print Assumptions forgetful_target_width.
+Print Assumptions forgetful_laws.
+Print Assumptions forgetful_slices.
+Print Assumptions forgetful_unrestricted.
+Print Assumptions model_is_an_unrestricted_witness.
+Print Assumptions model_is_a_witness.
+Print Assumptions model_has_the_first_class.
+Print Assumptions model_has_the_quiet_slice.
+Print Assumptions model_has_the_second_class.
+Print Assumptions model_has_the_range_laws.
+Print Assumptions forgetful_join_joins_two_of_nothing.
+Print Assumptions model_has_the_second_range_laws.
+Print Assumptions model_admits_the_start.
+Print Assumptions model_join_inputs_exist.
+Print Assumptions n_way_meet_is_model_meet.
+Print Assumptions n_way_join_is_model_join.
+Print Assumptions n_way_target_width.
+Print Assumptions n_way_laws_of_what_is_kept.
+Print Assumptions arms_join_reports.
+Print Assumptions ChecksPassOneUse.join_of_one_use_has_no_definition.
+Print Assumptions ChecksPassOneUse.join_of_one_use_passes_the_test.
+Print Assumptions ChecksPassAccounted.join_answer_accounted_with.
+Print Assumptions ChecksPassAccounted.join_answer_accounted.
+Print Assumptions MeetStepSteady.meet_expanded_head_step_keeps.
+Print Assumptions MeetStepSteady.meet_expanded_head_step_steady.
+Print Assumptions MeetEnvSteady.steady_refl.
+Print Assumptions MeetEnvSteady.steady_trans.
+Print Assumptions MeetEnvSteady.increment_scope_steady.
+Print Assumptions MeetEnvSteady.cut_variables_known.
+Print Assumptions MeetEnvSteady.add_definition_steady.
+Print Assumptions MeetEnvSteady.meet_env_functions_steady.
+Print Assumptions MeetEnvSteady.meet_expanded_head_steady_of_step.
+Print Assumptions MeetEnvSteady.invariant_defined_known.
+Print Assumptions MeetEnvSteady.add_equation_steady.
+Print Assumptions MeetEnvSteady.add_env_extension_steady.
+Print Assumptions MeetEnvSteady.add_is_int_relation_steady.
+Print Assumptions MeetEnvSteady.add_get_tag_relation_steady.
+Print Assumptions MeetEnvSteady.meet_steady_of_types.
+Print Assumptions MeetEnvSteady.add_variable_definition_defined_known.
+Print Assumptions HoldsAliased.holds_aliased_forces.
+Print Assumptions HoldsAliased.add_variable_definition_holds_aliased.
+Print Assumptions HoldsAliased.add_symbol_definition_holds_aliased.
+Print Assumptions HoldsAliased.increment_scope_holds_aliased.
+Print Assumptions HoldsAliased.bump_current_level_scope_holds_aliased.
+Print Assumptions HoldsAliased.with_code_age_relation_holds_aliased.
+Print Assumptions HoldsAliasedMeet.meet_expanded_head_steady_aliased.
+Print Assumptions HoldsAliasedMeet.add_equation_alias_made.
+Print Assumptions HoldsAliasedMeet.add_equation_keeps_aliased.
+Print Assumptions HoldsAliasedMeet.add_get_tag_relation_keeps_aliased.
+Print Assumptions HoldsAliasedMeet.add_is_int_relation_keeps_aliased.
+Print Assumptions HoldsAliasedMeet.meet_keeps_aliased.
+Print Assumptions HoldsAliasedMeet.add_env_extension_keeps_aliased.
+Print Assumptions HoldsAliasedJoin.join_keeps_aliased.
+Print Assumptions PassedOver.passed_over_not_typed.
+Print Assumptions PassedOver.passed_over_not_canonical.
+Print Assumptions PassedOver.passed_kept_passed_over.
+Print Assumptions PassedOver.add_variable_definition_passed_kept.
+Print Assumptions PassedOver.add_symbol_definition_passed_kept.
+Print Assumptions PassedOver.increment_scope_passed_kept.
+Print Assumptions PassedOver.bump_current_level_scope_passed_kept.
+Print Assumptions PassedOver.with_code_age_relation_passed_kept.
+Print Assumptions PassedOver.let_of_simple_made.
+Print Assumptions MeetStepOnce.meet_expanded_head_step_keeps_once.
+Print Assumptions PassedOverMeet.meet_expanded_head_steady_passed.
+Print Assumptions PassedOverMeet.add_equation_keeps_passed_over.
+Print Assumptions PassedOverMeet.add_env_extension_keeps_passed_over.
+Print Assumptions PassedOverMeet.add_is_int_relation_keeps_passed_over.
+Print Assumptions PassedOverMeet.add_get_tag_relation_keeps_passed_over.
+Print Assumptions PassedOverMeet.meet_keeps_passed_over.
+Print Assumptions PassedOverJoin.join_keeps_passed_over.
+Print Assumptions NumbersInRange.create_numbers_in_range.
+Print Assumptions NumbersInRange.add_variable_definition_numbers_in_range.
+Print Assumptions NumbersInRange.add_equation_numbers_in_range.
+Print Assumptions NumbersInRange.type_simple_in_term_in_range.
+Print Assumptions NumbersInRange.alias_type_of_numbers_in_range.
+Print Assumptions NumbersInRange.get_canonical_simple_in_range.
+Print Assumptions NumbersInRange.unknown_numbers_in_range.
+Print Assumptions NumbersInRange.bottom_numbers_in_range.
+Print Assumptions NumbersInRange.unknown_with_subkind_numbers_in_range.
+Print Assumptions NumbersInRange.this_tagged_immediate_numbers_in_range.
+Print Assumptions NumbersInRange.this_naked_immediate_numbers_in_range.
+Print Assumptions NumbersInRange.any_tagged_immediate_numbers_in_range.
+Print Assumptions NumbersInRange.these_naked_immediates_numbers_in_range.
+Print Assumptions NumbersInRange.these_tagged_immediates_numbers_in_range.
+Print Assumptions NumbersInRange.meet_expanded_head_sets_meet.
+Print Assumptions NumbersInRange.meet_expanded_head_keeps_shapes.
+Print Assumptions NumbersInRange.join_of_nothing_joins_two.
+Print Assumptions NumbersInRange.increment_scope_numbers_in_range.
+Print Assumptions NumbersInRange.bump_current_level_scope_numbers_in_range.
+Print Assumptions NumbersInRange.with_code_age_relation_numbers_in_range.
+Print Assumptions NumbersInRange.find_numbers_in_range.
+Print Assumptions NumbersInRange.meet_numbers_in_range.
+Print Assumptions NumbersInRange.binder_type_numbers_in_range.
+Print Assumptions NumbersInRange.expand_head_in_range.
+Print Assumptions NumbersInRange.prove_naked_immediates_in_range.
+Print Assumptions NumbersInRange.meet_equals_tagged_immediates_in_range.
+Print Assumptions NumbersInRange.prove_equals_tagged_immediates_in_range.
+Print Assumptions RangeJoinOneUse.keyed_lookup_value.
+Print Assumptions RangeJoinOneUse.keyed_compact_values.
+Print Assumptions RangeJoinOneUse.compact_values.
+Print Assumptions RangeJoinOneUse.fold_from_none.
+Print Assumptions RangeJoinOneUse.fold_keeps.
+Print Assumptions RangeJoinOneUse.project_nothing.
+Print Assumptions RangeJoinOneUse.add_equation0_ranged.
+Print Assumptions RangeJoinOneUse.add_equations0_ranged.
+Print Assumptions RangeJoinOneUse.add_env_extension_ranged.
+Print Assumptions RangeJoinOneUse.add_variable_definition_ranged.
+Print Assumptions RangeJoinOneUse.add_variable_definitions_ranged.
+Print Assumptions RangeJoinOneUse.traverse_values.
+Print Assumptions RangeJoinOneUse.delayed_nothing.
+Print Assumptions RangeJoinOneUse.loop_nothing.
+Print Assumptions RangeJoinOneUse.new_equations_nil.
+Print Assumptions RangeJoinOneUse.new_definitions_nil.
+Print Assumptions RangeJoinOneUse.add_equation_in_target_env_steady.
+Print Assumptions RangeJoinOneUse.candidate_of_one.
+Print Assumptions RangeJoinOneUse.canonical_of_one.
+Print Assumptions RangeJoinOneUse.add_equals_steady.
+Print Assumptions RangeJoinOneUse.concrete_steady.
+Print Assumptions RangeJoinOneUse.canonicals_of_one.
+Print Assumptions RangeJoinOneUse.canonical_of_alias_in_range.
+Print Assumptions RangeJoinOneUse.import_or_delay_steady.
+Print Assumptions RangeJoinOneUse.find_imported_var_of_one.
+Print Assumptions RangeJoinOneUse.import_var_body_steady.
+Print Assumptions RangeJoinOneUse.import_var_steady.
+Print Assumptions RangeJoinOneUse.types_of_name_of_one.
+Print Assumptions RangeJoinOneUse.join_aliases_into_bindings_steady.
+Print Assumptions RangeJoinOneUse.existentials_in_order_nil.
+Print Assumptions RangeJoinOneUse.last_phase_ranged.
+Print Assumptions RangeJoinOneUse.join0_ranged.
+Print Assumptions RangeJoinOneUse.join_one_use_ranged.
+Print Assumptions RangeJoinOneUse.model_join_one_use_numbers_in_range.
+Check model_is_a_witness.
+Check model_has_the_first_class.
+Check model_has_the_second_class.
+Check model_is_a_witness_under_contracts.
+Check forgetful_slices.
+Check model_join_unrestricted.
+Check model_kept_defined_at_one_use.
+Check model_add_equation_unrestricted.
+Check model_meet_unrestricted.
+Check model_add_env_extension_unrestricted.
+Check model_add_env_extension_empty.
+Check model_stored_known.
+Check model_add_variable_stores.
+Check model_create_no_variable.
+Check model_type_simple_in_term_alias.
+Check model_admits_extended.
+Check model_get_canonical_simple.
+Check Contract.join_of_one_use.
+Check Contract.valued_at_the_start.
+Check Contract.valued_after_add_variable.
+Check Contract.valued_extended.
+Check Contract.valued_unchanged.
+Check Contract.term_type_in_later_environment.
+Check Contract.made_from_keeps.
+Check Contract.joinable_where_made.
+Check Contract.second_class_of_slices.
+Check model_in_terms_stored.
+Check Contract.valued_in_terms.
+Check Contract.reported_argument_has_a_value.
+Check Contract.reported_variable_holds_its_argument.
+Check model_one_use_reports_nothing.
+Check Contract.join_of_one_use_reports_nothing.
+Check ChecksPassOneUse.join_of_one_use_has_no_definition.
+Check meet_expanded_head_is_steady.
+Check join_accounted.
+Check steady_no_new_variable.
+Check MeetEnvSteady.meet_env_functions_steady.
+Check MeetStepSteady.meet_expanded_head_step_keeps.
+Check ChecksPassAccounted.join_answer_accounted_with.
+Check model_alias_made.
+Check model_call_keeps_equal.
+Check model_equal_forces.
+Check model_meet_of_alias.
+Check model_meet_with_alias.
+Check Contract.alias_holds_later.
+Check Contract.parameter_met_holds_its_argument.
+Check HoldsAliasedMeet.add_equation_alias_made.
+Check HoldsAliasedMeet.meet_keeps_aliased.
+Check HoldsAliasedJoin.join_keeps_aliased.
+Check model_add_equation_plain.
+Check model_meet_plain.
+Check model_plain_creators.
+Check model_create_plain.
+Check Contract.variable_defined_with_a_type.
+Check Contract.variable_defined_keeps_plain.
+Check model_new_variable_equation.
+Check model_plain_mild.
+Check model_meet_binder_states_nothing.
+Check model_laws_under_contracts.
+Check model_is_an_unrestricted_witness.
+Check forgetful_laws.
+Check forgetful_unrestricted.
+Check model_is_an_unrestricted_witness_under_contracts.
+Check model_join_one_use_variables.
+Check model_join_one_use_plain.
+Check model_untyped_equation.
+Check Contract.let_step_admitted.
+Check Contract.parameters_untyped.
+Check Contract.argument_met_with_binder_of_nothing.
+Check Contract.add_equation_of_unrestricted.
+Check Contract.meet_of_unrestricted.
+Check Contract.add_env_extension_of_unrestricted.
+Check Contract.join_of_unrestricted.
+Check Contract.add_env_extension_of_empty.
+Check Contract.term_type_is_plain.
+Check Contract.binder_of_nothing_is_plain.
+Check model_passed_over_made.
+Check model_call_keeps_passed_over.
+Check model_passed_over_not_answered.
+Check Contract.let_variable_not_answered.
+Check Contract.made_by_calls_keeps_passed_over.
+Check PassedOver.let_of_simple_made.
+Check PassedOverMeet.meet_keeps_passed_over.
+Check PassedOverJoin.join_keeps_passed_over.
+Check model_meet_one_kind.
+Check model_create_plain.
+Check model_meet_ok_one_kind.
+Check Contract.first_class_of_first_slice.
+Check model_range_laws.
+Check model_has_the_range_laws.
+Check Contract.range_laws.
+Check model_kind_returns.
+Check model_range_these_tagged_immediates.
+Check NumbersInRange.these_tagged_immediates_numbers_in_range.
+Check NumbersInRange.meet_expanded_head_keeps_shapes.
+Check model_second_range_laws.
+Check model_has_the_second_range_laws.
+Check model_range_laws_with.
+Check Contract.binder_type_in_range.
+Check Contract.parameters_defined_in_range.
+Check Contract.found_for_parameters_in_range.
+Check NumbersInRange.meet_numbers_in_range.
+Check Contract.machine_width_kept.
+Check Contract.tagged_immediate_in_range.
+Check model_machine_width_returns.
+Check model_range_meet_equals_tagged_immediates_with.
+Check model_range_prove_equals_tagged_immediates_with.
+Check NumbersInRange.meet_equals_tagged_immediates_in_range.
+Check NumbersInRange.prove_equals_tagged_immediates_in_range.
+Check Contract.range_join_one_use_holds.
+Check model_range_join_one_use_no_domain.
+Check RangeJoinOneUse.model_join_one_use_numbers_in_range.
+Check model_create_at.
+Check model_create_at_width.
+Check model_create_at_returns.
+Print NumbersInRange.joins_two_of_nothing.
+Print Contract.law_range_join_one_use_no_domain.
+Print Contract.law_range_join_one_use.
+Print Contract.second_range_laws.
+Print Contract.law_create_at.
+Print Contract.law_create_at_width.
+Print Contract.law_find_kind.
+Print Contract.untyped.
+Check model_find_kind.
+Print Contract.law_alias_made.
+Print Contract.local_class.
+Print Contract.holds_all_equal.
+Print Contract.law_untyped_alone.
+Check model_untyped_alone.
+Check model_target_width.
+Check forgetful_target_width.
+Check n_way_target_width.
+Print Contract.law_find_kind_stored.
+Print Contract.resolver_meaning.
+Print Contract.quiet_slice.
+Print Contract.law_call_keeps_quiet.
+Print Contract.law_create_quiet.
+Print Contract.law_find_kind_quiet.
+Check model_find_kind_stored.
+Check model_quiet_slice.
+Check model_has_the_quiet_slice.
+Print Contract.law_meet_shape.
+Print Contract.law_tagged_immediate_alias_to.
+Print Contract.law_tagged_immediate_alias_to_kind.
+Print Contract.law_tagged_immediate_alias_to_usable.
+Print Contract.law_tagged_immediate_alias_to_plain.
+Print Contract.law_tag_immediate.
+Print Contract.law_tag_immediate_kind.
+Print Contract.law_tag_immediate_usable.
+Print Contract.law_tag_immediate_plain.
+Check Contract.meet_shape_is_a_call.
+Check Contract.untag_let_step.
+Check Contract.switch_arm_in_plain_environment.
+Check Contract.tag_let_step.
+Check model_meet_shape.
+Check model_tagged_immediate_alias_to.
+Check model_tagged_immediate_alias_to_kind.
+Check model_tagged_immediate_alias_to_usable.
+Check model_tagged_immediate_alias_to_plain.
+Check model_tag_immediate.
+Check model_tag_immediate_kind.
+Check model_tag_immediate_usable.
+Check model_tag_immediate_plain.
+Print Contract.law_agree_quiet.
+Check model_agree_quiet.

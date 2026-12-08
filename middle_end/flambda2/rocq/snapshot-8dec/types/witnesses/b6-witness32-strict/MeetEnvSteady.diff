@@ -1,0 +1,215 @@
+--- TEAM-FOLDER/tmp/PLAN/rearr/types-contract/draft23/MeetEnvSteady.v	2026-12-08 04:55:30.803937573 +0000
++++ MeetEnvSteady.v	2026-12-08 04:58:44.916934060 +0000
+@@ -8,13 +8,19 @@
+    environments that the steps keep, and any meet of expanded types
+    whose answers are in [R]. *)
+ 
++(* This copy is B6's file with the places changed that the model with a
++   number of turns in the meet's environment forces (item B2S; the tree
++   overnight-8dec/stream-b/b2/strict-trial/tree). There the functions
++   that add a type to a canonical element are one function on a number
++   of turns. *)
++
+ From Stdlib Require Import ZArith List Bool Lia.
+ From OxCamlStdlib Require Import OxCamlLogic OxCamlList OxCamlOption.
+ From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
+   FlambdaContainerTypesSpec FlambdaContainerTypesProofs.
+ From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
+   FlambdaTypeGrammarProofs FlambdaBindingTime FlambdaEnvAliases
+-  FlambdaTypingEnv FlambdaTypingEnvInvariantSpec
++  FlambdaEnvAliasesProofs FlambdaTypingEnv FlambdaTypingEnvInvariantSpec
+   FlambdaTypingEnvInvariantProofs FlambdaMeetGrammar FlambdaExpandHead
+   FlambdaMeetEnv FlambdaMeet FlambdaMeetSpec MeetSteadyInterface1.
+ Import ListNotations.
+@@ -335,34 +341,67 @@
+ Variable mh : meet_expanded_head.
+ Hypothesis mh_in : meet_in R mh.
+ 
++(* In the model where the meet's environment has a number of turns for
++   its recursion (FlambdaMeetEnv.v, "A name that is no longer
++   canonical"), [replace_concrete_equation] has no test that the name
++   is canonical: the caller, [record_result], has made it. *)
+ Lemma replace_concrete_equation_in (tenv tenv' : Typing_env.t) (n : name)
+     (ty : flambda_type) :
++  P tenv (simple_of_name n) ->
+   Meet_env.replace_concrete_equation tenv n ty = Some tenv' -> R tenv tenv'.
+ Proof.
+-  unfold Meet_env.replace_concrete_equation. intros H.
++  unfold Meet_env.replace_concrete_equation. intros Hn H.
+   step H singleton Hsingleton. destruct singleton as [const | ].
+-  - destruct (Aliases.canonical (Typing_env.aliases tenv) (simple_of_name n))
+-      eqn:Hcanonical; [ | discriminate H ].
+-    step H result Hadd.
++  - step H result Hadd.
+     destruct result as [ | result | ]; [ discriminate H | | discriminate H ].
+     destruct (_ && _); [ | discriminate H ].
+     injection H as <-.
+     apply (R_trans _ (Typing_env.add_alias_result_t result)).
+     + apply (R_add_alias tenv (simple_of_name n) (Const const) result Hadd).
+-      * exact (P_is_canonical tenv n Hcanonical).
++      * exact Hn.
+       * apply P_const.
+     + apply R_replace_equation.
+   - destruct (get_alias_opt ty); [ discriminate H | ].
+     injection H as <-. apply R_replace_equation.
+ Qed.
+ 
+-Lemma add_concrete_equation_on_canonical_name_in (raise_on_bottom : bool)
++(* What the recursive call answers is in the relation. *)
++Definition again_in (again : Meet_env.add_to_canonical) : Prop :=
++  forall (e e' : Meet_env.t) (s : simple) (ty : Expanded_type.t),
++    again e s ty = Some (Or_bottom.Ok e') ->
++    R (Meet_env.typing_env e) (Meet_env.typing_env e').
++
++Lemma record_result_in (again : Meet_env.add_to_canonical)
+     (env env' : Meet_env.t) (n : name) (ty : Expanded_type.t) :
+-  Meet_env.add_concrete_equation_on_canonical_name raise_on_bottom env n ty mh
++  again_in again ->
++  Meet_env.record_result again env n ty = Some (Or_bottom.Ok env') ->
++  R (Meet_env.typing_env env) (Meet_env.typing_env env').
++Proof.
++  unfold Meet_env.record_result. intros Hagain H. cbv zeta in H.
++  destruct (simple_equal
++              (Typing_env.get_canonical_simple_ignoring_name_mode
++                 (Meet_env.typing_env env) (simple_of_name n))
++              (simple_of_name n)) eqn:Hsame.
++  - step H tenv1 Hreplace. injection H as <-.
++    cbn [Meet_env.with_typing_env Meet_env.typing_env].
++    apply (replace_concrete_equation_in _ _ _ _) in Hreplace;
++      [ exact Hreplace | ].
++    apply (proj1 (simple_equal_decides_equality _ _)) in Hsame.
++    rewrite <- Hsame. apply P_canonical.
++  - exact (Hagain _ _ _ _ H).
++Qed.
++
++Lemma add_concrete_equation_on_canonical_name_with_in
++    (again : Meet_env.add_to_canonical) (raise_on_bottom : bool)
++    (env env' : Meet_env.t) (n : name) (ty : Expanded_type.t) :
++  again_in again ->
++  Meet_env.add_concrete_equation_on_canonical_name_with again raise_on_bottom
++    env n ty mh
+   = Some (Or_bottom.Ok env') ->
+   R (Meet_env.typing_env env) (Meet_env.typing_env env').
+ Proof.
+-  unfold Meet_env.add_concrete_equation_on_canonical_name. intros H.
++  unfold Meet_env.add_concrete_equation_on_canonical_name_with.
++  intros Hagain H.
+   step H existing_ty_of_name Hfind. step H existing_ty Hexisting.
+   step H result Hmeet.
+   destruct result as [r | r env1].
+@@ -372,16 +411,10 @@
+     apply R_replace_equation.
+   - pose proof (mh_in env env1 ty existing_ty r Hmeet) as Hfirst.
+     destruct r as [ | | | ty'].
+-    + step H tenv1 Hreplace. injection H as <-.
+-      cbn [Meet_env.with_typing_env Meet_env.typing_env].
+-      exact (R_trans _ _ _ Hfirst
+-               (replace_concrete_equation_in _ _ _ _ Hreplace)).
++    + exact (R_trans _ _ _ Hfirst (record_result_in _ _ _ _ _ Hagain H)).
+     + injection H as <-. exact Hfirst.
+     + injection H as <-. exact Hfirst.
+-    + step H tenv1 Hreplace. injection H as <-.
+-      cbn [Meet_env.with_typing_env Meet_env.typing_env].
+-      exact (R_trans _ _ _ Hfirst
+-               (replace_concrete_equation_in _ _ _ _ Hreplace)).
++    + exact (R_trans _ _ _ Hfirst (record_result_in _ _ _ _ _ Hagain H)).
+ Qed.
+ 
+ Lemma adding_equation_for_name_in (env env' : Meet_env.t) (n : name)
+@@ -398,20 +431,23 @@
+   exact (Hf _ _ Hresult).
+ Qed.
+ 
+-Lemma add_or_delay_concrete_equation_on_canonical_name_in
+-    (raise_on_bottom : bool) (env env' : Meet_env.t) (n : name)
+-    (ty : Expanded_type.t) :
+-  Meet_env.add_or_delay_concrete_equation_on_canonical_name raise_on_bottom
+-    env n ty mh
++Lemma add_or_delay_concrete_equation_on_canonical_name_with_in
++    (again : Meet_env.add_to_canonical) (raise_on_bottom : bool)
++    (env env' : Meet_env.t) (n : name) (ty : Expanded_type.t) :
++  again_in again ->
++  Meet_env.add_or_delay_concrete_equation_on_canonical_name_with again
++    raise_on_bottom env n ty mh
+   = Some (Or_bottom.Ok env') ->
+   R (Meet_env.typing_env env) (Meet_env.typing_env env').
+ Proof.
+-  unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name. intros H.
++  unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name_with.
++  intros Hagain H.
+   destruct (Keyed.among name_eqb n (Meet_env.adding_equations_for_names env)).
+   - injection H as <-. apply R_refl.
+   - apply (adding_equation_for_name_in env env' n _) in H; [ exact H | ].
+     intros e e' He.
+-    exact (add_concrete_equation_on_canonical_name_in _ _ _ _ _ He).
++    exact (add_concrete_equation_on_canonical_name_with_in _ _ _ _ _ _ Hagain
++             He).
+ Qed.
+ 
+ Lemma add_concrete_equation_on_const_in (raise_on_bottom : bool)
+@@ -427,6 +463,53 @@
+   - injection H as <-. exact (mh_in _ _ _ _ _ Hmeet).
+ Qed.
+ 
++(* The recursion, at every number of turns. *)
++Lemma add_or_delay_concrete_equation_on_canonical_fuel_in (fuel : nat)
++    (raise_on_bottom : bool) :
++  again_in
++    (fun (e : Meet_env.t) (s : simple) (ty : Expanded_type.t) =>
++       Meet_env.add_or_delay_concrete_equation_on_canonical_fuel fuel
++         raise_on_bottom e s ty mh).
++Proof.
++  induction fuel as [ | fuel IH]; intros e e' s ty H; [ discriminate H | ].
++  cbn [Meet_env.add_or_delay_concrete_equation_on_canonical_fuel] in H.
++  cbv zeta in H.
++  destruct s as [x | sym | c].
++  - exact (add_or_delay_concrete_equation_on_canonical_name_with_in _ _ _ _ _
++             _ IH H).
++  - exact (add_or_delay_concrete_equation_on_canonical_name_with_in _ _ _ _ _
++             _ IH H).
++  - exact (add_concrete_equation_on_const_in _ _ _ _ _ H).
++Qed.
++
++Lemma add_concrete_equation_on_canonical_name_in (raise_on_bottom : bool)
++    (env env' : Meet_env.t) (n : name) (ty : Expanded_type.t) :
++  Meet_env.add_concrete_equation_on_canonical_name raise_on_bottom env n ty mh
++  = Some (Or_bottom.Ok env') ->
++  R (Meet_env.typing_env env) (Meet_env.typing_env env').
++Proof.
++  unfold Meet_env.add_concrete_equation_on_canonical_name,
++    Meet_env.add_to_canonical_of.
++  intros H.
++  exact (add_concrete_equation_on_canonical_name_with_in _ _ _ _ _ _
++           (add_or_delay_concrete_equation_on_canonical_fuel_in _ _) H).
++Qed.
++
++Lemma add_or_delay_concrete_equation_on_canonical_name_in
++    (raise_on_bottom : bool) (env env' : Meet_env.t) (n : name)
++    (ty : Expanded_type.t) :
++  Meet_env.add_or_delay_concrete_equation_on_canonical_name raise_on_bottom
++    env n ty mh
++  = Some (Or_bottom.Ok env') ->
++  R (Meet_env.typing_env env) (Meet_env.typing_env env').
++Proof.
++  unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name,
++    Meet_env.add_to_canonical_of.
++  intros H.
++  exact (add_or_delay_concrete_equation_on_canonical_name_with_in _ _ _ _ _ _
++           (add_or_delay_concrete_equation_on_canonical_fuel_in _ _) H).
++Qed.
++
+ Lemma add_or_delay_concrete_equation_on_canonical_in (raise_on_bottom : bool)
+     (env env' : Meet_env.t) (s : simple) (ty : Expanded_type.t) :
+   Meet_env.add_or_delay_concrete_equation_on_canonical raise_on_bottom env s
+@@ -435,10 +518,7 @@
+   R (Meet_env.typing_env env) (Meet_env.typing_env env').
+ Proof.
+   unfold Meet_env.add_or_delay_concrete_equation_on_canonical. intros H.
+-  destruct s as [x | sym | c].
+-  - exact (add_or_delay_concrete_equation_on_canonical_name_in _ _ _ _ _ H).
+-  - exact (add_or_delay_concrete_equation_on_canonical_name_in _ _ _ _ _ H).
+-  - exact (add_concrete_equation_on_const_in _ _ _ _ _ H).
++  exact (add_or_delay_concrete_equation_on_canonical_fuel_in _ _ _ _ _ _ H).
+ Qed.
+ 
+ Lemma add_concrete_equation_on_simple_in (raise_on_bottom : bool)

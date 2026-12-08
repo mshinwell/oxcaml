@@ -1,0 +1,584 @@
+16c16,20
+<    known and which may be null. A type has its numbers in range
+---
+>    known and which may be null. THE WIDE WITNESS HAS ONE FORM MORE:
+>    the tagged immediate whose number a simple in range holds, which is
+>    [tag_immediate] of the alias type of that simple. It is the shape
+>    of [%untag_imm], and the type that [%tag_imm] gives for a simple. A
+>    type has its numbers in range
+45a50,66
+>    THE MEETS THAT CHANGE THE ENVIRONMENT. With the form more, a meet
+>    of two heads of values may go to the meet of two types of which
+>    one is an alias type: the type of the other goes to the canonical
+>    element of the alias, or two canonical elements are made aliases.
+>    So the meet of expanded types does not keep the typing environment.
+>    What it keeps is [keeps_ranged]: the invariant, and that each
+>    equation that it adds to the current level has a type whose numbers
+>    are in range ([adds_in_range]). The second is needed where a meet
+>    of two heads cuts the level that one alternative added and adds its
+>    equations again ([disjunction_first_left],
+>    [meet_tagged_heads_added]). The law is by induction on the fuel
+>    ([meet_expanded_head_keeps_ranged]). The pairs of heads of the
+>    forms of draft 29 keep the typing environment as before
+>    ([meet_expanded_head_steady]), and so do the form with
+>    [any_tagged_immediate], with the binder's type and with null
+>    ([meet_alias_head_kept]).
+> 
+56c77
+<    ([meet_expanded_head_keeps_shapes]).
+---
+>    ([meet_expanded_head_keeps_ranged]).
+182c203,206
+<   \/ (with_binder = true /\ ty = binder_value).
+---
+>   \/ (with_binder = true /\ ty = binder_value)
+>   \/ (exists s : simple,
+>         ty = tag_immediate (alias_type_of (Naked_number Kind_naked_immediate) s)
+>         /\ simple_in_range s = true).
+236c260,263
+<   intros [Hnone | [-> | [(imms & -> & _) | [(imms & -> & _) | (_ & ->)]]]];
+---
+>   intros [Hnone
+>          | [->
+>            | [(imms & -> & _)
+>              | [(imms & -> & _) | [(_ & ->) | (s & -> & _)]]]]];
+238c265
+<     | reflexivity | reflexivity ].
+---
+>     | reflexivity | reflexivity | reflexivity ].
+289a317,333
+> (* The head of [tag_immediate t]. *)
+> Definition tagged_head (t : flambda_type) : head_of_kind_value :=
+>   Head_of_kind_value
+>     (Ok
+>        (Variant None (Or_unknown.Known t) None
+>           (Or_unknown.Known row_like_for_blocks_bottom) No_extensions false))
+>     Not_null.
+> 
+> (* The head of the tagged immediate whose number a simple holds. *)
+> Definition tagged_alias_head (s : simple) : head_of_kind_value :=
+>   tagged_head (alias_type_of (Naked_number Kind_naked_immediate) s).
+> 
+> (* An alias type is an alias. *)
+> Lemma alias_type_is_alias (k : flambda_kind) (s : simple) :
+>   get_alias_opt (alias_type_of k s) <> None.
+> Proof. destruct k as [ | [] | | ]; cbn; discriminate. Qed.
+> 
+295,296c339,340
+< Lemma shape_cases (e : Expanded_type.t) :
+<   shape e ->
+---
+> (* The expansion of one of the forms of draft 29. *)
+> Definition steady_left (e : Expanded_type.t) : Prop :=
+306a351,360
+> 
+> (* The expansion of a type that may be stored: that of a form of draft
+>    29, or the head of the tagged immediate whose number a simple in
+>    range holds. *)
+> Lemma shape_cases (e : Expanded_type.t) :
+>   shape e ->
+>   steady_left e
+>   \/ exists s : simple,
+>        e = Expanded_type.create_value (tagged_alias_head s)
+>        /\ simple_in_range s = true.
+311c365,366
+<               | [(imms & -> & Hrange) | [(imms & -> & Hrange) | (Hb & ->)]]]]
+---
+>               | [(imms & -> & Hrange)
+>                 | [(imms & -> & Hrange) | [(Hb & ->) | (s & -> & Hs)]]]]]
+313,315c368,370
+<   - left. exact (non_alias_settled ty e Hnone He).
+<   - right. left. injection He as <-. reflexivity.
+<   - right. right. left. exists imms. injection He as <-.
+---
+>   - left. left. exact (non_alias_settled ty e Hnone He).
+>   - left. right. left. injection He as <-. reflexivity.
+>   - left. right. right. left. exists imms. injection He as <-.
+317c372
+<   - right. right. right. left. exists imms. injection He as <-.
+---
+>   - left. right. right. right. left. exists imms. injection He as <-.
+319c374
+<   - right. right. right. right. injection He as <-.
+---
+>   - left. right. right. right. right. injection He as <-.
+320a376,377
+>   - right. exists s. injection He as <-.
+>     split; [ reflexivity | exact Hs ].
+347,348c404,407
+<     as [[Hdescr | Hdescr]
+<        | [-> | [(imms & -> & Hrange) | [(imms & -> & Hrange) | (Hb & ->)]]]].
+---
+>     as [[[Hdescr | Hdescr]
+>         | [->
+>           | [(imms & -> & Hrange) | [(imms & -> & Hrange) | (Hb & ->)]]]]
+>        | (s & -> & Hs)].
+357c416,418
+<   - right. right. right. right. split; [ exact Hb | reflexivity ].
+---
+>   - right. right. right. right. left. split; [ exact Hb | reflexivity ].
+>   - right. right. right. right. right. exists s.
+>     split; [ reflexivity | exact Hs ].
+381c442,444
+<          | [-> | [(imms & -> & Hrange) | [(imms & -> & Hrange) | (_ & ->)]]]].
+---
+>          | [->
+>            | [(imms & -> & Hrange)
+>              | [(imms & -> & Hrange) | [(_ & ->) | (s & -> & Hs)]]]]].
+393a457,463
+>   - destruct s as [x | sym | c0]; cbn; try discriminate.
+>     destruct c0 as [i | i | f | f | i | i | i | i | i | bits | bits | bits | i
+>                    | | k];
+>       cbn; try discriminate.
+>     + intros [= <-]. exact Hs.
+>     + destruct k as [ | [] | | ]; cbn; try discriminate.
+>       intros [= <-]. reflexivity.
+1118a1189,1218
+> (* The meet of the head of the tagged immediate whose number a simple
+>    holds with the head of [any_tagged_immediate], of the binder's type
+>    or of null, and the meet of the first two of these with that head:
+>    it keeps the typing environment, and answers an input. No meet of
+>    two types is called. *)
+> Lemma meet_alias_head_kept (join : join_scoped_envs) (choices : meet_choices)
+>     (mh : meet_expanded_head) (env env' : Meet_env.t) (s : simple)
+>     (head1 head2 : head_of_kind_value)
+>     (r : meet_return_value head_of_kind_value) :
+>   (head1 = tagged_alias_head s
+>    /\ (head2 = any_tagged_immediate_head \/ head2 = binder_value_head
+>        \/ head2 = head_of_kind_value_null))
+>   \/ (head2 = tagged_alias_head s
+>       /\ (head1 = any_tagged_immediate_head \/ head1 = binder_value_head)) ->
+>   meet_head_of_kind_value join choices mh env head1 head2
+>   = Some (Meet_result.Ok r env') ->
+>   Meet_env.typing_env env' = Meet_env.typing_env env
+>   /\ forall head : head_of_kind_value, r <> New_result head.
+> Proof.
+>   intros Hheads Hmeet.
+>   destruct Hheads as [[-> [-> | [-> | ->]]] | [-> [-> | ->]]];
+>     unfold tagged_alias_head, tagged_head, any_tagged_immediate_head,
+>       head_of_kind_value_null, binder_value_head in Hmeet;
+>     cbn in Hmeet.
+>   all: read_disjunction Hmeet.
+>   all: try discriminate Hmeet.
+>   all: injection Hmeet as <- <-; split;
+>     [ reflexivity | intros head; discriminate ].
+> Qed.
+> 
+1208,1212c1308,1312
+< (* What the second expanded type may be: unknown, bottom, one of the
+<    heads of values above, a set of naked immediates with no relation,
+<    or a head of another kind. *)
+< Lemma right_cases (e2 : Expanded_type.t) :
+<   shape e2 \/ (exists c : const, e2 = Expanded_type.create_const c) ->
+---
+> (* What the second expanded type may be, where it is not the form of
+>    the wide witness: unknown, bottom, one of the heads of values
+>    above, a set of naked immediates with no relation, or a head of
+>    another kind. *)
+> Definition steady_right (e2 : Expanded_type.t) : Prop :=
+1222a1323,1334
+> 
+> (* The second expanded type is one of these, or the head of the tagged
+>    immediate whose number a simple in range holds. The type of one
+>    tagged immediate in range is of the second sort. *)
+> Lemma right_cases (e2 : Expanded_type.t) :
+>   shape e2
+>   \/ (exists c : const,
+>         e2 = Expanded_type.create_const c /\ const_in_range c = true) ->
+>   steady_right e2
+>   \/ exists s : simple,
+>        e2 = Expanded_type.create_value (tagged_alias_head s)
+>        /\ simple_in_range s = true.
+1224c1336
+<   intros [Hshape | (c & ->)].
+---
+>   intros [Hshape | (c & -> & Hc)].
+1226,1230c1338,1344
+<       as [Hsettled | [-> | [(b & -> & _) | [(b & -> & _) | (_ & ->)]]]].
+<     + left. exact Hsettled.
+<     + right. left. eexists. split; [ reflexivity | left; reflexivity ].
+<     + right. right. left. exists b. reflexivity.
+<     + right. left. eexists.
+---
+>       as [[Hsettled | [-> | [(b & -> & _) | [(b & -> & _) | (_ & ->)]]]]
+>          | Hwide].
+>     + left. left. exact Hsettled.
+>     + left. right. left. eexists.
+>       split; [ reflexivity | left; reflexivity ].
+>     + left. right. right. left. exists b. reflexivity.
+>     + left. right. left. eexists.
+1232c1346
+<     + right. left. eexists.
+---
+>     + left. right. left. eexists.
+1233a1348
+>     + right. exact Hwide.
+1236,1241c1351,1355
+<       cbn;
+<       try (right; right; right; eexists; eexists; reflexivity).
+<     + right. right. left. exists [i]. reflexivity.
+<     + right. left. eexists. split; [ reflexivity | ].
+<       right. right. left. exists i. reflexivity.
+<     + right. left. eexists.
+---
+>       try (left; right; right; right; eexists; eexists; reflexivity).
+>     + left. right. right. left. exists [i]. reflexivity.
+>     + right. exists (Const (Naked_immediate i)).
+>       split; [ reflexivity | exact Hc ].
+>     + left. right. left. eexists.
+1243c1357
+<     + left. left. reflexivity.
+---
+>     + left. left. left. reflexivity.
+1246,1250c1360,1368
+< (* Without the flag: for any join. With the flag: for a join that
+<    answers the typing environment that it was given, where it is given
+<    two environments to which nothing was added. *)
+< Lemma meet_expanded_head_keeps_shapes (join : join_scoped_envs)
+<     (choices : meet_choices) (fuel : nat) :
+---
+> (* The meet of expanded types on two of the forms of draft 29: it
+>    answers bottom, or it keeps the typing environment, and a new type
+>    that it answers may be stored. Without the flag: for any join. With
+>    the flag: for a join that answers the typing environment that it
+>    was given, where it is given two environments to which nothing was
+>    added. *)
+> Lemma meet_expanded_head_steady (join : join_scoped_envs)
+>     (choices : meet_choices) (fuel : nat) (env : Meet_env.t)
+>     (e1 e2 : Expanded_type.t) (result : Meet_result.t Expanded_type.t) :
+1252c1370,1381
+<   keeps_shapes (Meet.meet_expanded_head join choices fuel).
+---
+>   steady_left e1 ->
+>   steady_right e2 ->
+>   Meet.meet_expanded_head join choices fuel env e1 e2 = Some result ->
+>   match result with
+>   | Meet_result.Bottom _ => True
+>   | Meet_result.Ok r env' =>
+>     Meet_env.typing_env env' = Meet_env.typing_env env
+>     /\ match r with
+>        | New_result e' => shape e'
+>        | Left_input | Right_input | Both_inputs => True
+>        end
+>   end.
+1254c1383
+<   intros Hjoins env e1 e2 result Hshape1 Hright Hmeet.
+---
+>   intros Hjoins Hsteady1 Hright Hmeet.
+1258c1387
+<   destruct (shape_cases e1 Hshape1)
+---
+>   destruct Hsteady1
+1268c1397
+<     destruct (right_cases e2 Hright)
+---
+>     destruct Hright
+1288c1417
+<     destruct (right_cases e2 Hright)
+---
+>     destruct Hright
+1309c1438
+<     destruct (right_cases e2 Hright)
+---
+>     destruct Hright
+1332c1461
+<     destruct (right_cases e2 Hright)
+---
+>     destruct Hright
+2178,2187c2307,2309
+< (* The head of [tag_immediate t]. *)
+< Definition tagged_head (t : flambda_type) : head_of_kind_value :=
+<   Head_of_kind_value
+<     (Ok
+<        (Variant None (Or_unknown.Known t) None
+<           (Or_unknown.Known row_like_for_blocks_bottom) No_extensions false))
+<     Not_null.
+< 
+< (* The meet of the immediates of two such heads, where one of the two
+<    types is an alias type: it adds in range, and answers an input. *)
+---
+> (* The meet of the immediates of two heads of [tag_immediate], where
+>    one of the two types is an alias type: it adds in range, and answers
+>    an input. *)
+2319a2442,2639
+> (* ======================================================================== *)
+> (* The meet of expanded types keeps the range                               *)
+> (* ======================================================================== *)
+> 
+> (* What the second expanded type may be, where the first is the form of
+>    the wide witness: unknown or bottom; the head of
+>    [any_tagged_immediate], of the binder's type or of null; the head of
+>    [tag_immediate] of a type whose numbers are in range (a set, the
+>    alias type of a simple, the type of one naked immediate); or a head
+>    of another kind. *)
+> Lemma wide_right_cases (e2 : Expanded_type.t) :
+>   shape e2
+>   \/ (exists c : const,
+>         e2 = Expanded_type.create_const c /\ const_in_range c = true) ->
+>   settled e2
+>   \/ (exists head2 : head_of_kind_value,
+>         e2 = Expanded_type.create_value head2
+>         /\ (head2 = any_tagged_immediate_head \/ head2 = binder_value_head
+>             \/ head2 = head_of_kind_value_null))
+>   \/ (exists t2 : flambda_type,
+>         e2 = Expanded_type.create_value (tagged_head t2)
+>         /\ type_numbers_in_range t2)
+>   \/ (exists head : head_of_kind_naked_immediate,
+>         Expanded_type.descr e2 = Ok (Expanded_type.Head_naked_immediate head))
+>   \/ (exists (k : naked_number_kind) (numbers : list Z),
+>         Expanded_type.descr e2
+>         = Ok (Expanded_type.Head_naked_number k numbers)).
+> Proof.
+>   intros [Hshape | (c & -> & Hc)].
+>   - destruct (shape_cases e2 Hshape)
+>       as [[Hsettled
+>           | [-> | [(b & -> & Hset) | [(b & -> & Hset) | (_ & ->)]]]]
+>          | (s & -> & Hs)].
+>     + left. exact Hsettled.
+>     + right. left. eexists. split; [ reflexivity | left; reflexivity ].
+>     + right. right. right. left. eexists. reflexivity.
+>     + right. right. left. exists (naked_immediates_set b).
+>       split; [ reflexivity | ].
+>       left. right. right. left. exists b. split; [ reflexivity | exact Hset ].
+>     + right. left. eexists.
+>       split; [ reflexivity | right; left; reflexivity ].
+>     + right. right. left. eexists.
+>       split; [ reflexivity | exact (alias_in_range _ s Hs) ].
+>   - destruct c as [i | i | f | f | i | i | i | i | i | bits | bits | bits | i
+>                   | | k];
+>       try (right; right; right; right; eexists; eexists; reflexivity).
+>     + right. right. right. left. eexists. reflexivity.
+>     + right. right. left. exists (this_naked_immediate i).
+>       split; [ reflexivity | ].
+>       exact (alias_in_range (Naked_number Kind_naked_immediate)
+>                (Const (Naked_immediate i)) Hc).
+>     + right. left. eexists.
+>       split; [ reflexivity | right; right; reflexivity ].
+>     + left. left. reflexivity.
+> Qed.
+> 
+> (* An answer of the meet of two heads of values that has the invariant,
+>    adds in range and is an input, as an answer of the meet of expanded
+>    types. *)
+> Lemma value_answer_added (env : Meet_env.t)
+>     (x : option (Meet_result.t head_of_kind_value))
+>     (result : Meet_result.t Expanded_type.t) :
+>   (forall (r : meet_return_value head_of_kind_value) (env' : Meet_env.t),
+>      x = Some (Meet_result.Ok r env') ->
+>      ranged (Meet_env.typing_env env')
+>      /\ adds_in_range (Meet_env.typing_env env) (Meet_env.typing_env env')
+>      /\ forall head : head_of_kind_value, r <> New_result head) ->
+>   option_map (map_result Expanded_type.create_value) x = Some result ->
+>   match result with
+>   | Meet_result.Bottom _ => True
+>   | Meet_result.Ok r env' =>
+>     ranged (Meet_env.typing_env env')
+>     /\ adds_in_range (Meet_env.typing_env env) (Meet_env.typing_env env')
+>     /\ match r with
+>        | New_result e' => shape e'
+>        | Left_input | Right_input | Both_inputs => True
+>        end
+>   end.
+> Proof.
+>   intros Hanswer.
+>   destruct x as [[rb | r env'] | ]; cbn [option_map map_result];
+>     [ | | discriminate ].
+>   - intros [= <-]. exact I.
+>   - destruct (Hanswer r env' eq_refl) as (Hranged' & Hadds' & Hnew).
+>     destruct r as [ | | | head]; intros [= <-];
+>       [ exact (conj Hranged' (conj Hadds' I)) ..
+>       | exfalso; exact (Hnew head eq_refl) ].
+> Qed.
+> 
+> (* The model's meet of expanded types keeps the range, by induction on
+>    the fuel. Without the flag: for any join. With the flag: for a join
+>    that answers the typing environment that it was given, where it is
+>    given two environments to which nothing was added. *)
+> Lemma meet_expanded_head_keeps_ranged (join : join_scoped_envs)
+>     (choices : meet_choices) (fuel : nat) :
+>   (with_binder = true -> joins_two_of_nothing join) ->
+>   keeps_ranged (Meet.meet_expanded_head join choices fuel).
+> Proof.
+>   intros Hjoins. induction fuel as [ | fuel IH];
+>     intros env e1 e2 result Hranged Hshape1 Hright Hmeet;
+>     [ discriminate Hmeet | ].
+>   destruct (shape_cases e1 Hshape1) as [Hsteady1 | (s & -> & Hs)].
+>   - destruct (right_cases e2 Hright) as [Hsteady2 | (s' & -> & Hs')].
+>     + (* Two forms of draft 29: the typing environment is kept. *)
+>       pose proof (meet_expanded_head_steady join choices (S fuel) env e1 e2
+>                     result Hjoins Hsteady1 Hsteady2 Hmeet) as Hanswer.
+>       destruct result as [rb | r env']; [ exact I | ].
+>       destruct Hanswer as [Henv Hnew]. rewrite Henv.
+>       exact (conj Hranged (conj (adds_refl _) Hnew)).
+>     + (* A form of draft 29 on the left, the form more on the right. *)
+>       cbn [Meet.meet_expanded_head] in Hmeet.
+>       unfold meet_expanded_head_step in Hmeet.
+>       destruct Hsteady1
+>         as [[Hleft | Hleft]
+>            | [-> | [(a & -> & Hrange) | [(a & -> & Hrange) | (Hb & ->)]]]].
+>       * rewrite Hleft in Hmeet.
+>         cbn [Expanded_type.descr Expanded_type.create_value
+>              meet_or_unknown_or_bottom] in Hmeet.
+>         injection Hmeet as <-. exact (conj Hranged (conj (adds_refl _) I)).
+>       * rewrite Hleft in Hmeet.
+>         cbn [Expanded_type.descr Expanded_type.create_value
+>              meet_or_unknown_or_bottom] in Hmeet.
+>         injection Hmeet as <-. exact I.
+>       * cbn [Expanded_type.descr Expanded_type.create_value
+>              meet_or_unknown_or_bottom meet_expanded_head0] in Hmeet.
+>         refine (value_answer_added env _ result _ Hmeet).
+>         intros r env' Hvalue.
+>         destruct (meet_alias_head_kept join choices _ env env' s' _ _ r
+>                     (or_intror (conj eq_refl (or_introl eq_refl))) Hvalue)
+>           as [Henv Hnew].
+>         rewrite Henv. exact (conj Hranged (conj (adds_refl _) Hnew)).
+>       * cbn [Expanded_type.descr Expanded_type.create_value
+>              Expanded_type.create_naked_immediate meet_or_unknown_or_bottom
+>              meet_expanded_head0] in Hmeet.
+>         discriminate Hmeet.
+>       * cbn [Expanded_type.descr Expanded_type.create_value
+>              meet_or_unknown_or_bottom meet_expanded_head0] in Hmeet.
+>         refine (value_answer_added env _ result _ Hmeet).
+>         intros r env' Hvalue.
+>         exact (meet_tagged_heads_added join choices _ IH env env'
+>                  (naked_immediates_set a)
+>                  (alias_type_of (Naked_number Kind_naked_immediate) s') r
+>                  Hranged
+>                  (or_introl
+>                     (or_intror
+>                        (or_intror
+>                           (or_introl (ex_intro _ a (conj eq_refl Hrange))))))
+>                  (alias_in_range _ s' Hs')
+>                  (or_intror (alias_type_is_alias _ s')) Hvalue).
+>       * cbn [Expanded_type.descr Expanded_type.create_value
+>              meet_or_unknown_or_bottom meet_expanded_head0] in Hmeet.
+>         refine (value_answer_added env _ result _ Hmeet).
+>         intros r env' Hvalue.
+>         destruct (meet_alias_head_kept join choices _ env env' s' _ _ r
+>                     (or_intror (conj eq_refl (or_intror eq_refl))) Hvalue)
+>           as [Henv Hnew].
+>         rewrite Henv. exact (conj Hranged (conj (adds_refl _) Hnew)).
+>   - (* The form more on the left. *)
+>     cbn [Meet.meet_expanded_head] in Hmeet.
+>     unfold meet_expanded_head_step in Hmeet.
+>     destruct (wide_right_cases e2 Hright)
+>       as [[Hdescr | Hdescr]
+>          | [(head2 & -> & Hhead2)
+>            | [(t2 & -> & Ht2) | [(head & Hdescr) | (k & ns & Hdescr)]]]].
+>     + rewrite Hdescr in Hmeet.
+>       cbn [Expanded_type.descr Expanded_type.create_value
+>            meet_or_unknown_or_bottom] in Hmeet.
+>       injection Hmeet as <-. exact (conj Hranged (conj (adds_refl _) I)).
+>     + rewrite Hdescr in Hmeet.
+>       cbn [Expanded_type.descr Expanded_type.create_value
+>            meet_or_unknown_or_bottom] in Hmeet.
+>       injection Hmeet as <-. exact I.
+>     + cbn [Expanded_type.descr Expanded_type.create_value
+>            meet_or_unknown_or_bottom meet_expanded_head0] in Hmeet.
+>       refine (value_answer_added env _ result _ Hmeet).
+>       intros r env' Hvalue.
+>       destruct (meet_alias_head_kept join choices _ env env' s _ _ r
+>                   (or_introl (conj eq_refl Hhead2)) Hvalue)
+>         as [Henv Hnew].
+>       rewrite Henv. exact (conj Hranged (conj (adds_refl _) Hnew)).
+>     + cbn [Expanded_type.descr Expanded_type.create_value
+>            meet_or_unknown_or_bottom meet_expanded_head0] in Hmeet.
+>       refine (value_answer_added env _ result _ Hmeet).
+>       intros r env' Hvalue.
+>       exact (meet_tagged_heads_added join choices _ IH env env'
+>                (alias_type_of (Naked_number Kind_naked_immediate) s) t2 r
+>                Hranged (alias_in_range _ s Hs) Ht2
+>                (or_introl (alias_type_is_alias _ s)) Hvalue).
+>     + rewrite Hdescr in Hmeet.
+>       cbn [Expanded_type.descr Expanded_type.create_value
+>            meet_or_unknown_or_bottom meet_expanded_head0] in Hmeet.
+>       discriminate Hmeet.
+>     + rewrite Hdescr in Hmeet.
+>       cbn [Expanded_type.descr Expanded_type.create_value
+>            meet_or_unknown_or_bottom meet_expanded_head0] in Hmeet.
+>       discriminate Hmeet.
+> Qed.
+> 
+2335,2337c2655,2656
+<               (keeps_shapes_keeps_ranged _
+<                  (meet_expanded_head_keeps_shapes join choices fuel Hjoins))
+<               te te' n t (conj Hconsistent Henv) Htype Hadd)).
+---
+>               (meet_expanded_head_keeps_ranged join choices fuel Hjoins) te
+>               te' n t (conj Hconsistent Henv) Htype Hadd)).
+2362,2363c2681
+<               (keeps_shapes_keeps_ranged _
+<                  (meet_expanded_head_keeps_shapes join choices fuel Hjoins))
+---
+>               (meet_expanded_head_keeps_ranged join choices fuel Hjoins)
+2547,2548c2865,2867
+<       as [Hsettled
+<          | [-> | [(set & -> & Hset) | [(set & -> & _) | (_ & ->)]]]].
+---
+>       as [[Hsettled
+>           | [-> | [(set & -> & Hset) | [(set & -> & _) | (_ & ->)]]]]
+>          | (s & -> & _)].
+2557a2877
+>     + cbn. discriminate.
+2584,2585c2904,2906
+<       as [Hsettled
+<          | [-> | [(set & -> & _) | [(set & -> & Hset) | (_ & ->)]]]].
+---
+>       as [[Hsettled
+>           | [-> | [(set & -> & _) | [(set & -> & Hset) | (_ & ->)]]]]
+>          | (s & -> & Hs)].
+2601a2923,2933
+>     + cbn.
+>       match goal with
+>       | |- context [Provers.prove_naked_immediates_generic te ?t] =>
+>         destruct (Provers.prove_naked_immediates_generic te t)
+>           as [[proved | | ] | ] eqn:Hproved
+>       end;
+>         cbn; try discriminate.
+>       intros [= <-].
+>       exact (prove_naked_immediates_in_range te _ proved Henv
+>                (alias_in_range (Naked_number Kind_naked_immediate) s Hs)
+>                Hproved).
+2636,2637c2968,2970
+<       as [Hsettled
+<          | [-> | [(set & -> & _) | [(set & -> & Hset) | (_ & ->)]]]].
+---
+>       as [[Hsettled
+>           | [-> | [(set & -> & _) | [(set & -> & Hset) | (_ & ->)]]]]
+>          | (s & -> & Hs)].
+2654a2988,2999
+>     + cbn.
+>       match goal with
+>       | |- context [Provers.prove_naked_immediates_generic te ?t] =>
+>         destruct (Provers.prove_naked_immediates_generic te t)
+>           as [[proved | | ] | ] eqn:Hproved
+>       end;
+>         cbn; try discriminate.
+>       * intros [= <-].
+>         exact (prove_naked_immediates_in_range te _ proved Henv
+>                  (alias_in_range (Naked_number Kind_naked_immediate) s Hs)
+>                  Hproved).
+>       * intros [= <-]. intros j [].
+2752c3097,3116
+<   left. right. right. right. right. split; [ exact Hb | reflexivity ].
+---
+>   left. right. right. right. right. left.
+>   split; [ exact Hb | reflexivity ].
+> Qed.
+> 
+> (* The form of the wide witness: [tag_immediate] of the alias type of
+>    a simple in range, and the shape that [%untag_imm] gives for a
+>    variable. *)
+> Theorem tag_immediate_of_alias_numbers_in_range (s : simple) :
+>   simple_in_range s = true ->
+>   type_numbers_in_range
+>     (tag_immediate (alias_type_of (Naked_number Kind_naked_immediate) s)).
+> Proof.
+>   intros Hs. left. right. right. right. right. right. exists s.
+>   split; [ reflexivity | exact Hs ].
+> Qed.
+> 
+> Theorem tagged_immediate_alias_to_numbers_in_range (u : variable) :
+>   type_numbers_in_range (tagged_immediate_alias_to u).
+> Proof.
+>   exact (tag_immediate_of_alias_numbers_in_range (Var u) eq_refl).

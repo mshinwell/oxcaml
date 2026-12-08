@@ -1,0 +1,41 @@
+The run from nothing of 25 files and 5 audits; then, with nothing
+removed, B2S's two files of the aliases, my file of the guarded
+second class, and their two audits (B6, 8 Dec 2026; times are UTC).
+
+Domain exit 0 11:24:23 log 0
+DomainSim exit 0 11:24:25 log 0
+DomainWalk exit 0 11:24:28 log 0
+DomainDisjunction exit 0 11:24:30 log 0
+DomainHeads exit 0 11:24:34 log 0
+DomainJoin exit 0 11:24:36 log 0
+DomainTheorem exit 0 11:24:39 log 0
+PassedCarried exit 0 11:24:41 log 0
+MeetStepCarried exit 0 11:24:45 log 0
+JoinImportsKept exit 0 11:24:47 log 0
+PassedCarriedNWay exit 0 11:24:50 log 0
+NwayFirstClass exit 0 11:24:54 log 0
+BinderMeet exit 0 11:24:58 log 0
+BinderMeetLaw exit 0 11:25:00 log 0
+UntypedEquation exit 0 11:25:03 log 0
+UntypedEquationLaw exit 0 11:25:05 log 0
+NwayFirstClassNoPremise exit 0 11:25:11 log 0
+NwaySecondClass exit 0 11:25:14 log 0
+DomainNames exit 0 11:25:20 log 0
+NwayRangeLaws exit 0 11:25:22 log 0
+JoinOneUseStatement exit 0 11:25:31 log 0
+JoinOneUseLooks exit 0 11:25:33 log 224
+JoinOneUseShapeLooks exit 0 11:25:53 log 192
+JoinOneUse exit 0 11:25:55 log 0
+JoinOneUseProved exit 0 11:25:58 log 0
+AuditPassedCarriedNWay exit 0 11:26:04 log 384
+AuditNwayFirstClass32 exit 0 11:26:28 log 43047
+AuditNwaySecondClass32 exit 0 11:26:45 log 23225
+AuditJoinOneUse exit 0 11:26:53 log 6076
+AuditJoinOneUseProved exit 0 11:27:01 log 3631
+DONE
+AliasesCarried exit 0 11:29:04 log 0
+AliasesCarriedNWay exit 0 11:29:06 log 0
+NwayGuardedSecondClass exit 0 11:29:09 log 0
+AuditAliasesNway exit 0 11:29:17 log 5997
+AuditNwayGuardedSecondClass exit 0 11:29:23 log 1322
+DONE

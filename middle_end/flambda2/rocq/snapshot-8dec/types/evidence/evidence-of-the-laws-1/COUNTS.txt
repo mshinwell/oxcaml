@@ -1,0 +1,23 @@
+the Record guarded_first_class_slice is at line 3537 of the Spec; fields: 66
+the Record range_laws is at line 5844; fields: 18
+rows: 86
+guarded_first_class_slice: 66 rows; RUN 32, READING 13, NONE 21
+  NONE: law_more_creators_usable, law_more_creators_kind, law_arity_of_list, law_admits_valid_statics, law_in_terms_known, law_create_in_terms, law_add_variable_in_terms, law_add_symbol_definition_in_terms, law_add_equation_in_terms, law_meet_in_terms, law_plain_mild, law_plain_env_kept, law_untyped_equation, law_passed_over_made, law_call_keeps_passed_over, law_passed_over_not_answered, law_kind_returns, law_tagged_immediate_alias_to_kind, law_tagged_immediate_alias_to_usable, law_tag_immediate_kind, law_tag_immediate_usable
+  READING only: law_type_simple_in_term_in_terms, law_create_plain, law_meet_one_kind, law_machine_width_returns, law_create_at, law_create_at_width, law_find_kind_stored, law_in_terms_stored, law_meet_shape, law_tagged_immediate_alias_to, law_tag_immediate, law_tag_immediate_plain, law_agree_quiet
+  RUN, with a FAIL that is not 0: no law
+  RUN of a statement that is not that of draft 32, in each row of the run: law_these_tagged_immediates, law_any_tagged_immediate, law_these_naked_immediates, law_unknown_with_subkind, law_add_symbol_definition, law_machine_width, law_find_kind, law_meet_bottom, law_new_variable_equation, law_plain_creators, law_meet_binder_states_nothing, law_tagged_immediate_alias_to_plain
+  RUN on a tree that is not with the stable tip: law_new_variable_equation, law_plain_creators, law_add_equation_plain, law_meet_plain, law_meet_ok_one_kind, law_type_simple_in_term_alias
+beside the record: 2 rows; RUN 0, READING 1, NONE 1
+  NONE: law_this_naked_immediate
+  READING only: law_range_meet
+  RUN, with a FAIL that is not 0: no law
+  RUN of a statement that is not that of draft 32, in each row of the run: no law
+  RUN on a tree that is not with the stable tip: no law
+range_laws: 18 rows; RUN 0, READING 18, NONE 0
+  NONE: no law
+  READING only: law_range_create, law_range_add_variable, law_range_add_equation, law_range_type_simple_in_term, law_range_alias_type_of, law_range_get_canonical_simple, law_range_unknown, law_range_bottom, law_range_unknown_with_subkind, law_range_this_tagged_immediate, law_range_this_naked_immediate, law_range_any_tagged_immediate, law_range_these_naked_immediates, law_range_these_tagged_immediates, law_range_meet_equals_tagged_immediates, law_range_prove_equals_tagged_immediates, law_range_tagged_immediate_alias_to, law_range_tag_immediate
+  RUN, with a FAIL that is not 0: no law
+  RUN of a statement that is not that of draft 32, in each row of the run: no law
+  RUN on a tree that is not with the stable tip: no law
+guarded laws in the record: law_guarded_add_equation_keeps, law_guarded_meet_keeps
+law_find_fits is a field of the record: no

@@ -1,0 +1,27 @@
+from (under the team folder)	to (under snapshot-8dec/)	files
+tmp/PLAN/rearr/types-contract/draft32/	types/contract/draft32/	34
+tmp/PLAN/rearr/types-contract/draft32-correction-1/	types/contract/draft32-correction-1/	2
+tmp/PLAN/rearr/types-contract/draft32-correction-2/	types/contract/draft32-correction-2/	2
+tmp/NL/work/types-contract-draft-32/{all.sh,build.sh,run.sh,compile.sh,seal32.sh,edit_spec.py,edit_model.py,edit_examples.py,edit_range.py,make_audits.py}	types/contract/draft32-commands/	10
+tmp/PLAN/rearr/types-contract/snapshot-8dec-types-3/{MODEL-OF-THE-WITNESSES-ON-7b28bc2157.patch,MODEL-SUMS-WITNESS-TREE.txt,MODEL-SUMS-LINE-HEAD-a5a06d4cff.txt,MODEL-FILES-THAT-DIFFER.tsv}	types/model/	4
+overnight-8dec/stream-b/b6/cut-and-add/{E1-CONTRACT-strict.patch}	types/model/	1
+overnight-8dec/stream-b/b6/witness32-strict/	types/witnesses/b6-witness32-strict/	58
+tmp/NL/work/witness32-strict/{chain.sh,go.sh,compile.sh,FLAGS.txt}	types/witnesses/b6-witness32-strict-commands/	4
+overnight-8dec/stream-b/b6/nway32-fast/	types/witnesses/b6-nway32-fast/	48
+tmp/NL/work/nway32-fast/{go.sh,compile.sh}	types/witnesses/b6-nway32-fast-commands/	2
+overnight-8dec/stream-b/b6/examples-cut-and-add-32/	types/witnesses/b6-examples-cut-and-add-32/	9
+tmp/NL/work/examples32/{go.sh,compile.sh,FLAGS.txt}	types/witnesses/b6-examples-cut-and-add-32-commands/	3
+overnight-8dec/stream-b/b6/{PORT-DRAFT-32-1.md,SUMS-B6-76.txt,THE-CHOICE-ONLY-GET-TAG-1.md,SUMS-B6-78.txt}	types/witnesses/pages/	4
+overnight-8dec/stream-b/b6/choice-only-get-tag/	types/witnesses/pages/choice-only-get-tag/	2
+overnight-8dec/stream-b/b2/range-wide-c/	types/witnesses/b2s-range-wide-c/	19
+overnight-8dec/stream-b/b2/aliases-nway/	types/witnesses/b2s-aliases-nway/	10
+overnight-8dec/stream-b/b2/{RANGE-WIDE-C-1.md,SUMS-B2S-36.txt,ALIASES-NWAY-1.md,SUMS-B2S-39.txt}	types/witnesses/pages/	4
+tmp/NL/work/b2s-nway-first-class/{compile.sh}	types/witnesses/b2s-commands/	1
+tmp/PLAN/rearr/types-contract/evidence-of-the-laws-1/	types/evidence/evidence-of-the-laws-1/	7
+tmp/PLAN/rearr/types-contract/{evidence-of-the-laws-1.NOTE-1.txt}	types/evidence/	1
+tmp/PLAN/rearr/types-contract/laws-of-the-runs-1/	types/evidence/laws-of-the-runs-1/	7
+tmp/PLAN/rearr/types-contract/{TYPES-CONTRACT-PLAN-8B.md,TYPES-CONTRACT-PLAN-8B.DIFF-AGAINST-8.txt,TYPES-CONTRACT-PLAN-8.md,TYPES-CONTRACT-PLAN-8-CORRECTIONS-1.md,TYPES-CONTRACT-PLAN-8-NOTE-1.md,SUMS-8B.txt,SUMS-8.txt,SUMS-8-CORRECTIONS-1.txt,SUMS-8-NOTE-1.txt}	types/plan/	9
+tmp/PLAN/rearr/types-contract/join-no-analysis-forms-1/	types/plan/join-no-analysis-forms-1/	2
+tmp/PLAN/rearr/types-contract/draft31/	types/history/draft31/	34
+tmp/PLAN/rearr/types-contract/draft30/	types/history/draft30/	34
+tmp/PLAN/rearr/types-contract/snapshot-8dec-types-3/{README-TYPES.md}	types/	1

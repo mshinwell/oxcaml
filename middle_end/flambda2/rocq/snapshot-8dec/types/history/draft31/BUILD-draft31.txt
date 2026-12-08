@@ -1,0 +1,34 @@
+ok
+ok
+ok
+ok
+ok
+ChecksPassOneUse: status 0; output in TEAM-FOLDER/tmp/NL/work/types-contract-draft-31/ChecksPassOneUse.log
+MeetSteadyInterface1: status 0; output in TEAM-FOLDER/tmp/NL/work/types-contract-draft-31/MeetSteadyInterface1.log
+MeetEnvSteady: status 0; output in TEAM-FOLDER/tmp/NL/work/types-contract-draft-31/MeetEnvSteady.log
+MeetStepSteady: status 0; output in TEAM-FOLDER/tmp/NL/work/types-contract-draft-31/MeetStepSteady.log
+ChecksPassAccounted: status 0; output in TEAM-FOLDER/tmp/NL/work/types-contract-draft-31/ChecksPassAccounted.log
+HoldsAliased: status 0; output in TEAM-FOLDER/tmp/NL/work/types-contract-draft-31/HoldsAliased.log
+HoldsAliasedMeet: status 0; output in TEAM-FOLDER/tmp/NL/work/types-contract-draft-31/HoldsAliasedMeet.log
+HoldsAliasedJoin: status 0; output in TEAM-FOLDER/tmp/NL/work/types-contract-draft-31/HoldsAliasedJoin.log
+PassedOver: status 0; output in TEAM-FOLDER/tmp/NL/work/types-contract-draft-31/PassedOver.log
+MeetStepOnce: status 0; output in TEAM-FOLDER/tmp/NL/work/types-contract-draft-31/MeetStepOnce.log
+PassedOverMeet: status 0; output in TEAM-FOLDER/tmp/NL/work/types-contract-draft-31/PassedOverMeet.log
+PassedOverJoin: status 0; output in TEAM-FOLDER/tmp/NL/work/types-contract-draft-31/PassedOverJoin.log
+NumbersInRange: status 0; output in TEAM-FOLDER/tmp/NL/work/types-contract-draft-31/NumbersInRange.log
+RangeJoinOneUse: status 0; output in TEAM-FOLDER/tmp/NL/work/types-contract-draft-31/RangeJoinOneUse.log
+RangeNotEveryType: status 0; output in TEAM-FOLDER/tmp/NL/work/types-contract-draft-31/RangeNotEveryType.log
+TypesContractDraft31Spec: status 0; output in TEAM-FOLDER/tmp/NL/work/types-contract-draft-31/TypesContractDraft31Spec.log
+NumbersInRange.v: 24 theorems, 4 lemmas of the 5 of draft 30
+checks of draft 30 that are dropped: ['Check NumbersInRange.meet_expanded_head_keeps_shapes.']
+71 248 115 175
+77 77 21
+TypesContractDraft31Model: status 0; output in TEAM-FOLDER/tmp/NL/work/types-contract-draft-31/TypesContractDraft31Model.log
+TypesContractDraft31Examples: status 0; output in TEAM-FOLDER/tmp/NL/work/types-contract-draft-31/TypesContractDraft31Examples.log
+RangeExamples: status 0; output in TEAM-FOLDER/tmp/NL/work/types-contract-draft-31/RangeExamples.log
+RangeExamplesWitness: status 0; output in TEAM-FOLDER/tmp/NL/work/types-contract-draft-31/RangeExamplesWitness.log
+AuditTypesContractDraft31: status 0; output in TEAM-FOLDER/tmp/NL/work/types-contract-draft-31/AuditTypesContractDraft31.log
+AuditTypesContractDraft31Examples: status 0; output in TEAM-FOLDER/tmp/NL/work/types-contract-draft-31/AuditTypesContractDraft31Examples.log
+AuditRangeExamples: status 0; output in TEAM-FOLDER/tmp/NL/work/types-contract-draft-31/AuditRangeExamples.log
+Tue Dec  8 10:38:57 UTC 2026
+exit 0

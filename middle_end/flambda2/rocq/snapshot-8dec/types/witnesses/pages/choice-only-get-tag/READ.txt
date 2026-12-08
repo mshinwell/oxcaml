@@ -1,0 +1,221 @@
+== the head of z1-tree: cd4ff0e6dddd4d9c7ec3527a38b25c42761fc3eb
+== the blob of G at four heads
+cd4ff0e6dd 3a207d4cd35bf85b20d873274874ef49412ba745
+2747dc31d2 3a207d4cd35bf85b20d873274874ef49412ba745
+7809934fbc 3a207d4cd35bf85b20d873274874ef49412ba745
+d61b54f41d 1bd293bcdbf6cb49bc025a2a82a0fc09aa32dea6
+== git diff --stat d61b54f41d cd4ff0e6dd, G
+ middle_end/flambda2/types/meet_and_n_way_join.ml | 15 +++++++++++++--
+ 1 file changed, 13 insertions(+), 2 deletions(-)
+@@ -453,8 +453,19 @@ let[@inline] meet_row_like :
+        that variables defined in the central env are defined in all the joined
+        envs. *)
+     let result_env =
+-      Join_env.cut_and_n_way_join ~n_way_join_type ~meet_expanded_head
+-        ~cut_after:common_scope initial_env initial_tenv scoped_envs
++      match scoped_envs with
++      | [scoped_env] ->
++        (* One case is left, so there is nothing to join: what the environment
++           of that case says holds whenever the value has the type. Its level is
++           added to the result as it is. *)
++        let level = TE.cut scoped_env ~cut_after:common_scope in
++        ME.add_env_extension
++          (add_defined_vars initial_env level)
++          (TEE.from_map (TEL.equations level))
++          ~meet_expanded_head
++      | [] | _ :: _ :: _ ->
++        Join_env.cut_and_n_way_join ~n_way_join_type ~meet_expanded_head
++          ~cut_after:common_scope initial_env initial_tenv scoped_envs
+     in
+     (* The variables are defined by name stamp, not in the order of
+        [Variable.Map], which follows numbers derived from a hash. *)
+== G names Flambda_features at
+3078:       [Flambda_features.join_sharing]. *)
+3147:      if Flambda_features.check_light_invariants ()
+== G 255-270
+255: let define_in_types env var kind =
+256:   if TE.mem (ME.current_typing_env env) (Name.var var)
+257:   then env
+258:   else
+259:     ME.add_definition env
+260:       (Bound_name.create_var
+261:          (Bound_var.create var Flambda_debug_uid.none
+262:             (* Variables with [Name_mode.in_types] do not exist at runtime, so
+263:                we do not equip them with a [Flambda_debug_uid.t]. See #3967. *)
+264:             Name_mode.in_types))
+265:       kind
+266: 
+267: let add_defined_vars env level =
+268:   TEL.fold_on_defined_vars
+269:     (fun var kind env -> define_in_types env var kind)
+270:     level env
+== G 455-478
+455:     let result_env =
+456:       match scoped_envs with
+457:       | [scoped_env] ->
+458:         (* One case is left, so there is nothing to join: what the environment
+459:            of that case says holds whenever the value has the type. Its level is
+460:            added to the result as it is. *)
+461:         let level = TE.cut scoped_env ~cut_after:common_scope in
+462:         ME.add_env_extension
+463:           (add_defined_vars initial_env level)
+464:           (TEE.from_map (TEL.equations level))
+465:           ~meet_expanded_head
+466:       | [] | _ :: _ :: _ ->
+467:         Join_env.cut_and_n_way_join ~n_way_join_type ~meet_expanded_head
+468:           ~cut_after:common_scope initial_env initial_tenv scoped_envs
+469:     in
+470:     (* The variables are defined by name stamp, not in the order of
+471:        [Variable.Map], which follows numbers derived from a hash. *)
+472:     List.fold_left
+473:       (fun env (var, kind) -> define_in_types env var kind)
+474:       result_env
+475:       (List.sort
+476:          (fun (var1, _) (var2, _) ->
+477:            Int.compare (Variable.name_stamp var1) (Variable.name_stamp var2))
+478:          (Variable.Map.bindings !extra_variables))
+== G 608-619
+608:           let env_extension =
+609:             if need_join
+610:             then add_extra_variables_and_extract_extension env
+611:             else
+612:               (* The extension of the only case is not kept. The variables that
+613:                  the meet of the case defined are recorded all the same: the
+614:                  type of the case can name them (in the extensions of a variant
+615:                  that is one of its fields, for example), so they must be
+616:                  defined in the result, as they are when there are several
+617:                  cases. *)
+618:               let (_ : TEE.t) = add_extra_variables_and_extract_extension env in
+619:               TEE.empty
+== G 1571-1585
+1571:               | Get_tag -> (
+1572:                 let tags =
+1573:                   I.Set.fold
+1574:                     (fun tag tags ->
+1575:                       match Tag.create_from_targetint I.machine_width tag with
+1576:                       | Some tag -> Tag.Set.add tag tags
+1577:                       | None -> tags (* No blocks exist with this tag *))
+1578:                     imms Tag.Set.empty
+1579:                 in
+1580:                 match
+1581:                   MTC.blocks_with_these_tags ~machine_width:I.machine_width tags
+1582:                     (Alloc_mode.For_types.unknown ())
+1583:                 with
+1584:                 | Known shape -> add_equation shape
+1585:                 | Unknown -> env))
+== env/join_env.ml 2273-2286
+2273: (* The join that the meet makes of the environments of two or more cases of a
+2274:    type. It forgets what the cases say: it answers the environment of the meet
+2275:    as it was given.
+2276: 
+2277:    The meet takes the equations of this join's answer to hold whichever case the
+2278:    value is in, and can store them as the extension of an enclosing case, which
+2279:    is met with others each time that case is. The n-way join of the cases can
+2280:    give an equation to a variable that has no value in the case that the value
+2281:    is in: a variable that only some of the cases define, or one that stands, in
+2282:    that case, for a variable that has a type and no value. A later meet could
+2283:    then find the type of that equation empty, and drop the enclosing case. *)
+2284: let cut_and_n_way_join ~n_way_join_type:_ ~meet_expanded_head:_ ~cut_after:_
+2285:     source_env _source_tenv _joined_envs =
+2286:   source_env
+== types/meet.ml 17-21
+17: let meet env t1 t2 =
+18:   try
+19:     if Flambda_features.use_n_way_join ()
+20:     then Meet_and_n_way_join.meet env t1 t2
+21:     else Meet_and_join.meet env t1 t2
+== REARRANGEMENT.md 566-573: the core's flags name the n-way join
+566: - 7 Dec, evening: the owner's words on the join: "Just use
+567:   -flambda2-join-sharing structural for now, you can make that the
+568:   default on your branch. I forgot to say: you should only model the
+569:   n-way join in the types contract. The binary join is deprecated, even
+570:   if it is the default." So: one commit on the branch of compiler fixes
+571:   makes the structural sharing the default; the rearrangement states its
+572:   theorems at `-flambda2-join-algorithm n-way` with structural sharing
+573:   (my decision that follows); nothing is ported or proved for the binary
+== FlambdaMeet.v 795-806 (the strict tree, tmp/B6/e1)
+795: Record meet_choices : Type := {
+796:   (* The type that [reduce_inverse_relations] gives a name of which a
+797:      number among some tags is [Get_tag]. *)
+798:   type_of_get_tag_scrutinee : list Z -> Alloc_mode.t -> flambda_type;
+799:   (* Whether a variable that the environment already knows is defined
+800:      again by [add_defined_vars] and by [meet_row_like]. *)
+801:   define_again : bool;
+802:   (* Whether [meet_row_like] defines in its result the variables that
+803:      the environment of its one case defines, where it keeps one case
+804:      only and makes no extension of it ([need_join] is false). *)
+805:   lift_variables_of_single_case : bool
+806: }.
+== FlambdaMeetChoicesSpec.v 83-86
+83: Definition only_get_tag_of_blocks : meet_choices :=
+84:   {| type_of_get_tag_scrutinee := blocks_with_these_tags;
+85:      define_again := false;
+86:      lift_variables_of_single_case := true |}.
+== CutAndAdd.v 53-61 (b6/witness32-strict)
+53: Definition cut_and_add (choices : meet_choices) : join_scoped_envs :=
+54:   fun mh cut_after initial_env initial_tenv scoped_envs =>
+55:     match scoped_envs with
+56:     | [scoped_env] =>
+57:       let* level := Typing_env.cut scoped_env cut_after in
+58:       let* defined := add_defined_vars choices initial_env level in
+59:       Meet_env.add_env_extension defined (extension_of_level level) mh
+60:     | _ => Some initial_env
+61:     end.
+== lines of b6/nway32-fast that name only_get_tag_of_blocks
+AliasesCarriedNWay.v:4
+BinderMeetLaw.v:2
+JoinOneUseLooks.v:4
+JoinOneUseStatement.v:8
+NwayFirstClassNoPremise.v:4
+NwayFirstClass.v:33
+NwayGuardedSecondClass.v:1
+NwayRangeLaws.v:6
+NwaySecondClass.v:10
+PassedCarriedNWay.v:4
+UntypedEquationLaw.v:2
+78
+== the statements for any choices
+172:Theorem n_way_meet_aliases_carried (join_choices : Join_env.choices)
+173-    (choices : meet_choices) (join_depth : nat) (fuel : fuels) :
+174-  forall meet_fuel : nat,
+175-    meet_in aliases_carried
+--
+188:Theorem n_way_alias_made (A : Type) (join_choices : Join_env.choices)
+189-    (choices : meet_choices) (join_depth : nat) (fuel : fuels)
+190-    (target_width : Contract.width) :
+191-  Contract.law_alias_made
+--
+201:Theorem n_way_call_keeps_equal (A : Type) (join_choices : Join_env.choices)
+202-    (choices : meet_choices) (join_depth : nat) (fuel : fuels)
+203-    (target_width : Contract.width) :
+204-  Contract.law_call_keeps_equal
+2461:Theorem meet_expanded_head_simulated (join : join_scoped_envs)
+2462-    (choices : meet_choices) (fuel : nat) :
+2463-  join_keeps_two_scoped join ->
+2464-  simulated (Meet.meet_expanded_head join choices fuel)
+2465-    (Meet.meet_expanded_head forgetful_join choices fuel).
+690:Theorem join_of_one_plain_use {A : Type} (mh1 mh2 : meet_expanded_head)
+691-    (p : Join_env.parameters) (fuel : nat) (choices : Join_env.choices)
+692-    (jt : Join_env.n_way_join_type) (avoid : list variable)
+693-    (cut_after : Scope.t) (fork use te' : Typing_env.t) (id : A)
+694-    (a : Analysis.t A) :
+695-  (forall names : list variable, DomainNames.simulated names mh1 mh2) ->
+303:Theorem n_way_call_keeps_passed_over (A : Type)
+304-    (join_choices : Join_env.choices) (choices : meet_choices)
+305-    (join_depth : nat) (fuel : fuels) (target_width : Contract.width) :
+306-  define_again choices = false ->
+307-  Contract.law_call_keeps_passed_over
+--
+319:Theorem n_way_call_keeps_passed_over_at_get_tag_of_blocks (A : Type)
+320-    (join_choices : Join_env.choices) (join_depth : nat) (fuel : fuels)
+321-    (target_width : Contract.width) :
+322-  Contract.law_call_keeps_passed_over
+323-    (n_way_functions A join_choices only_get_tag_of_blocks join_depth fuel
+== the premises of the witness with cut_and_add
+103: (* The choices of the meet: any that give a [Get_tag] scrutinee one of
+104:    the two types, do not define a known variable again, and lift the
+105:    variables of a single case. *)
+106: Variable choices : meet_choices.
+107: Hypothesis get_tag : get_tag_choice_sound choices.
+108: Hypothesis define_once : define_again choices = false.
+109: Hypothesis lift : lift_variables_of_single_case choices = true.

@@ -1,0 +1,598 @@
+--- MeetStepOnce.v	2026-12-08 04:58:44.935934256 +0000
++++ MeetStepJoined.v	2026-12-08 04:58:44.959934502 +0000
+@@ -1,22 +1,30 @@
+ (* One step of the model's meet of expanded types keeps a relation
+-   between typing environments, where the step defines no variable
+-   that the environment knows.
++   between typing environments, for a join that keeps it.
+ 
+-   [meet_expanded_head_step_keeps_where] is for any relation [R]
+-   between the typing environment that a call is given and the one
+-   that it answers. For a join that answers the typing environment of
+-   the environment of the meet that it is given, and a meet of expanded
+-   types [mh_rec] of which every answer has [R], every answer of the
+-   step [meet_expanded_head_step join choices mh_rec] (FlambdaMeet.v)
+-   has [R]. It has eight premises about [R]; they are in words at the
++   [meet_expanded_head_step_keeps_joined_where] is for any relation
++   [R] between the typing environment that a call is given and the one
++   that it answers. For a meet of expanded types [mh_rec] of which
++   every answer has [R], and a join that has [join_within R] at
++   [mh_rec], every answer of the step
++   [meet_expanded_head_step join choices mh_rec] (FlambdaMeet.v) has
++   [R]. It has eight premises about [R]; they are in words at the
+    theorem. The sixth is about [define_in_types choices], the one
+    function by which the step defines a variable: where it is given a
+    variable that the environment knows, its answer has [R].
+ 
+-   [meet_expanded_head_step_keeps_once] is the case of choices that
+-   do not define a known variable again ([define_again choices] is
+-   false). There [define_in_types] answers the environment that it is
+-   given, and the sixth premise goes.
++   [join_within R join mh]: where the first environment has the
++   invariant [defined_known] and each environment joined has [R] from
++   it, the answer of the join has [R] from it and knows every variable
++   that it knows. A join that answers the typing environment of the
++   environment that it is given has this ([join_answers_within]).
++   [cut_define_add_within] is for a join that cuts the level out of
++   the one environment that it is given, defines the variables of the
++   level and adds something.
++
++   [meet_expanded_head_step_keeps_joined_once] is the case of choices
++   that do not define a known variable again ([define_again choices]
++   is false). [meet_expanded_head_step_keeps_joined] is the case of a
++   relation that the definition of a known variable has.
+ 
+    The definitions [steady], [defined_known] and
+    [join_answers_its_env] are in MeetSteadyInterface1.v. A call is
+@@ -27,9 +35,10 @@
+    The proof is a walk over the functions of the section [Meet] of
+    FlambdaMeet.v. A function that meets two things in an environment
+    and answers an environment keeps the relation if the meets that it
+-   is made of do. Two functions define variables: [meet_disjunction]
+-   and [meet_row_like]. Each defines only variables that a level cut
+-   out of an environment of an alternative defines. The alternative has
++   is made of do. Two functions call the join and define variables:
++   [meet_disjunction] and [meet_row_like]. Each gives the join
++   environments of alternatives, and defines only variables that a
++   level cut out of such an environment defines. An alternative has
+    the relation from the environment of the meet one scope further, and
+    the relation gives [steady], so the environment of the meet knows
+    those variables. The local functions of the two are written here
+@@ -110,6 +119,26 @@
+ (* Meets that keep a relation                                               *)
+ (* ======================================================================== *)
+ 
++(* What a step of the meet asks of the join, at the meet of expanded
++   types [mh] that the step gives it: where the first environment has
++   the invariant and each environment joined has the relation from it,
++   the answer has the relation from it and knows every variable that
++   it knows. *)
++Definition join_within (R : Typing_env.t -> Typing_env.t -> Prop)
++    (join : join_scoped_envs) (mh : meet_expanded_head) : Prop :=
++  forall (cut_after : Scope.t) (initial_env result : Meet_env.t)
++    (initial_tenv : Typing_env.t) (scoped_envs : list Typing_env.t),
++    defined_known (Meet_env.typing_env initial_env) ->
++    (forall scoped_env : Typing_env.t,
++       In scoped_env scoped_envs ->
++       R (Meet_env.typing_env initial_env) scoped_env) ->
++    join mh cut_after initial_env initial_tenv scoped_envs = Some result ->
++    R (Meet_env.typing_env initial_env) (Meet_env.typing_env result)
++    /\ forall y : variable,
++         Typing_env.mem None (Meet_env.typing_env initial_env) (Name_var y)
++         = true ->
++         Typing_env.mem None (Meet_env.typing_env result) (Name_var y) = true.
++
+ Section Kept.
+ 
+ (* A relation between the typing environment that a call is given and
+@@ -360,7 +389,7 @@
+ Variable choices : meet_choices.
+ Variable mh_rec : meet_expanded_head.
+ 
+-Hypothesis join_answers : join_answers_its_env join.
++Hypothesis join_keeps : join_within R join mh_rec.
+ Hypothesis mh_rec_has_R : meet_R mh_rec.
+ 
+ (* Where the step defines, in types, a variable that the environment
+@@ -520,6 +549,42 @@
+   exact (Hnone x (cut_variables_known tenv cut_after level x Hknown Hcut Hx)).
+ Qed.
+ 
++(* A join that is given one environment, cuts the level out of it,
++   defines the variables of the level and then adds something: the
++   answer has the relation and knows what the first environment knows,
++   if what is added does both. *)
++Lemma cut_define_add_within (cut_after : Scope.t)
++    (initial_env defined result : Meet_env.t) (scoped_env : Typing_env.t)
++    (level : Typing_env_level.t) :
++  defined_known (Meet_env.typing_env initial_env) ->
++  R (Meet_env.typing_env initial_env) scoped_env ->
++  Typing_env.cut scoped_env cut_after = Some level ->
++  add_defined_vars choices initial_env level = Some defined ->
++  st defined result ->
++  (defined_known (Meet_env.typing_env defined) ->
++   forall y : variable,
++     Typing_env.mem None (Meet_env.typing_env defined) (Name_var y) = true ->
++     Typing_env.mem None (Meet_env.typing_env result) (Name_var y) = true) ->
++  within (Meet_env.typing_env initial_env) result.
++Proof.
++  intros Hknown HR Hcut Hadd Hst Hkept.
++  assert (Hlevel :
++    forall x : variable,
++      is_bound x (Typing_env_level.defined_vars level) = true ->
++      Typing_env.mem None (Meet_env.typing_env initial_env) (Name_var x)
++      = true).
++  { intros x Hx.
++    exact (cut_variables_known_to_base _ _ cut_after level x Hknown HR Hcut
++             Hx). }
++  destruct (add_defined_vars_within (Meet_env.typing_env initial_env) _
++              defined level Hadd Hlevel (within_itself initial_env))
++    as [Hbase Hknows].
++  split.
++  - exact (R_trans _ _ _ Hbase Hst).
++  - intros y Hy. apply Hkept; [ | exact (Hknows y Hy) ].
++    exact (proj1 (R_steady _ _ Hbase Hknown)).
++Qed.
++
+ (* ---------------------------------------------------------------- *)
+ (* [meet_disjunction]                                                *)
+ (* ---------------------------------------------------------------- *)
+@@ -823,10 +888,13 @@
+     destruct (add_defined_vars choices result_env1 level_b)
+       as [result_env2 | ] eqn:Hadd_b; [ | discriminate H ].
+     injection H as _ <-.
+-    pose proof (join_answers _ _ _ _ _ _ Hjoin) as Hsame.
+-    cbn [Meet_env.typing_env Meet_env.with_names_to_avoid] in Hsame.
+     assert (Hwithin0 : within (Meet_env.typing_env initial_env) result_env).
+-    { unfold within. rewrite Hsame. exact (within_itself initial_env). }
++    { apply (fun Hfirst Hjoined =>
++               join_keeps _ _ _ _ _ Hfirst Hjoined Hjoin).
++      - exact Hknown.
++      - intros scoped_env [<- | [<- | []]].
++        + exact (Hleft_a ra env_a eq_refl).
++        + exact (Hleft_b rb env_b eq_refl). }
+     assert (Hwithin1 : within (Meet_env.typing_env initial_env) result_env1).
+     { refine (add_defined_vars_within _ _ _ level_a Hadd_a _ Hwithin0).
+       intros x Hx.
+@@ -884,6 +952,24 @@
+   extra_variables (update_refs r state) = extra_variables state.
+ Proof. destruct r; reflexivity. Qed.
+ 
++(* [base] has the relation to every environment that the state keeps
++   for the join. *)
++Definition envs_related (base : Typing_env.t) (state : row_like_state)
++    : Prop :=
++  forall (scoped_envs : list Typing_env.t) (scoped_env : Typing_env.t),
++    result_env state = Some scoped_envs ->
++    In scoped_env scoped_envs ->
++    R base scoped_env.
++
++(* What the walk over the rows keeps of its state. *)
++Definition row_known (base : Typing_env.t) (state : row_like_state) : Prop :=
++  extra_known base state /\ envs_related base state.
++
++Lemma update_refs_known {X : Type} (base : Typing_env.t)
++    (r : meet_return_value X) (state : row_like_state) :
++  row_known base state -> row_known base (update_refs r state).
++Proof. destruct r; intros H; exact H. Qed.
++
+ Section Row_like_kept.
+ 
+ Context {lattice shape maps_to row_tag known : Type}.
+@@ -1284,20 +1370,45 @@
+     injection H as <-; reflexivity.
+ Qed.
+ 
++(* An environment that has the relation from [base] is kept for the
++   join. *)
++Lemma row_join_result_env_known (base : Typing_env.t) (need_join : bool)
++    (tenv : Typing_env.t) (names : list variable)
++    (state state' : row_like_state) :
++  R base tenv ->
++  row_known base state ->
++  row_join_result_env need_join tenv names state = Some state' ->
++  row_known base state'.
++Proof.
++  intros HR [Hextra Henvs] H. split.
++  - unfold extra_known.
++    rewrite (row_join_result_env_extra _ _ _ _ _ H). exact Hextra.
++  - unfold row_join_result_env in H.
++    intros scoped_envs scoped_env Hresult Hin.
++    destruct (result_env state) as [other_envs | ] eqn:Hother;
++      [ destruct need_join; [ | discriminate H ] | ];
++      injection H as <-; cbn [result_env] in Hresult;
++      injection Hresult as <-.
++    + destruct Hin as [<- | Hin];
++        [ exact HR | exact (Henvs other_envs scoped_env Hother Hin) ].
++    + destruct Hin as [<- | []]. exact HR.
++Qed.
++
+ Lemma row_add_extra_known (base tenv : Typing_env.t) (common_scope : Scope.t)
+     (state state' : row_like_state) (extension : env_extension) :
+   defined_known base ->
+   R base tenv ->
+-  extra_known base state ->
++  row_known base state ->
+   row_add_extra common_scope tenv state = Some (extension, state') ->
+-  extra_known base state'.
++  row_known base state'.
+ Proof.
+-  intros Hknown HR Hstate H. unfold row_add_extra in H.
++  intros Hknown HR [Hstate Henvs] H. unfold row_add_extra in H.
+   destruct (Typing_env.cut tenv common_scope) as [level | ] eqn:Hcut;
+     [ | discriminate H ].
+   destruct (union_extra_variables _ _) as [extra | ] eqn:Hunion;
+     [ | discriminate H ].
+-  injection H as _ <-. intros x k Hin. cbn [extra_variables] in Hin.
++  injection H as _ <-. split; [ | exact Henvs ].
++  intros x k Hin. cbn [extra_variables] in Hin.
+   destruct (union_extra_variables_in _ _ _ x k Hunion Hin) as [Hold | Hnew].
+   - exact (Hstate x k Hold).
+   - apply (proj2 (in_rev _ _)) in Hnew.
+@@ -1307,19 +1418,17 @@
+ 
+ Ltac bottom_case H Hstate :=
+   cbv beta iota in H; unfold row_bottom_case in H; injection H as _ <-;
+-  first
+-    [ exact Hstate
+-    | unfold extra_known; rewrite update_refs_extra; exact Hstate ].
++  first [ exact Hstate | exact (update_refs_known _ _ _ Hstate) ].
+ 
+ Lemma row_meet_case_known (base : Typing_env.t) (common_scope : Scope.t)
+     (need_join : bool) (env : Meet_env.t) (case1 case2 : case)
+     (state state' : row_like_state) (result : option (Or_unknown.t case)) :
+   defined_known base ->
+   R base (Meet_env.typing_env env) ->
+-  extra_known base state ->
++  row_known base state ->
+   row_meet_case common_scope need_join env case1 case2 state
+   = Some (result, state') ->
+-  extra_known base state'.
++  row_known base state'.
+ Proof.
+   intros Hknown HR Hstate H. unfold row_meet_case in H. cbv zeta in H.
+   destruct (row_meet_index _ (case_index case1) (case_index case2))
+@@ -1343,16 +1452,15 @@
+   destruct (row_join_result_env need_join _ _ state) as [state1 | ]
+     eqn:Hjoined; [ | discriminate H ].
+   assert (Hstate1 :
+-    extra_known base (update_refs rm (update_refs ri state1))).
+-  { unfold extra_known.
+-    rewrite !update_refs_extra, (row_join_result_env_extra _ _ _ _ _ Hjoined).
+-    exact Hstate. }
++    row_known base (update_refs rm (update_refs ri state1))).
++  { apply update_refs_known. apply update_refs_known.
++    exact (row_join_result_env_known base _ _ _ _ _ HR3 Hstate Hjoined). }
+   assert (Hextra :
+     forall (extension : env_extension) (state2 : row_like_state),
+       row_add_extra common_scope (Meet_env.final_typing_env env3)
+         (update_refs rm (update_refs ri state1))
+       = Some (extension, state2) ->
+-      extra_known base state2).
++      row_known base state2).
+   { intros extension state2 Hadd.
+     exact (row_add_extra_known base _ common_scope _ state2 extension Hknown
+              HR3 Hstate1 Hadd). }
+@@ -1373,21 +1481,26 @@
+     (base_env : Meet_env.t) (need_join : bool) (other_case : case)
+     (change : row_like_state -> row_like_state)
+     (state state' : row_like_state) (result : option (Or_unknown.t case)) :
+-  (forall s : row_like_state,
+-     extra_variables (change s) = extra_variables s) ->
+-  extra_known base state ->
++  (forall s : row_like_state, row_known base s -> row_known base (change s)) ->
++  R base (Meet_env.typing_env base_env) ->
++  row_known base state ->
+   row_meet_case_with_unknown base_env need_join other_case change state
+   = Some (result, state') ->
+-  extra_known base state'.
++  row_known base state'.
+ Proof.
+-  intros Hchange Hstate H. unfold row_meet_case_with_unknown in H.
+-  destruct (row_add_case_extension base_env _ state) as [[env | ] | ];
+-    try discriminate H.
++  intros Hchange HR Hstate H. unfold row_meet_case_with_unknown in H.
++  destruct (row_add_case_extension base_env _ state) as [[env | ] | ]
++    eqn:Hadded; try discriminate H.
+   - destruct (row_join_result_env need_join _ _ state) as [state1 | ]
+       eqn:Hjoined; [ | discriminate H ].
+-    injection H as _ <-. unfold extra_known.
+-    rewrite Hchange, (row_join_result_env_extra _ _ _ _ _ Hjoined).
+-    exact Hstate.
++    injection H as _ <-. apply Hchange.
++    refine (row_join_result_env_known base _ _ _ _ _ _ Hstate Hjoined).
++    unfold row_add_case_extension in Hadded.
++    destruct (Meet_env.add_env_extension_strict _ _ mh_rec)
++      as [[env0 | ] | ] eqn:Hext; try discriminate Hadded.
++    unfold Meet_env.final_typing_env_strict in Hadded.
++    injection Hadded as <-.
++    exact (R_trans _ _ _ HR (add_env_extension_strict_steady _ _ _ Hext)).
+   - injection H as _ <-. exact Hstate.
+ Qed.
+ 
+@@ -1398,19 +1511,20 @@
+     (state state' : row_like_state) (result : option (Or_unknown.t case)) :
+   defined_known base ->
+   R base (Meet_env.typing_env base_env) ->
+-  extra_known base state ->
++  R base base_tenv ->
++  row_known base state ->
+   row_meet_knowns common_scope need_join base_env base_tenv other1 other2
+     case1 case2 state
+   = Some (result, state') ->
+-  extra_known base state'.
++  row_known base state'.
+ Proof.
+-  intros Hknown HR Hstate H. unfold row_meet_knowns in H.
++  intros Hknown HR HRt Hstate H. unfold row_meet_knowns in H.
+   assert (Hcase :
+     forall (c1 c2 : case) (s' : row_like_state)
+       (res : option (Or_unknown.t case)),
+       row_meet_case common_scope need_join base_env c1 c2 state
+       = Some (res, s') ->
+-      extra_known base s').
++      row_known base s').
+   { intros c1 c2 s' res Hc.
+     exact (row_meet_case_known base common_scope need_join base_env c1 c2
+              state s' res Hknown HR Hstate Hc). }
+@@ -1418,32 +1532,32 @@
+     forall (c : case) (change : row_like_state -> row_like_state)
+       (s' : row_like_state) (res : option (Or_unknown.t case)),
+       (forall s : row_like_state,
+-         extra_variables (change s) = extra_variables s) ->
++         row_known base s -> row_known base (change s)) ->
+       row_meet_case_with_unknown base_env need_join c change state
+       = Some (res, s') ->
+-      extra_known base s').
++      row_known base s').
+   { intros c change s' res Hchange Hc.
+     exact (row_meet_case_with_unknown_known base base_env need_join c change
+-             state s' res Hchange Hstate Hc). }
++             state s' res Hchange HR Hstate Hc). }
+   destruct case1 as [[c1 | ] | ], case2 as [[c2 | ] | ].
+   - exact (Hcase _ _ _ _ H).
+-  - refine (Hunknown _ _ _ _ _ H); intros s; reflexivity.
++  - refine (Hunknown _ _ _ _ _ H); intros s Hs; exact Hs.
+   - destruct other2 as [other_case | ].
+     + exact (Hcase _ _ _ _ H).
+     + injection H as _ <-. exact Hstate.
+-  - refine (Hunknown _ _ _ _ _ H); intros s; reflexivity.
++  - refine (Hunknown _ _ _ _ _ H); intros s Hs; exact Hs.
+   - destruct (row_join_result_env need_join base_tenv _ state)
+       as [state1 | ] eqn:Hjoined; [ | discriminate H ].
+-    injection H as _ <-. unfold extra_known.
+-    rewrite (row_join_result_env_extra _ _ _ _ _ Hjoined). exact Hstate.
++    injection H as _ <-.
++    exact (row_join_result_env_known base _ _ _ _ _ HRt Hstate Hjoined).
+   - destruct other2 as [other_case | ].
+-    + refine (Hunknown _ _ _ _ _ H); intros s; reflexivity.
++    + refine (Hunknown _ _ _ _ _ H); intros s Hs; exact Hs.
+     + injection H as _ <-. exact Hstate.
+   - destruct other1 as [other_case | ].
+     + exact (Hcase _ _ _ _ H).
+     + injection H as _ <-. exact Hstate.
+   - destruct other1 as [other_case | ].
+-    + refine (Hunknown _ _ _ _ _ H); intros s; reflexivity.
++    + refine (Hunknown _ _ _ _ _ H); intros s Hs; exact Hs.
+     + injection H as _ <-. exact Hstate.
+   - injection H as _ <-. exact Hstate.
+ Qed.
+@@ -1464,18 +1578,21 @@
+ Lemma row_extract_and_join_keeps (common_scope : Scope.t)
+     (initial_env env' : Meet_env.t) (initial_tenv : Typing_env.t)
+     (scoped_envs : list Typing_env.t) (state : row_like_state) :
+-  extra_known (Meet_env.typing_env initial_env) state ->
++  defined_known (Meet_env.typing_env initial_env) ->
++  row_known (Meet_env.typing_env initial_env) state ->
++  result_env state = Some scoped_envs ->
+   row_extract_and_join common_scope initial_env initial_tenv scoped_envs state
+   = Some env' ->
+   st initial_env env'.
+ Proof.
+-  intros Hstate H. unfold row_extract_and_join in H.
++  intros Hknown [Hstate Henvs] Hresult H. unfold row_extract_and_join in H.
+   destruct (join mh_rec _ _ _ _) as [result_env0 | ] eqn:Hjoin;
+     [ | discriminate H ].
+-  pose proof (join_answers _ _ _ _ _ _ Hjoin) as Hsame.
+-  cbn [Meet_env.typing_env Meet_env.with_names_to_avoid] in Hsame.
+   assert (Hwithin0 : within (Meet_env.typing_env initial_env) result_env0).
+-  { unfold within. rewrite Hsame. exact (within_itself initial_env). }
++  { apply (fun Hfirst Hjoined => join_keeps _ _ _ _ _ Hfirst Hjoined Hjoin).
++    - exact Hknown.
++    - intros scoped_env Hin.
++      exact (Henvs scoped_envs scoped_env Hresult Hin). }
+   assert (Hfinal :
+     match
+       List.fold_left
+@@ -1502,13 +1619,14 @@
+   rewrite H in Hfinal. exact (proj1 Hfinal).
+ Qed.
+ 
+-Ltac row_tail H Hstate :=
++Ltac row_tail H Hknown Hstate :=
+   match type of H with
+   | (if ?c then _ else _) = _ => destruct c; [ discriminate H | ]
+   end;
++  let Hresult := fresh "Hresult" in
+   match type of H with
+   | context [result_env ?s] =>
+-    destruct (result_env s) as [scoped_envs | ];
++    destruct (result_env s) as [scoped_envs | ] eqn:Hresult;
+       cbv beta iota in H; [ | discriminate H ]
+   end;
+   let Hextract := fresh "Hextract" in
+@@ -1518,7 +1636,8 @@
+       cbv beta iota in H; [ | discriminate H ]
+   end;
+   injection H as _ <-;
+-  exact (row_extract_and_join_keeps _ _ _ _ _ _ Hstate Hextract).
++  exact (row_extract_and_join_keeps _ _ _ _ _ _ Hknown Hstate Hresult
++           Hextract).
+ 
+ Lemma meet_row_like_keeps (initial_env env' : Meet_env.t)
+     (known1 known2 : known) (other1 other2 : Or_bottom.t case)
+@@ -1539,26 +1658,27 @@
+     R (Meet_env.typing_env initial_env)
+       (Typing_env.increment_scope (Meet_env.typing_env initial_env)))
+     by apply R_increment_scope.
+-  assert (Hstate1 : extra_known (Meet_env.typing_env initial_env) state1).
+-  { refine (merge_keeps (extra_known (Meet_env.typing_env initial_env)) _ _
++  assert (Hstate1 : row_known (Meet_env.typing_env initial_env) state1).
++  { refine (merge_keeps (row_known (Meet_env.typing_env initial_env)) _ _
+               known1 known2 known' _ state1 _ Hmerge).
+     - intros tag case1 case2 state state' result Hstate Hcase.
+-      refine (row_meet_knowns_known _ _ _ _ _ _ _ _ _ _ _ _ Hknown _ Hstate
+-                Hcase).
+-      exact HR.
+-    - intros x k []. }
++      refine (row_meet_knowns_known _ _ _ _ _ _ _ _ _ _ _ _ Hknown _ _ Hstate
++                Hcase); exact HR.
++    - split; [ intros x k [] | ].
++      intros scoped_envs scoped_env Hresult. cbn [result_env] in Hresult.
++      discriminate Hresult. }
+   destruct other1 as [o1 | ], other2 as [o2 | ]; cbv beta iota in H.
+   - destruct (row_meet_case _ _ _ o1 o2 state1) as [[other state2] | ]
+       eqn:Hother; [ | discriminate H ].
+-    assert (Hstate2 : extra_known (Meet_env.typing_env initial_env) state2).
++    assert (Hstate2 : row_known (Meet_env.typing_env initial_env) state2).
+     { refine (row_meet_case_known _ _ _ _ _ _ _ _ _ Hknown _ Hstate1 Hother).
+       exact HR. }
+     destruct other as [[c | ] | ]; cbv beta iota in H; try discriminate H.
+-    + row_tail H Hstate2.
+-    + row_tail H Hstate2.
+-  - row_tail H Hstate1.
+-  - row_tail H Hstate1.
+-  - row_tail H Hstate1.
++    + row_tail H Hknown Hstate2.
++    + row_tail H Hknown Hstate2.
++  - row_tail H Hknown Hstate1.
++  - row_tail H Hknown Hstate1.
++  - row_tail H Hknown Hstate1.
+ Qed.
+ 
+ End Row_like_kept.
+@@ -1911,7 +2031,7 @@
+ End Kept.
+ 
+ (* ======================================================================== *)
+-(* The two statements                                                       *)
++(* The statements                                                           *)
+ (* ======================================================================== *)
+ 
+ (* For any relation: one step of the meet of expanded types keeps it.
+@@ -1922,7 +2042,7 @@
+    a variable that the environment knows, the answer has it; a
+    variable that the level cut out of an environment defines is known
+    to the environment; and the four functions of [Meet_env] keep it. *)
+-Theorem meet_expanded_head_step_keeps_where
++Theorem meet_expanded_head_step_keeps_joined_where
+     (R : Typing_env.t -> Typing_env.t -> Prop) :
+   (forall tenv : Typing_env.t, R tenv tenv) ->
+   (forall tenv1 tenv2 tenv3 : Typing_env.t,
+@@ -1939,7 +2059,7 @@
+     cut_variables_known_statement ->
+     meet_env_functions_R R ->
+     forall (join : join_scoped_envs) (mh_rec : meet_expanded_head),
+-      join_answers_its_env join ->
++      join_within R join mh_rec ->
+       meet_R R mh_rec ->
+       meet_R R (meet_expanded_head_step join choices mh_rec).
+ Proof.
+@@ -1966,7 +2086,7 @@
+ 
+ (* So, for such choices, the step keeps a relation that has the seven
+    other premises. *)
+-Theorem meet_expanded_head_step_keeps_once
++Theorem meet_expanded_head_step_keeps_joined_once
+     (R : Typing_env.t -> Typing_env.t -> Prop) :
+   (forall tenv : Typing_env.t, R tenv tenv) ->
+   (forall tenv1 tenv2 tenv3 : Typing_env.t,
+@@ -1980,15 +2100,85 @@
+   forall (join : join_scoped_envs) (choices : meet_choices)
+     (mh_rec : meet_expanded_head),
+     define_again choices = false ->
+-    join_answers_its_env join ->
++    join_within R join mh_rec ->
+     meet_R R mh_rec ->
+     meet_R R (meet_expanded_head_step join choices mh_rec).
+ Proof.
+   intros Hrefl Htrans Hsteady Hassume Hscope Hcut Hfunctions join choices
+     mh_rec Honce Hjoin Hrec.
+-  apply (meet_expanded_head_step_keeps_where R Hrefl Htrans Hsteady Hassume
+-           Hscope choices); try assumption.
++  apply (meet_expanded_head_step_keeps_joined_where R Hrefl Htrans Hsteady
++           Hassume Hscope choices); try assumption.
+   intros env env' x kind Hdefine Hknown.
+   rewrite (define_in_types_once choices env env' x kind Honce Hdefine Hknown).
+   apply Hrefl.
+ Qed.
++
++(* Where the step defines, in types, a variable that the environment
++   knows, the answer has a relation that the definition of a known
++   variable has. *)
++Lemma define_in_types_known (R : Typing_env.t -> Typing_env.t -> Prop)
++    (choices : meet_choices) :
++  (forall tenv : Typing_env.t, R tenv tenv) ->
++  (forall (env env' : Meet_env.t) (x : variable) (name_mode : Name_mode.t)
++     (kind : flambda_kind),
++     Meet_env.add_definition env (Name_var x) name_mode kind = Some env' ->
++     Typing_env.mem None (Meet_env.typing_env env) (Name_var x) = true ->
++     st R env env') ->
++  forall (env env' : Meet_env.t) (x : variable) (kind : flambda_kind),
++    define_in_types choices env x kind = Some env' ->
++    Typing_env.mem None (Meet_env.typing_env env) (Name_var x) = true ->
++    st R env env'.
++Proof.
++  intros Hrefl Hdefinition env env' x kind Hdefine Hknown.
++  unfold define_in_types in Hdefine.
++  destruct (define_again choices
++            || negb
++                 (Typing_env.mem None (Meet_env.typing_env env) (Name_var x))).
++  - exact (Hdefinition env env' x Name_mode.in_types kind Hdefine Hknown).
++  - injection Hdefine as <-. apply Hrefl.
++Qed.
++
++(* And for a relation that the definition of a known variable has,
++   whatever the choices. *)
++Theorem meet_expanded_head_step_keeps_joined
++    (R : Typing_env.t -> Typing_env.t -> Prop) :
++  (forall tenv : Typing_env.t, R tenv tenv) ->
++  (forall tenv1 tenv2 tenv3 : Typing_env.t,
++     R tenv1 tenv2 -> R tenv2 tenv3 -> R tenv1 tenv3) ->
++  (forall tenv tenv' : Typing_env.t, R tenv tenv' -> steady tenv tenv') ->
++  (forall tenv tenv' : Typing_env.t,
++     (defined_known tenv -> R tenv tenv') -> R tenv tenv') ->
++  (forall tenv : Typing_env.t, R tenv (Typing_env.increment_scope tenv)) ->
++  (forall (env env' : Meet_env.t) (x : variable) (name_mode : Name_mode.t)
++     (kind : flambda_kind),
++     Meet_env.add_definition env (Name_var x) name_mode kind = Some env' ->
++     Typing_env.mem None (Meet_env.typing_env env) (Name_var x) = true ->
++     st R env env') ->
++  cut_variables_known_statement ->
++  meet_env_functions_R R ->
++  forall (join : join_scoped_envs) (choices : meet_choices)
++    (mh_rec : meet_expanded_head),
++    join_within R join mh_rec ->
++    meet_R R mh_rec ->
++    meet_R R (meet_expanded_head_step join choices mh_rec).
++Proof.
++  intros Hrefl Htrans Hsteady Hassume Hscope Hdefinition Hcut Hfunctions join
++    choices mh_rec Hjoin Hrec.
++  apply (meet_expanded_head_step_keeps_joined_where R Hrefl Htrans Hsteady
++           Hassume Hscope choices); try assumption.
++  exact (define_in_types_known R choices Hrefl Hdefinition).
++Qed.
++
++(* A join that answers the typing environment of the environment that
++   it is given has what the step asks, at every meet. *)
++Lemma join_answers_within (R : Typing_env.t -> Typing_env.t -> Prop)
++    (join : join_scoped_envs) (mh : meet_expanded_head) :
++  (forall tenv : Typing_env.t, R tenv tenv) ->
++  join_answers_its_env join ->
++  join_within R join mh.
++Proof.
++  intros Hrefl Hanswers cut_after initial_env result initial_tenv scoped_envs
++    _ _ Hjoin.
++  rewrite (Hanswers _ _ _ _ _ _ Hjoin).
++  split; [ apply Hrefl | intros y Hy; exact Hy ].
++Qed.
