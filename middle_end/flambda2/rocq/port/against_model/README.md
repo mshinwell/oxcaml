@@ -11,12 +11,14 @@ Proofs files that prove. The Proofs files hold 455 theorems, and each of
 them is closed under the global context: Print Assumptions lists nothing
 for it.
 
-Each file is a copy, byte for byte, of the file of the same name in
-`../../simplify/against_model/`. `COPIES.tsv` names that file and its Git
-blob at 7b28bc2157. The logical root of the files is
-`SimplifyAgainstModel`, the root of those files, so no line of a copy
-differs from its source. `FILES` lists the 121 files in an order in which
-each file comes after the files that it requires.
+Each file is a copy of the file of the same name in
+`../../simplify/against_model/`, byte for byte but for one comment of
+`FlambdaModelFitsKeptSpec.v`, which says how the choices of the compiler
+differ from those of the model. `COPIES.tsv` names each source, its Git
+blob at 7b28bc2157 and how the copy differs from it. The logical root of
+the files is `SimplifyAgainstModel`, the root of those files, so no line
+of code of a copy differs from its source. `FILES` lists the 121 files
+in an order in which each file comes after the files that it requires.
 
 The long account of the terms, of how a statement is written and of what
 a proof rests on is `../../simplify/against_model/README.md`.

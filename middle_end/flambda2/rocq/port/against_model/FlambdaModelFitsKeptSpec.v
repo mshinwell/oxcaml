@@ -106,8 +106,9 @@ Definition model_add_equation_kept_statement : Prop :=
     simple_of_kind tenv (simple_of_name n) (kind ty) ->
     (* CR-someday mshinwell: the meet here uses [repaired_choices]; the
        compiler's choices [compiler_choices] (types/meet/FlambdaMeet.v),
-       which differ in all three fields, are left out. The model states
-       nothing as kept for them (the head of FlambdaMeetKeepsSpec.v). *)
+       which differ in the type at [Get_tag], are left out. The model
+       states nothing as kept for them (the head of
+       FlambdaMeetKeepsSpec.v). *)
     Flambda2_types.add_equation
       (model_join_scoped_envs join_choices join_depth join_fuel)
       repaired_choices fuel tenv n ty
