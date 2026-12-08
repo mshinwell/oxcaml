@@ -344,9 +344,9 @@ Definition model_join_with_admits_use_outright_statement : Prop :=
 Definition model_meet_expanded_head_keeps_statement : Prop :=
   ∀ (join_choices : Join_env.choices) (meet_choices : meet_choices)
     (join_depth : nat) (fuel : fuels),
-    (* CR-someday mshinwell: These three premises leave out the choices that
-       the compiler makes, [compiler_choices] (FlambdaMeet.v), which differ
-       in all three. *)
+    (* CR-someday mshinwell: The first of these three premises leaves out
+       the choices that the compiler makes, [compiler_choices]
+       (FlambdaMeet.v), which differ in it. *)
     type_of_get_tag_scrutinee meet_choices
     = immediate_or_blocks_with_these_tags ->
     define_again meet_choices = false ->

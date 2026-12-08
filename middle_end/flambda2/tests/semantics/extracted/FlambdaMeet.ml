@@ -529,8 +529,8 @@ type meet_choices =
 
 let compiler_choices =
   { type_of_get_tag_scrutinee = blocks_with_these_tags;
-    define_again = true;
-    lift_variables_of_single_case = false
+    define_again = false;
+    lift_variables_of_single_case = true
   }
 
 (** val repaired_choices : meet_choices **)

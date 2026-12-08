@@ -215,10 +215,8 @@ Definition meet_variant_ok_statement : Prop :=
   ∀ (join : join_scoped_envs) (choices : meet_choices)
     (mh : meet_expanded_head) (v : value),
     join_scoped_envs_sound join ->
-    (* CR-someday mshinwell: This premise, which the two statements below
-       share, leaves out the meet with the compiler's choices
-       ([compiler_choices], FlambdaMeet.v), which defines again a variable
-       that the environment knows. *)
+    (* The compiler's choices ([compiler_choices], FlambdaMeet.v) have
+       this premise, which the two statements below share. *)
     define_again choices = false ->
     meet_expanded_head_keeps mh ->
     meet_expanded_head_sound mh ->

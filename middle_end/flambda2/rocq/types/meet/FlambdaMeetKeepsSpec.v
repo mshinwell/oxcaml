@@ -114,7 +114,7 @@ Definition join_scoped_envs_keeps (join : join_scoped_envs) : Prop :=
 Definition meet_expanded_head_fuel_keeps_statement : Prop :=
   ∀ (join : join_scoped_envs) (choices : meet_choices) (fuel : nat),
     join_scoped_envs_keeps join ->
-    (* CR-someday mshinwell: These premises on the choices leave out the
+    (* CR-someday mshinwell: The first of these premises leaves out the
        compiler's choices ([compiler_choices], FlambdaMeet.v). *)
     type_of_get_tag_scrutinee choices = immediate_or_blocks_with_these_tags ->
     define_again choices = false ->

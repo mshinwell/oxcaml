@@ -26,7 +26,8 @@
  ******************************************************************************)
 
 
-(* Three choices distinguish the compiler's meet from the proved meet.
+(* Three choices of the meet; the first distinguishes the compiler's meet
+   from the proved meet.
 
    This file is to be reviewed: three definitions, two examples and
    fourteen statements. The proofs are in FlambdaMeetChoicesProofs.v, which
@@ -34,10 +35,12 @@
 
    The main theorem (FlambdaMeetClosuresSpec.v) is about the meet with
    [repaired_choices] (FlambdaMeet.v); the compiler's meet has
-   [compiler_choices], which differ at three places. For each, the file
-   states when the compiler's choice does what the repaired one does, and
-   gives an example on which the meet with that choice alone as the
-   compiler has it fails a part of [meet_contract] (FlambdaMeetSpec.v).
+   [compiler_choices], which differ at the first of three places. At
+   each of the two others the compiler's choice is the repaired one.
+   For each place, the file states when the value that is not the
+   repaired one does what the repaired one does, and gives an example
+   on which the meet with that value alone fails a part of
+   [meet_contract] (FlambdaMeetSpec.v).
 
    1. The type that the step for [Get_tag] gives the scrutinee (T1-1,
       R3-2) matters only where a name with a [Get_tag] relation, which
@@ -48,7 +51,7 @@
    3. When [meet_row_like] sets [need_join] to [false], only the repaired
       choice cuts the case's environment at the meet's scope to record the
       variables defined since that scope. A failed cut stops the meet. With
-      the compiler's choice (T4-9), [meet_keeps_well_formed] fails.
+      the other choice (T4-9), [meet_keeps_well_formed] fails.
 
    The examples of places 2 and 3 use the model's join as the compiler has
    it and assume nothing of it. The meets also differ, not by a choice,
@@ -69,7 +72,7 @@ Import ListNotations.
 Local Open Scope Z_scope.
 
 (* ======================================================================== *)
-(* One choice as the compiler has it, the two others repaired               *)
+(* One choice not repaired, the two others repaired                         *)
 (* ======================================================================== *)
 
 Definition only_get_tag_of_blocks : meet_choices :=
@@ -129,7 +132,7 @@ Definition compiler_meet_not_sound_outright_statement : Prop :=
 
 (* [define_in_types] does the same with both choices on a variable that
    the environment does not bind. On one that it binds, the repaired choice
-   leaves the environment as it is and the compiler's defines the variable
+   leaves the environment as it is and the other defines the variable
    again. *)
 Definition define_in_types_choice_statement : Prop :=
   ∀ (choices choices' : meet_choices) (env : Meet_env.t) (var : variable)
@@ -237,7 +240,7 @@ Definition example_rebind_inputs_statement : Prop :=
   meet_inputs_well_formed example_rebind_env example_rebind_left
     example_rebind_right.
 
-(* With the compiler's choice, the environment answered has a variable at
+(* With [only_defining_again], the environment answered has a variable at
    two binding times and is not well formed. *)
 Definition example_rebind_statement : Prop :=
   ∃ (t : flambda_type) (tenv' : Typing_env.t),
@@ -295,7 +298,7 @@ Definition example_unbound_inputs_statement : Prop :=
   meet_inputs_well_formed example_three_values example_unbound_left
     example_unbound_right.
 
-(* With the compiler's choice, the type answered has a free variable that
+(* With [only_not_lifting], the type answered has a free variable that
    the environment answered does not bind. *)
 Definition example_unbound_statement : Prop :=
   ∃ (t : flambda_type) (tenv' : Typing_env.t) (x : variable),

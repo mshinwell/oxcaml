@@ -108,21 +108,22 @@
        knows is defined again, where the compiler defines the
        variables of a level in the environment that a join has
        answered ([add_defined_vars], and the extra variables of
-       [meet_row_like]). The compiler does ([true]), and then the
-       environment may know one variable at two binding times; with
-       [false] only the variables that the environment does not know
-       are defined (FlambdaMeetSpec.v, discrepancy T4-1).
-     - [lift_variables_of_single_case]: [meet_row_like], where it
-       keeps one case only ([need_join] is false), makes no extension
-       of that case and does not record the variables that the
-       environment of the case defines; the join is then given that
-       one environment, and keeps of its variables those that the
-       equations it joins mention. A variable that a meet inside the
-       case defined, and that only the type answered mentions, is
-       then not known to the environment answered. The compiler does
-       not lift ([false]); with [true] those variables are defined in
-       the result, as they are where there is more than one case
-       (FlambdaMeetSpec.v, discrepancy T4-9).
+       [meet_row_like]). The compiler does not ([false], its
+       [define_in_types]): only the variables that the environment
+       does not know are defined. With [true] the environment may know
+       one variable at two binding times (FlambdaMeetSpec.v,
+       discrepancy T4-1).
+     - [lift_variables_of_single_case]: whether [meet_row_like], where
+       it keeps one case only ([need_join] is false) and makes no
+       extension of that case, records the variables that the
+       environment of the case defines. The compiler does ([true]):
+       those variables are defined in the result, as they are where
+       there is more than one case. With [false] the join is given
+       that one environment, and keeps of its variables those that the
+       equations it joins mention; a variable that a meet inside the
+       case defined, and that only the type answered mentions, is then
+       not known to the environment answered (FlambdaMeetSpec.v,
+       discrepancy T4-9).
    - the fuel.
    The compiler is [Meet.meet join compiler_choices fuel], but for one
    test of FlambdaMeetEnv.v that no choice governs
@@ -807,16 +808,16 @@ Record meet_choices : Type := {
   lift_variables_of_single_case : bool
 }.
 
-(* What the compiler does: [blocks_with_these_tags]; it defines again;
-   it does not lift. The meet with these choices is the compiler's
+(* What the compiler does: [blocks_with_these_tags]; it does not define
+   again; it lifts. The meet with these choices is the compiler's
    but for one thing that no choice governs: the test of
    [Meet_env.replace_concrete_equation] on a name that is no longer
    canonical, where the model answers [None] and the compiler goes on
    (FlambdaMeetEnv.v; discrepancy T4-10). *)
 Definition compiler_choices : meet_choices :=
   {| type_of_get_tag_scrutinee := blocks_with_these_tags;
-     define_again := true;
-     lift_variables_of_single_case := false |}.
+     define_again := false;
+     lift_variables_of_single_case := true |}.
 
 (* What the contract of FlambdaMeetSpec.v is to be proved of. *)
 Definition repaired_choices : meet_choices :=

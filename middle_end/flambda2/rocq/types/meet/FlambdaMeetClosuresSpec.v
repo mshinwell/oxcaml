@@ -73,10 +73,8 @@ Definition meet_row_like_for_closures_ok_statement : Prop :=
   ∀ (join : join_scoped_envs) (choices : meet_choices)
     (mh : meet_expanded_head) (v : value),
     join_scoped_envs_sound join ->
-    (* CR-someday mshinwell: these two premises leave out the compiler's
-       choices ([compiler_choices], FlambdaMeet.v), which define again a
-       variable that the environment knows and do not lift the variables of
-       a single case. *)
+    (* The compiler's choices ([compiler_choices], FlambdaMeet.v) have
+       these two premises. *)
     define_again choices = false ->
     lift_variables_of_single_case choices = true ->
     meet_expanded_head_keeps mh ->

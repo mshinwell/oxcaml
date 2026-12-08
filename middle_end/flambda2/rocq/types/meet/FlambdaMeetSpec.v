@@ -683,8 +683,9 @@ Definition transcription_sound
 
 (* The meet with the compiler's choices ([compiler_choices],
    FlambdaMeet.v): the step for [Get_tag] adds [blocks_with_these_tags],
-   the variables of a level are defined again after a join (T4-1), and
-   those of a single case of a row-like structure are not lifted (T4-9).
+   a variable that the environment knows is not defined again after a
+   join, and the variables of a single case of a row-like structure are
+   lifted.
    At fuel 3 it does not have [meet_sound], whatever the join
    (FlambdaMeetChoicesSpec.v). Where the meet in between demotes the name
    being given an equation and answers a type whose only value is one

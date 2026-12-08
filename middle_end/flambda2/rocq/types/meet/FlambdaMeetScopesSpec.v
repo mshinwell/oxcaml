@@ -52,7 +52,7 @@
    The sides must exclude each other, and their bottom parts must fit
    every environment. The join must have its contract and the meet of
    expanded types must have [meet_expanded_head_keeps] and
-   [meet_expanded_head_sound]. Unlike [compiler_choices], the choices
+   [meet_expanded_head_sound]. As [compiler_choices] do, the choices
    must set [define_again] to false. The README.md of
    middle_end/flambda2/rocq/ explains the term contract. *)
 
