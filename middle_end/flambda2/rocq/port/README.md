@@ -3,16 +3,17 @@
 This folder is for a port of the compiler's Simplify
 (`middle_end/flambda2/simplify/`) to Rocq in which a program writes the
 Rocq files that follow the compiler's files, over Rocq modules that have
-definitions. It has no Rocq file yet, and its `Makefile` has nothing to
-build.
+definitions. No file of Simplify is ported here yet. Its files so far are
+in `against_model/`: theorems about the model alone, with the files that
+they require (`against_model/README.md`).
 
 Below, a folder that is named without `middle_end/flambda2/rocq/` is a
 folder of that directory: `port/` is this folder, and `simplify/` is the
 folder of the first port of Simplify, beside it.
 
 No file of `port/` requires a file of `simplify/`. What this port takes
-from the first port is a copy, and the copy names the file that it is a
-copy of.
+from the first port is a copy, and a list beside the copies names the
+file that each is a copy of (`against_model/COPIES.tsv`).
 
 ## How it is built
 
@@ -20,7 +21,8 @@ Not by `rocq/Makefile`. No `.v` file of this folder is in a list of that
 file, `make -C rocq all` does not compile one, and its check of the layout
 and of the licence heads does not look inside this folder (the comment
 before the recipe `layout` there says so). This folder has its own
-`Makefile`.
+`Makefile`: `make` here runs `make` in `against_model/`, which needs the
+model built first (`make -C rocq all` at the root of the repository).
 
 The `dune` file here keeps the folder out of the compiler's dune build: no
 `.ml` file of this folder is a module of the compiler.

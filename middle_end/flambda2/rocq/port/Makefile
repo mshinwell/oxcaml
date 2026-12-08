@@ -25,14 +25,20 @@
 #* DEALINGS IN THE SOFTWARE.                                                  *
 #******************************************************************************
 
-# The port of Simplify to Rocq that a program writes (README.md). The
-# folder has no file to build yet, so the goals below do nothing.
+# The port of Simplify to Rocq that a program writes (README.md). Its
+# files so far are the theorems about the model alone, in against_model/,
+# which has its own Makefile.
 #
-#   make            nothing
-#   make clean      nothing
+#   make            make in against_model/
+#   make clean      make clean in against_model/
+#
+# MODEL=ROOT and ROCQ=PROG on the command line of make go to that make
+# (against_model/Makefile says what they name).
 
 .PHONY: all clean
 
 all:
+	$(MAKE) -C against_model
 
 clean:
+	$(MAKE) -C against_model clean

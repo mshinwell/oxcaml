@@ -429,7 +429,8 @@ it holds.
 - `simplify/`: the first port. Its Rocq files follow the files of
   Simplify, most of them written by hand, and `against_model/` there has
   theorems about the ported functions.
-- `port/`: for the port that a program writes. It has no Rocq file yet.
+- `port/`: for the port that a program writes. Its files so far are
+  theorems about the model alone (`port/against_model/`).
 
 ## The first port of Simplify is parked
 
