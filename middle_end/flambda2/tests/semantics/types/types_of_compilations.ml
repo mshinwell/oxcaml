@@ -168,27 +168,28 @@ let rec extension_on_a_name_within_one_on_it (t : MT.flambda_type) : bool =
 (* The counts                                                               *)
 (* ======================================================================== *)
 
-(* Counts by what is counted, shown in the order in which each was first
-   counted. *)
+(* Counts by what is counted, shown in the order of the texts of what is
+   counted, so that what is shown does not depend on the order in which the
+   compiler goes through its names. *)
 type counts =
-  { mutable order : string list;
+  { mutable counted : string list;
     table : (string, int) Hashtbl.t
   }
 
-let create_counts () = { order = []; table = Hashtbl.create 16 }
+let create_counts () = { counted = []; table = Hashtbl.create 16 }
 
 let count counts what =
   match Hashtbl.find_opt counts.table what with
   | Some n -> Hashtbl.replace counts.table what (n + 1)
   | None ->
-    counts.order <- what :: counts.order;
+    counts.counted <- what :: counts.counted;
     Hashtbl.replace counts.table what 1
 
 let print_counts counts =
   List.iter
     (fun what ->
       Format.printf "  %d %s@." (Hashtbl.find counts.table what) what)
-    (List.rev counts.order)
+    (List.sort String.compare counts.counted)
 
 (* ======================================================================== *)
 (* One unit                                                                 *)
@@ -240,7 +241,7 @@ let write_counts counts path =
   List.iter
     (fun what ->
       Printf.fprintf channel "%d %s\n" (Hashtbl.find counts.table what) what)
-    (List.rev counts.order);
+    (List.sort String.compare counts.counted);
   close_out channel
 
 let add_counts totals path =

@@ -677,17 +677,16 @@ Reification of a raw type, in an environment (10000 cases, seeds 800000 to 80999
 Reification of a type of kind value, most of the time, in an environment where a name may have two equations (6000 cases, seeds 900000 to 905999)
   3 not converted: not in the compiler: a Rec_info type given by its head: the model has not got the expression
   5997 converted
-  the environment made with the n-way meet, seen the same in the model and in the compiler: 5995 agree
+  the environment made with the n-way meet, seen the same in the model and in the compiler: 5996 agree
     1 not run: neither makes the environment: the model has no answer where an equation is added
-    1 not run: the two environments are not seen the same: the type of a name
-  the environment made with the binary meet, seen the same in the model and in the compiler: 5993 agree
+  the environment made with the binary meet, seen the same in the model and in the compiler: 5994 agree
     1 not run: neither makes the environment: the model has no answer where an equation is added
     1 not run: the two environments are not seen the same: the canonical element of a name
-    2 not run: the two environments are not seen the same: the type of a name
-  reify: 5995 agree
-  The answers of the compiler in the environment made with the n-way meet (5995 cases):
+    1 not run: the two environments are not seen the same: the type of a name
+  reify: 5996 agree
+  The answers of the compiler in the environment made with the n-way meet (5996 cases):
   Lift, then Simple, Cannot_reify, Invalid, no answer
-    reify: 454, then 1309, 2382, 1849, 1
+    reify: 454, then 1309, 2383, 1849, 1
       1 with no answer: an exception: File "middle_end/flambdaN/types/reify.ml", line N, characters N-N: Assertion failed
 
 With the kind checks of the compiler on: a type of any kind, and one more, in an environment (3000 cases, seeds 1000000 to 1002999)

@@ -1,6 +1,6 @@
 The types of the compiler against the Rocq model.
 Stack allocation: enabled.
-Joins: with -flambda2-join-sharing structural, but where the compiler's default is named.
+Joins: with -flambda2-join-sharing structural, but where the physical sharing is named.
 
 The ranges of numbers (52 constants): 52 as expected
 Constants of the compiler with the top bit set (12): 12 in the range of the model and unchanged by the round trip
@@ -963,7 +963,7 @@ Chosen meets
   type_well_formed is true of the answer
   T4-9 (n-way):
   extensions of the answer have equations on v1
-  the answer mentions v4, which the environment answered does not define
+  the environment answered defines every name of the answer
   type_well_formed is true of the answer
 
 The meet of the model beside the n-way meet of the compiler, on the scenarios of the examples of the meet and of the chosen meets
@@ -993,99 +993,54 @@ The meet of the model beside the n-way meet of the compiler, on the scenarios of
   T7-2: the same
   T4-9: the same
   Of 25 scenarios: 25 the same, 0 different
-  With the choices of the meet and of the join that are to be proved, in place of the compiler's, the model differs from the compiler on 3 of them:
+  With the choices of the meet and of the join that are to be proved, in place of the compiler's, the model differs from the compiler on 2 of them:
   tags_arm, of the meet that transcribes the compiler's
   T7-2
-  T4-9
   With the variables of each scenario defined in the reverse order: 25 the same, 0 different (the compiler answers otherwise than in the order given on 1)
 
-A meet whose answer depends on the identifiers of its variables (T7-13, T4-10), run 240 times with new variables with each meet of the compiler, without and with its check for concrete types on canonical names only: what is answered, for each order of the identifiers
+A meet that the model and the compiler find bottom (T7-13, T4-10), run 240 times with new variables with each meet of the compiler, without and with its check for concrete types on canonical names only: what is answered, with the order of the identifiers
   the binary meet, without the check:
-    v1 < v2 < v3: not bottom; v2 has a type that is no alias, and v1 for its canonical element
-    v1 < v3 < v2: not bottom; v2 has a type that is no alias, and v1 for its canonical element
-    v2 < v1 < v3: not bottom; v2 has a type that is no alias, and v1 for its canonical element
-    v2 < v3 < v1: bottom
-    v3 < v1 < v2: not bottom; v2 has a type that is no alias, and v1 for its canonical element
-    v3 < v2 < v1: not bottom; v2 has a type that is no alias, and v1 for its canonical element
-    each of the six orders is seen, and no run is without one: yes
-    one answer in each order: yes
-    bottom in the order v2 < v3 < v1: yes
-    in every other order, not bottom, with a type that is no alias for a name that is not canonical: yes
+    v1 < v2 < v3: bottom
+    the one order of the identifiers is seen, and no run is without it: yes
+    one answer in that order: yes
+    in that order, bottom, as the model: yes
   the binary meet, with the check:
-    v1 < v2 < v3: the compiler stops: a concrete type is given to a name that is not canonical
-    v1 < v3 < v2: the compiler stops: a concrete type is given to a name that is not canonical
-    v2 < v1 < v3: the compiler stops: a concrete type is given to a name that is not canonical
-    v2 < v3 < v1: bottom
-    v3 < v1 < v2: the compiler stops: a concrete type is given to a name that is not canonical
-    v3 < v2 < v1: the compiler stops: a concrete type is given to a name that is not canonical
-    each of the six orders is seen, and no run is without one: yes
-    one answer in each order: yes
-    bottom in the order v2 < v3 < v1: yes
-    in every other order, refused by the check: yes
+    v1 < v2 < v3: bottom
+    the one order of the identifiers is seen, and no run is without it: yes
+    one answer in that order: yes
+    in that order, bottom, as the model: yes
   the n-way meet, without the check:
-    v1 < v2 < v3: not bottom; v2 has a type that is no alias, and v1 for its canonical element
-    v1 < v3 < v2: not bottom; v2 has a type that is no alias, and v1 for its canonical element
-    v2 < v1 < v3: not bottom; v2 has a type that is no alias, and v1 for its canonical element
-    v2 < v3 < v1: bottom
-    v3 < v1 < v2: not bottom; v2 has a type that is no alias, and v1 for its canonical element
-    v3 < v2 < v1: not bottom; v2 has a type that is no alias, and v1 for its canonical element
-    each of the six orders is seen, and no run is without one: yes
-    one answer in each order: yes
-    bottom in the order v2 < v3 < v1: yes
-    in every other order, not bottom, with a type that is no alias for a name that is not canonical: yes
+    v1 < v2 < v3: bottom
+    the one order of the identifiers is seen, and no run is without it: yes
+    one answer in that order: yes
+    in that order, bottom, as the model: yes
   the n-way meet, with the check:
-    v1 < v2 < v3: the compiler stops: a concrete type is given to a name that is not canonical
-    v1 < v3 < v2: the compiler stops: a concrete type is given to a name that is not canonical
-    v2 < v1 < v3: the compiler stops: a concrete type is given to a name that is not canonical
-    v2 < v3 < v1: bottom
-    v3 < v1 < v2: the compiler stops: a concrete type is given to a name that is not canonical
-    v3 < v2 < v1: the compiler stops: a concrete type is given to a name that is not canonical
-    each of the six orders is seen, and no run is without one: yes
-    one answer in each order: yes
-    bottom in the order v2 < v3 < v1: yes
-    in every other order, refused by the check: yes
+    v1 < v2 < v3: bottom
+    the one order of the identifiers is seen, and no run is without it: yes
+    one answer in that order: yes
+    in that order, bottom, as the model: yes
   the model, with the compiler's choices: bottom: yes
   the model, with the choices that are to be proved: bottom: yes
   a control: the last block with three fields, which one case of v1 allows
   the binary meet, without the check:
-    v1 < v2 < v3: not bottom; v2 has a type that is no alias, and v1 for its canonical element
-    v1 < v3 < v2: not bottom; v2 has a type that is no alias, and v1 for its canonical element
-    v2 < v1 < v3: not bottom; v2 has a type that is no alias, and v1 for its canonical element
-    v2 < v3 < v1: not bottom; v2 has a type that is no alias, and v1 for its canonical element
-    v3 < v1 < v2: not bottom; v2 has a type that is no alias, and v1 for its canonical element
-    v3 < v2 < v1: not bottom; v2 has a type that is no alias, and v1 for its canonical element
-    each of the six orders is seen, and no run is without one: yes
-    in every order, not bottom, with a type that is no alias for a name that is not canonical: yes
+    v1 < v2 < v3: not bottom
+    the one order of the identifiers is seen, and no run is without it: yes
+    in that order, not bottom, as the model, and the variable 2 has no type that is no alias with the variable 1 for its canonical element: yes
   the binary meet, with the check:
-    v1 < v2 < v3: the compiler stops: a concrete type is given to a name that is not canonical
-    v1 < v3 < v2: the compiler stops: a concrete type is given to a name that is not canonical
-    v2 < v1 < v3: the compiler stops: a concrete type is given to a name that is not canonical
-    v2 < v3 < v1: the compiler stops: a concrete type is given to a name that is not canonical
-    v3 < v1 < v2: the compiler stops: a concrete type is given to a name that is not canonical
-    v3 < v2 < v1: the compiler stops: a concrete type is given to a name that is not canonical
-    each of the six orders is seen, and no run is without one: yes
-    in every order, refused by the check: yes
+    v1 < v2 < v3: not bottom
+    the one order of the identifiers is seen, and no run is without it: yes
+    in that order, not bottom, as the model, and the variable 2 has no type that is no alias with the variable 1 for its canonical element: yes
   the n-way meet, without the check:
-    v1 < v2 < v3: not bottom; v2 has a type that is no alias, and v1 for its canonical element
-    v1 < v3 < v2: not bottom; v2 has a type that is no alias, and v1 for its canonical element
-    v2 < v1 < v3: not bottom; v2 has a type that is no alias, and v1 for its canonical element
-    v2 < v3 < v1: not bottom; v2 has a type that is no alias, and v1 for its canonical element
-    v3 < v1 < v2: not bottom; v2 has a type that is no alias, and v1 for its canonical element
-    v3 < v2 < v1: not bottom; v2 has a type that is no alias, and v1 for its canonical element
-    each of the six orders is seen, and no run is without one: yes
-    in every order, not bottom, with a type that is no alias for a name that is not canonical: yes
+    v1 < v2 < v3: not bottom
+    the one order of the identifiers is seen, and no run is without it: yes
+    in that order, not bottom, as the model, and the variable 2 has no type that is no alias with the variable 1 for its canonical element: yes
   the n-way meet, with the check:
-    v1 < v2 < v3: the compiler stops: a concrete type is given to a name that is not canonical
-    v1 < v3 < v2: the compiler stops: a concrete type is given to a name that is not canonical
-    v2 < v1 < v3: the compiler stops: a concrete type is given to a name that is not canonical
-    v2 < v3 < v1: the compiler stops: a concrete type is given to a name that is not canonical
-    v3 < v1 < v2: the compiler stops: a concrete type is given to a name that is not canonical
-    v3 < v2 < v1: the compiler stops: a concrete type is given to a name that is not canonical
-    each of the six orders is seen, and no run is without one: yes
-    in every order, refused by the check: yes
+    v1 < v2 < v3: not bottom
+    the one order of the identifiers is seen, and no run is without it: yes
+    in that order, not bottom, as the model, and the variable 2 has no type that is no alias with the variable 1 for its canonical element: yes
   the model, with the compiler's choices, on the control: not bottom: yes
 
-A line of equations that leaves a type that is no alias on a name that is not canonical (T7-13, T4-10; through the reduction of T1-1), run 240 times with new variables with each meet of the compiler, without and with its check for concrete types on canonical names only. m, the variable 1, is a value; jv and t are naked immediates. t is the tag of m; jv is 0 or 1; m is the immediate 0 or a block of tag 0 or 1, names jv as its tag, and says for when it is a block that t is jv and that jv is its tag; last, t is given "0 or 1"
+A line of equations on which the model leaves a type that is no alias on a name that is not canonical, and the compiler does not (T7-13, T4-10; through the reduction of T1-1), run 240 times with new variables with each meet of the compiler, without and with its check for concrete types on canonical names only. m, the variable 1, is a value; jv and t are naked immediates. t is the tag of m; jv is 0 or 1; m is the immediate 0 or a block of tag 0 or 1, names jv as its tag, and says for when it is a block that t is jv and that jv is its tag; last, t is given "0 or 1"
   the type of m written whole (jv is v2 and t is v3)
     the model, with the compiler's choices, sees:
     the environment
@@ -1108,10 +1063,10 @@ A line of equations that leaves a type that is no alias on a name that is not ca
     there, with a type that is no alias and a canonical element that is not itself: v3, of which the canonical element is v2
       that is t, with jv for its canonical element, and no other: yes
     the model, with the choices that are to be proved: with a type that is no alias and a canonical element that is not itself: none
-    the binary meet, without the check: each of the six orders is seen, and in each the compiler sees what the model sees: yes
-    the binary meet, with the check: each of the six orders is seen, and in each the compiler stops: a concrete type is given to a name that is not canonical: yes
-    the n-way meet, without the check: each of the six orders is seen, and in each the compiler sees what the model sees: yes
-    the n-way meet, with the check: each of the six orders is seen, and in each the compiler stops: a concrete type is given to a name that is not canonical: yes
+    the binary meet, without the check: the one order of the identifiers is seen, and in it no name has such a type, and the compiler sees what the model sees but for the type of t, the alias of jv: yes
+    the binary meet, with the check: the one order of the identifiers is seen, and in it no name has such a type, and the compiler sees what the model sees but for the type of t, the alias of jv: yes
+    the n-way meet, without the check: the one order of the identifiers is seen, and in it no name has such a type, and the compiler sees what the model sees but for the type of t, the alias of jv: yes
+    the n-way meet, with the check: the one order of the identifiers is seen, and in it no name has such a type, and the compiler sees what the model sees but for the type of t, the alias of jv: yes
   the type of m by two equations: one that names jv as the tag; then, after the relation on t, one that names t (jv is v2 and t is v3)
     the model, with the compiler's choices, sees:
     the environment
@@ -1134,10 +1089,10 @@ A line of equations that leaves a type that is no alias on a name that is not ca
     there, with a type that is no alias and a canonical element that is not itself: v3, of which the canonical element is v2
       that is t, with jv for its canonical element, and no other: yes
     the model, with the choices that are to be proved: with a type that is no alias and a canonical element that is not itself: none
-    the binary meet, without the check: each of the six orders is seen, and in each the compiler sees what the model sees: yes
-    the binary meet, with the check: each of the six orders is seen, and in each the compiler stops: a concrete type is given to a name that is not canonical: yes
-    the n-way meet, without the check: each of the six orders is seen, and in each the compiler sees what the model sees: yes
-    the n-way meet, with the check: each of the six orders is seen, and in each the compiler stops: a concrete type is given to a name that is not canonical: yes
+    the binary meet, without the check: the one order of the identifiers is seen, and in it no name has such a type, and the compiler sees what the model sees but for the type of t, the alias of jv: yes
+    the binary meet, with the check: the one order of the identifiers is seen, and in it no name has such a type, and the compiler sees what the model sees but for the type of t, the alias of jv: yes
+    the n-way meet, without the check: the one order of the identifiers is seen, and in it no name has such a type, and the compiler sees what the model sees but for the type of t, the alias of jv: yes
+    the n-way meet, with the check: the one order of the identifiers is seen, and in it no name has such a type, and the compiler sees what the model sees but for the type of t, the alias of jv: yes
   the relation on t added as the library adds it, which gives m a type that names t; then a type of m that names jv (jv is v2 and t is v3)
     the model, with the compiler's choices, sees:
     the environment
@@ -1160,10 +1115,10 @@ A line of equations that leaves a type that is no alias on a name that is not ca
     there, with a type that is no alias and a canonical element that is not itself: v3, of which the canonical element is v2
       that is t, with jv for its canonical element, and no other: yes
     the model, with the choices that are to be proved: with a type that is no alias and a canonical element that is not itself: none
-    the binary meet, without the check: each of the six orders is seen, and in each the compiler sees what the model sees: yes
-    the binary meet, with the check: each of the six orders is seen, and in each the compiler stops: a concrete type is given to a name that is not canonical: yes
-    the n-way meet, without the check: each of the six orders is seen, and in each the compiler sees what the model sees: yes
-    the n-way meet, with the check: each of the six orders is seen, and in each the compiler stops: a concrete type is given to a name that is not canonical: yes
+    the binary meet, without the check: the one order of the identifiers is seen, and in it no name has such a type, and the compiler sees what the model sees but for the type of t, the alias of jv: yes
+    the binary meet, with the check: the one order of the identifiers is seen, and in it no name has such a type, and the compiler sees what the model sees but for the type of t, the alias of jv: yes
+    the n-way meet, without the check: the one order of the identifiers is seen, and in it no name has such a type, and the compiler sees what the model sees but for the type of t, the alias of jv: yes
+    the n-way meet, with the check: the one order of the identifiers is seen, and in it no name has such a type, and the compiler sees what the model sees but for the type of t, the alias of jv: yes
   a control: t defined before jv (the type of m written whole) (jv is v3 and t is v2)
     the model, with the compiler's choices, sees:
     the environment
@@ -1186,10 +1141,10 @@ A line of equations that leaves a type that is no alias on a name that is not ca
     there, with a type that is no alias and a canonical element that is not itself: none
       no name is: yes
     the model, with the choices that are to be proved: with a type that is no alias and a canonical element that is not itself: none
-    the binary meet, without the check: each of the six orders is seen, and in each the compiler sees what the model sees: yes
-    the binary meet, with the check: each of the six orders is seen, and in each the compiler sees what the model sees: yes
-    the n-way meet, without the check: each of the six orders is seen, and in each the compiler sees what the model sees: yes
-    the n-way meet, with the check: each of the six orders is seen, and in each the compiler sees what the model sees: yes
+    the binary meet, without the check: the one order of the identifiers is seen, and in it the compiler sees what the model sees: yes
+    the binary meet, with the check: the one order of the identifiers is seen, and in it the compiler sees what the model sees: yes
+    the n-way meet, without the check: the one order of the identifiers is seen, and in it the compiler sees what the model sees: yes
+    the n-way meet, with the check: the one order of the identifiers is seen, and in it the compiler sees what the model sees: yes
   a control: t given the number 1 in the place of "0 or 1" (the type of m written whole) (jv is v2 and t is v3)
     the model, with the compiler's choices, sees:
     the environment
@@ -1209,24 +1164,24 @@ A line of equations that leaves a type that is no alias on a name that is not ca
     there, with a type that is no alias and a canonical element that is not itself: none
       no name is: yes
     the model, with the choices that are to be proved: with a type that is no alias and a canonical element that is not itself: none
-    the binary meet, without the check: each of the six orders is seen, and in each the compiler sees what the model sees: yes
-    the binary meet, with the check: each of the six orders is seen, and in each the compiler sees what the model sees: yes
-    the n-way meet, without the check: each of the six orders is seen, and in each the compiler sees what the model sees: yes
-    the n-way meet, with the check: each of the six orders is seen, and in each the compiler sees what the model sees: yes
+    the binary meet, without the check: the one order of the identifiers is seen, and in it the compiler sees what the model sees: yes
+    the binary meet, with the check: the one order of the identifiers is seen, and in it the compiler sees what the model sees: yes
+    the n-way meet, without the check: the one order of the identifiers is seen, and in it the compiler sees what the model sees: yes
+    the n-way meet, with the check: the one order of the identifiers is seen, and in it the compiler sees what the model sees: yes
   a control: of such names nothing is said where nothing is seen, where the meet is bottom, and where a name is seen without its type or without its canonical element: yes
 
-Two lines of equations on four values on which the model and the two meets of the compiler do not answer alike (T7-14, T7-15), each run 480 times with new variables with each meet of the compiler: what is answered, in the twenty-four orders of the identifiers
+Two lines of equations on four values on which the model and the two meets of the compiler do not answer alike (T7-14, T7-15), each run 480 times with new variables with each meet of the compiler: what is answered, with the order of the identifiers
   T7-14: v1 is a variant whose blocks, of tag 0 or 1, hold v3, and then one whose blocks hold a block of two fields that are v2, for tag 0, or of one field that is v3, for tag 1; v2 is v1; v4 is a variant whose blocks, of tag 0, hold v2, and then one whose blocks hold a block of one field that is v2
     before the last equation, the model is not bottom: yes
-    the binary meet: each of the twenty-four orders is seen, and in each the compiler sees what the model sees, before the last equation: yes
-    the n-way meet: each of the twenty-four orders is seen, and in each the compiler sees what the model sees, before the last equation: yes
+    the binary meet: the one order of the identifiers is seen, and in it the compiler sees what the model sees, before the last equation: yes
+    the n-way meet: the one order of the identifiers is seen, and in it the compiler sees what the model sees, before the last equation: yes
     after the last equation, the model, with the compiler's choices, is bottom: yes
     after the last equation, the model, with the choices that are to be proved, is bottom: yes
-    the binary meet: each of the twenty-four orders is seen, and in each the compiler is not bottom, after the last equation: yes
-    the n-way meet: each of the twenty-four orders is seen, and in each the compiler is not bottom, after the last equation: yes
-    in each order the two meets see the same: yes
-    the n-way meet sees one of two things, according to whether the identifier of v1 is less than that of v3: yes
-    in 12 orders, of which v1 < v2 < v3 < v4:
+    the binary meet: the one order of the identifiers is seen, and in it the compiler is not bottom, after the last equation: yes
+    the n-way meet: the one order of the identifiers is seen, and in it the compiler is not bottom, after the last equation: yes
+    in that order the two meets see the same: yes
+    the n-way meet sees one thing: yes
+    in the order v1 < v2 < v3 < v4:
     the environment
     v1 : (Value
           ((Variant (is_int None) (immediates (Known (Naked_immediate Bottom)))
@@ -1235,28 +1190,6 @@ Two lines of equations on four values on which the model and the two meets of th
                      ((known_tags [0 ->
                                     (Known
                                      ((Known 1) Value_only [(Value (= v2))] []))])
-                      (other_tags Bottom) (alloc_mode Heap))))
-            (extensions No_extensions) (is_unique false)) Not_null)), of which the canonical element is v1
-    v2 : (Value (= v1)), of which the canonical element is v1
-    v3 : (Value (= v1)), of which the canonical element is v1
-    v4 : (Value
-          ((Variant (is_int None) (immediates (Known (Naked_immediate Bottom)))
-            (get_tag None)
-            (blocks (Known
-                     ((known_tags [0 ->
-                                    (Known
-                                     ((Known 1) Value_only [(Value (= v2))] []))])
-                      (other_tags Bottom) (alloc_mode Heap))))
-            (extensions No_extensions) (is_unique false)) Not_null)), of which the canonical element is v4
-    in 12 orders, of which v2 < v3 < v1 < v4:
-    the environment
-    v1 : (Value
-          ((Variant (is_int None) (immediates (Known (Naked_immediate Bottom)))
-            (get_tag None)
-            (blocks (Known
-                     ((known_tags [0 ->
-                                    (Known
-                                     ((Known 1) Value_only [(Value (= v3))] []))])
                       (other_tags Bottom) (alloc_mode Heap))))
             (extensions No_extensions) (is_unique false)) Not_null)), of which the canonical element is v1
     v2 : (Value (= v1)), of which the canonical element is v1
@@ -1272,16 +1205,16 @@ Two lines of equations on four values on which the model and the two meets of th
             (extensions No_extensions) (is_unique false)) Not_null)), of which the canonical element is v4
   a control, of which no value has the equations either: the last two equations replaced by one that says of v2 itself that it is a block of one field that is v2
     the model is not bottom: yes
-    the binary meet: each of the twenty-four orders is seen, and in each the compiler sees what the model sees: yes
-    the n-way meet: each of the twenty-four orders is seen, and in each the compiler sees what the model sees: yes
+    the binary meet: the one order of the identifiers is seen, and in it the compiler sees what the model sees: yes
+    the n-way meet: the one order of the identifiers is seen, and in it the compiler sees what the model sees: yes
   T7-15: the same with one case: v1 is a variant whose blocks, of tag 0, hold v3, and then one whose blocks hold a block of two fields that are v2
     before the last equation, the model is not bottom: yes
     after the last equation, the model, with the compiler's choices, sees what it sees before it: yes
     and the model with the choices that are to be proved sees the same: yes
-    the binary meet: each of the twenty-four orders is seen, and in each the compiler sees what the model sees, before the last equation: yes
-    the n-way meet: each of the twenty-four orders is seen, and in each the compiler sees what the model sees, before the last equation: yes
-    the binary meet: each of the twenty-four orders is seen, and in each the compiler is bottom, after the last equation: yes
-    the n-way meet: each of the twenty-four orders is seen, and in each the compiler sees what the model sees, after the last equation: yes
+    the binary meet: the one order of the identifiers is seen, and in it the compiler sees what the model sees, before the last equation: yes
+    the n-way meet: the one order of the identifiers is seen, and in it the compiler sees what the model sees, before the last equation: yes
+    the binary meet: the one order of the identifiers is seen, and in it the compiler is bottom, after the last equation: yes
+    the n-way meet: the one order of the identifiers is seen, and in it the compiler sees what the model sees, after the last equation: yes
 
 What is the same up to the alias that a name keeps (10 cases): 10 as expected
 
@@ -1739,116 +1672,95 @@ Equations on variables, then two smaller types made from one type of kind value,
 
 Two variants with variables of relations, for the meet of the model and the n-way meet of the compiler (1000 cases, seeds 132000 to 132999)
   1000 converted
-  meet: the model and the n-way meet of the compiler: 998 agree, 2 disagree as recorded
-    recorded as T7-10, the alias that a name keeps is to another member of its class, and the canonical elements are the same (seed 132130): what is seen is the same once the type of a name that is an alias is read as the alias of its canonical element
-    on the shrunk input:
-    (Value
-     ((Variant (is_int (Some v5))
-       (immediates (Known (Naked_immediate ((Known [2]) [])))) (get_tag None)
-       (blocks Unknown) (extensions No_extensions) (is_unique false))
-      Not_null))
-    and
-    (Value
-     ((Variant (is_int (Some v4))
-       (immediates (Known (Naked_immediate (= v5)))) (get_tag None)
-       (blocks (Known
-                ((known_tags []) (other_tags Bottom) (alloc_mode Heap))))
-       (extensions No_extensions) (is_unique false)) Not_null))
-  of which those where the meet is not bottom: 959 agree, 2 disagree as recorded
-    recorded as T7-10, the alias that a name keeps is to another member of its class, and the canonical elements are the same (seed 132130): what is seen is the same once the type of a name that is an alias is read as the alias of its canonical element
-    on the shrunk input:
-    (Value
-     ((Variant (is_int (Some v5))
-       (immediates (Known (Naked_immediate ((Known [2]) [])))) (get_tag None)
-       (blocks Unknown) (extensions No_extensions) (is_unique false))
-      Not_null))
-    and
-    (Value
-     ((Variant (is_int (Some v4))
-       (immediates (Known (Naked_immediate (= v5)))) (get_tag None)
-       (blocks (Known
-                ((known_tags []) (other_tags Bottom) (alloc_mode Heap))))
-       (extensions No_extensions) (is_unique false)) Not_null))
+  meet: the model and the n-way meet of the compiler: 1000 agree
+  of which those where the meet is not bottom: 961 agree
   of which those where a variable that was made is mentioned: 0 agree
-  meet: the model and the binary meet of the compiler: 998 agree, 2 disagree as recorded
-    recorded as the binary meet, which the model does not transcribe, answers otherwise (seed 132130): what is seen of the two answers is not the same
-    on the shrunk input:
-    (Value
-     ((Variant (is_int (Some v5))
-       (immediates (Known (Naked_immediate ((Known [2]) [])))) (get_tag None)
-       (blocks Unknown) (extensions No_extensions) (is_unique false))
-      Not_null))
-    and
-    (Value
-     ((Variant (is_int (Some v4))
-       (immediates (Known (Naked_immediate (= v5)))) (get_tag None)
-       (blocks (Known
-                ((known_tags []) (other_tags Bottom) (alloc_mode Heap))))
-       (extensions No_extensions) (is_unique false)) Not_null))
+  meet: the model and the binary meet of the compiler: 1000 agree
   of which those where an extension of the types met has an equation on a symbol: 112 agree
   of which those where a part of the types met, or of the equations before, is an alias of a symbol: 63 agree
 
 Equations on variables, then two variants with variables of relations, for the meet of the model and the n-way meet of the compiler (1000 cases, seeds 134000 to 134999)
   1000 converted
-  meet: the model and the n-way meet of the compiler: 998 agree, 2 disagree as recorded
-    recorded as T7-10, the alias that a name keeps is to another member of its class, and the canonical elements are the same (seed 134184): what is seen is the same once the type of a name that is an alias is read as the alias of its canonical element
+  meet: the model and the n-way meet of the compiler: 999 agree, 1 disagree as recorded
+    recorded as T7-17, with the structural sharing of joins the n-way meet loses what its cases learnt of a symbol by the reduction of a relation (seed 134374): what is seen differs in the types of symbols only, and is the same with the physical sharing of joins
     on the shrunk input:
-    with v4 : (Naked_immediate ((Known [3; 2]) []))
-    with v5 : (Naked_immediate ((Known [-1; 2; 0]) []))
-    (Value
-     ((Variant (is_int (Some v4)) (immediates Unknown) (get_tag None)
-       (blocks Unknown) (extensions No_extensions) (is_unique false))
-      Not_null))
-    and
+    with v4 : (Naked_immediate (Unknown [Get_tag $2]))
+    with v5 : (Naked_immediate ((Known [2; -1]) [Is_int $2]))
     (Value
      ((Variant (is_int (Some v5)) (immediates Unknown) (get_tag None)
        (blocks Unknown) (extensions No_extensions) (is_unique false))
-      Not_null))
-  of which those where the meet is not bottom: 694 agree, 2 disagree as recorded
-    recorded as T7-10, the alias that a name keeps is to another member of its class, and the canonical elements are the same (seed 134184): what is seen is the same once the type of a name that is an alias is read as the alias of its canonical element
-    on the shrunk input:
-    with v4 : (Naked_immediate ((Known [3; 2]) []))
-    with v5 : (Naked_immediate ((Known [-1; 2; 0]) []))
+      (Maybe_null (Some v4))))
+    and
     (Value
      ((Variant (is_int (Some v4)) (immediates Unknown) (get_tag None)
        (blocks Unknown) (extensions No_extensions) (is_unique false))
-      Not_null))
-    and
+      (Maybe_null (Some v5))))
+  of which those where the meet is not bottom: 695 agree, 1 disagree as recorded
+    recorded as T7-17, with the structural sharing of joins the n-way meet loses what its cases learnt of a symbol by the reduction of a relation (seed 134374): what is seen differs in the types of symbols only, and is the same with the physical sharing of joins
+    on the shrunk input:
+    with v4 : (Naked_immediate (Unknown [Get_tag $2]))
+    with v5 : (Naked_immediate ((Known [2; -1]) [Is_int $2]))
     (Value
      ((Variant (is_int (Some v5)) (immediates Unknown) (get_tag None)
        (blocks Unknown) (extensions No_extensions) (is_unique false))
-      Not_null))
+      (Maybe_null (Some v4))))
+    and
+    (Value
+     ((Variant (is_int (Some v4)) (immediates Unknown) (get_tag None)
+       (blocks Unknown) (extensions No_extensions) (is_unique false))
+      (Maybe_null (Some v5))))
   of which those where a variable that was made is mentioned: 0 agree
-  meet: the model and the binary meet of the compiler: 997 agree, 3 disagree as recorded
-    recorded as the binary meet, which the model does not transcribe, answers otherwise (seed 134184): what is seen of the two answers is not the same
+  meet: the model and the binary meet of the compiler: 999 agree, 1 disagree as recorded
+    recorded as the binary meet, which the model does not transcribe, answers otherwise (seed 134600): what is seen of the two answers is not the same
     on the shrunk input:
-    with v4 : (Naked_immediate ((Known [3; 2]) []))
-    with v5 : (Naked_immediate ((Known [-1; 2; 0]) []))
     (Value
-     ((Variant (is_int (Some v4)) (immediates Unknown) (get_tag None)
-       (blocks Unknown) (extensions No_extensions) (is_unique false))
-      Not_null))
+     ((Variant (is_int None) (immediates Unknown) (get_tag None)
+       (blocks (Known
+                ((known_tags [250 ->
+                               (Known
+                                ((Known 3) Value_only [(Value (= $2))] []))])
+                 (other_tags Bottom) (alloc_mode Heap_or_local))))
+       (extensions No_extensions) (is_unique false)) Not_null))
     and
     (Value
-     ((Variant (is_int (Some v5)) (immediates Unknown) (get_tag None)
-       (blocks Unknown) (extensions No_extensions) (is_unique false))
-      Not_null))
+     ((Variant (is_int None) (immediates Unknown) (get_tag None)
+       (blocks (Known
+                ((known_tags [])
+                 (other_tags (Ok
+                              ((At_least 1) Value_only
+                               [(Value
+                                 ((Variant (is_int None) (immediates Unknown)
+                                   (get_tag None) (blocks Unknown)
+                                   (extensions No_extensions)
+                                   (is_unique false)) Not_null))] [])))
+                 (alloc_mode Heap)))) (extensions No_extensions)
+       (is_unique false)) Not_null))
   of which those where an extension of the types met has an equation on a symbol: 102 agree
-  of which those where a part of the types met, or of the equations before, is an alias of a symbol: 178 agree, 2 disagree as recorded
-    recorded as an input selected for T7-9 by its text (a part is an alias of a symbol; the cause is not checked), on which the binary meet answers otherwise (seed 134184): what is seen of the two answers is not the same
+  of which those where a part of the types met, or of the equations before, is an alias of a symbol: 179 agree, 1 disagree as recorded
+    recorded as an input selected for T7-9 by its text (a part is an alias of a symbol; the cause is not checked), on which the binary meet answers otherwise (seed 134600): what is seen of the two answers is not the same
     on the shrunk input:
-    with v1 : (Value (= $1))
-    with v4 : (Naked_immediate ((Known [3; 2]) []))
-    with v5 : (Naked_immediate ((Known [-1; 2; 0]) []))
     (Value
-     ((Variant (is_int (Some v4)) (immediates Unknown) (get_tag None)
-       (blocks Unknown) (extensions No_extensions) (is_unique false))
-      Not_null))
+     ((Variant (is_int None) (immediates Unknown) (get_tag None)
+       (blocks (Known
+                ((known_tags [250 ->
+                               (Known
+                                ((Known 3) Value_only [(Value (= $2))] []))])
+                 (other_tags Bottom) (alloc_mode Heap_or_local))))
+       (extensions No_extensions) (is_unique false)) Not_null))
     and
     (Value
-     ((Variant (is_int (Some v5)) (immediates Unknown) (get_tag None)
-       (blocks Unknown) (extensions No_extensions) (is_unique false))
-      Not_null))
+     ((Variant (is_int None) (immediates Unknown) (get_tag None)
+       (blocks (Known
+                ((known_tags [])
+                 (other_tags (Ok
+                              ((At_least 1) Value_only
+                               [(Value
+                                 ((Variant (is_int None) (immediates Unknown)
+                                   (get_tag None) (blocks Unknown)
+                                   (extensions No_extensions)
+                                   (is_unique false)) Not_null))] [])))
+                 (alloc_mode Heap)))) (extensions No_extensions)
+       (is_unique false)) Not_null))
 
 Two closure types of one set of closures with two function slots, for the meet of the model and the n-way meet of the compiler (1000 cases, seeds 136000 to 136999)
   1000 converted
@@ -2429,7 +2341,7 @@ Two types of kind value with a common part, shared and not (1000 cases, seeds 80
   meet (n-way) of two blocks with a common field: 781 agree
     219 not run: the common part built twice is one value
 
-A type of kind value with itself, shared and not, with the compiler's default for the sharing of joins (1500 cases, seeds 70000 to 71499)
+A type of kind value with itself, shared and not, with the physical sharing of joins (1500 cases, seeds 70000 to 71499)
   1500 converted
   join (binary) of a type with itself: 1195 agree, 13 disagree as recorded
     292 not run: the type built twice is one value
@@ -2507,7 +2419,7 @@ with the type built twice:
   meet (n-way) of a type with itself: 1208 agree
     292 not run: the type built twice is one value
 
-Two types of kind value with a common part, shared and not, with the compiler's default for the sharing of joins (1000 cases, seeds 80000 to 80999)
+Two types of kind value with a common part, shared and not, with the physical sharing of joins (1000 cases, seeds 80000 to 80999)
   1000 converted
   join (binary) of two blocks with a common field: 698 agree, 83 disagree as recorded
     219 not run: the common part built twice is one value
@@ -3265,7 +3177,7 @@ A control: two of the generated programs of joins after meets, the uses of the m
 A control: the compiler alone with its check for concrete types on canonical names only, on the steps of T7-13 with three fields
   the steps are those of the scenario, its meet written as an equation on the variable that is met: yes
   without the check, the compiler does not stop on them: yes
-  with the check, it is said to stop, with the fatal error of the check: yes
+  with the check, it is said not to stop on them: yes
   and the check is as it was before: yes
 
 Groups of one to three static constants that are not closures, for the types that the model and Simplify give their symbols (2000 cases, seeds 150000 to 151999)
@@ -3362,7 +3274,7 @@ Two closure types of one set of closures whose function types name code ids of a
   meet: the model and the n-way meet of the compiler: 1000 agree
   of which those where the meet is not bottom: 506 agree
   of which those where a variable that was made is mentioned: 0 agree
-  meet: the model and the binary meet of the compiler: 993 agree, 7 disagree as recorded
+  meet: the model and the binary meet of the compiler: 994 agree, 6 disagree as recorded
     recorded as the binary meet, which the model does not transcribe, answers otherwise (seed 180171): what is seen of the two answers is not the same
     on the shrunk input:
     (Value

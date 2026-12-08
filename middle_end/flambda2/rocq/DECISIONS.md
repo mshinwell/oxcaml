@@ -1387,8 +1387,12 @@ says so. Only the labels that this tree cites are listed.
   `Null` included, and `Relation.of_const` says 0 for `Null`.
 - **T4-9.** `meet_row_like`, where it keeps one case only, does not
   define in its result the variables that the meet of that case defined.
+  The compiler of this tree has it mended: `meet_row_like` defines
+  them, and the tests of the types give the model that choice
+  (`lift_variables_of_single_case`).
 - **T4-10.** `add_concrete_equation_on_canonical_name` takes the name to
   be canonical after the meet that it runs in between.
+  The compiler of this tree has it mended (see T7-13).
 - **T4-11.** In the model, `Typing_env.add_equations_on_params` may give
   a later parameter that the environment does not know a variable that
   the join made; whether the compiler can is not settled.
@@ -1559,6 +1563,12 @@ says so. Only the labels that this tree cites are listed.
   reached with the n-way join only: the compiler then stops; it was
   not reached with the binary join, and no program printed another
   result at any setting.
+  The compiler of this tree has it mended: in the tests of the types
+  the meet is bottom with the binary meet and with the n-way meet, as
+  the model answers, the check refuses nothing, and on the equations
+  of the second shape no name is left with a type that is no alias
+  and a canonical element that is not itself. The model with the
+  compiler's choices still leaves one there: it has no choice for it.
 - **T7-14.** On a line of five equations on four values the model's meet
   answers bottom and neither meet of the compiler does, in each of the
   twenty-four orders of the identifiers of its four variables: a
@@ -1596,6 +1606,25 @@ says so. Only the labels that this tree cites are listed.
   result is known. Of the family of T7-10 and T7-13, which are about
   the program's own variables. Found by runs that are not in this
   tree; which fold over names decides was not traced.
+- **T7-17.** With the structural sharing of joins (the compiler's
+  default) the n-way meet of two variants loses what both of its
+  cases learn of a symbol by the reduction of a relation. The join
+  that the meet makes of its cases propagates no type of a symbol
+  (T7-9), and takes a type that is equal in all the cases as it is.
+  A type of naked immediates then comes with its relations, and the
+  meet that adds it to the environment before the cases reduces no
+  relation that such a type has: it takes it as reduced. With
+  `-flambda2-join-sharing physical` (physical equality) the types
+  of the cases are joined, the join drops the relations, and the
+  reduction is made again. The model keeps what the cases learn. A
+  loss of precision of the compiler; no wrong result is known. One
+  case of `types_difftest` (seed
+  134374), recorded where what the n-way meet sees differs from the
+  model in the types of symbols only and is the same with the
+  physical sharing. By a run of the steps of the meet one by one,
+  and by reading. Open: the model allows the less exact answer, or
+  the compiler keeps what the cases learn (where the join takes a
+  type of naked immediates as it is, it leaves out its relations).
 - **V2-1.** The fexpr printer prints a call of a C function, and a
   method call, without its allocation mode, in a form that the fexpr
   parser refuses. Mended on this branch: see `rocq/HACKING.md`, the

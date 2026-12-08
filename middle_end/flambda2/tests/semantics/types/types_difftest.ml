@@ -81,10 +81,11 @@ module Random = Minicheck.Splittable_random
 
 (* How a join decides that the types it is given are one type, which it then
    keeps instead of joining: the compiler's flag [-flambda2-join-sharing]. With
-   the default, physical equality, the result of a join depends on how its
-   arguments are shared in memory (T7-7). The model has no physical equality:
-   the tests run with the structural setting, and the comparisons of shared and
-   unshared arguments are run with the default as well. *)
+   the setting physical (physical equality) the result of a join depends on how
+   its arguments are shared in memory (T7-7). The model has no physical
+   equality: the tests run with the structural setting, which is the compiler's
+   default, and the comparisons of shared and unshared arguments are run with
+   the physical setting as well. *)
 let with_join_sharing (setting : Oxcaml_flags.join_sharing) (f : unit -> 'a) :
     'a =
   let before = !Oxcaml_flags.Flambda2.join_sharing in
@@ -4104,7 +4105,8 @@ let run_examples_of_meets () =
    have for their field the variable 1; and a variant whose blocks have for
    their field a pair, of the variable 2 twice for tag 0 and of the variable 3
    twice for tag 1. The answer of the n-way meet mentions a variable that the
-   environment answered with it does not define. *)
+   meet of one case made, and the environment answered with it defines that
+   variable. *)
 type chosen_meet =
   { label : string;
     kinds : MK.flambda_kind list;
@@ -4425,14 +4427,28 @@ let the_model (choices : choices) : model =
     { fuel_of_env = fuel; fuel_of_types = fuel; fuel_of_meet = fuel }
   in
   let join_depth = N.nat_of_int (Flambda2_ui.Flambda_features.join_depth ()) in
+  (* Where the n-way meet of the compiler keeps one case only of a variant, it
+     defines in its result the variables that the meet of that case defined
+     ([meet_row_like]; T4-9). The choices that the model names the compiler's
+     say that it does not: with them the model defines no such variable, and the
+     scenario of T4-9 and 40 of the 500 generated pairs of variants whose cases
+     hold a variable are not seen alike. So the two choices of the model about
+     the variables that a meet defines are given here as the compiler has them;
+     the third is the model's. *)
+  let meet_choices_of_the_compiler : Model_meet.meet_choices =
+    { Model_meet.compiler_choices with
+      Model_meet.define_again = false;
+      lift_variables_of_single_case = true
+    }
+  in
   let join_choices, meet_choices =
     match choices with
     | Of_the_compiler ->
-      Model_join_env.compiler_choices, Model_meet.compiler_choices
+      Model_join_env.compiler_choices, meet_choices_of_the_compiler
     | To_be_proved ->
       Model_join_env.repaired_choices, Model_meet.repaired_choices
     | With_the_repaired_test_of_the_join ->
-      Model_join_env.repaired_choices, Model_meet.compiler_choices
+      Model_join_env.repaired_choices, meet_choices_of_the_compiler
   in
   let join =
     Model_join_meet.model_join_scoped_envs join_choices join_depth fuels
@@ -4734,7 +4750,9 @@ let same_seen ~threshold (seen : seen) (seen' : seen) : bool =
    equations of a level that it cut, the compiler adds them in the order of the
    names and the model in the order in which they were made, and an alias to a
    name that has since become an alias of a constant is kept by one and not by
-   the other (T7-10). The canonical elements are compared as they are.
+   the other (T7-10). The canonical elements are compared as they are. (No case
+   of these tests is recorded under T7-10: the compiler's order of names follows
+   their stamps. The reading is kept for a case in which the two orders differ.)
 
    An alias is read so only where what is seen says that what it is an alias to
    is of the class of the name: a constant is its own canonical element; a name
@@ -5022,7 +5040,7 @@ let scenarios_in_the_model () =
     !same !different !moved
 
 (* ======================================================================== *)
-(* A meet whose answer depends on the identifiers of its variables          *)
+(* A meet that the model finds bottom and the compiler does not             *)
 (* ======================================================================== *)
 
 (* A variant that is never an immediate, with blocks of the tags given, of
@@ -5062,24 +5080,24 @@ let variant_of_blocks (cases : (int * MT.flambda_type list) list) :
 
    The meet of the field makes the variables 2 and 1 aliases while the equation
    on the variable 2 is being added, and gives the variable 3 two fields, which
-   neither case of the variable 1 allows. The compiler then gives the variable 2
-   a type that is no alias, though it is no longer canonical
-   ([Meet_env.add_concrete_equation_on_canonical_name]), which its check for
-   concrete types on canonical names only refuses
-   ([Typing_env.replace_equation], under a debug flag that is off by default);
-   and whether it finds the meet bottom depends on the order of the identifiers
-   of the three variables, which are hashes.
+   neither case of the variable 1 allows. The meet is bottom: the model finds it
+   so, and so does the compiler with each of its meets. A type that is no alias,
+   given to the variable 2 when it is no longer canonical, is what the
+   compiler's check for concrete types on canonical names only refuses
+   ([Typing_env.replace_equation], under a debug flag that is off by default):
+   the compiler gives none, and answers the same without and with that check.
 
-   So this is not one of [the_chosen_meets]: what a meet of the compiler answers
-   on it in one run is not what it answers in the next. It is run many times,
-   with new variables each time, with each meet of the compiler, without and
-   with that check, and what is answered is given for each order of the
-   identifiers. The model answers the same whatever its variables: once is
-   enough.
+   The identifiers of variables are numbers given in the order in which the
+   variables are made, so the three variables have one order of identifiers,
+   that of their numbers. The meet is run many times, with new variables each
+   time, with each meet of the compiler, without and with that check, and what
+   is answered is given with the order of the identifiers: it is to be one
+   answer, and no run is to have another order. The model answers the same
+   whatever its variables: once is enough.
 
    The number of fields of the last block is a parameter, for a control: with
    three fields, which the case of tag 0 of the variable 1 allows, the meet is
-   bottom in no order. *)
+   not bottom. *)
 let the_meet_of_t7_13 ~(fields : int) : chosen_meet =
   let alias i = MT.alias_type_of Value (Var (N.positive_of_int i)) in
   let blocks = variant_of_blocks in
@@ -5126,19 +5144,14 @@ let print_answer_of_t7_13 (answer : answer_of_t7_13) : string =
   | Stops_otherwise line -> "the compiler stops: " ^ general line
   | Is_not_run why -> "not run: " ^ why
 
-(* The six orders of the identifiers of the three variables, least first. *)
-let the_orders_of_t7_13 : string list =
-  [ "v1 < v2 < v3";
-    "v1 < v3 < v2";
-    "v2 < v1 < v3";
-    "v2 < v3 < v1";
-    "v3 < v1 < v2";
-    "v3 < v2 < v1" ]
+(* The order of the identifiers of the three variables, least first: the order
+   in which the scenario makes them. *)
+let the_orders_of_t7_13 : string list = ["v1 < v2 < v3"]
 
 (* One run, with new variables: the order of their identifiers, least first, and
    the answer. The scenario tells its variables before it runs a step, so that
    the order is known of a run that a step stops; where it is not told them, the
-   run has no order, and is in none of the six. *)
+   run has no order. *)
 let run_the_meet_of_t7_13 ~fields (implementation : implementation) :
     string option * answer_of_t7_13 =
   let { label = _; kinds; before; met = first, second; given_to = _ } =
@@ -5199,10 +5212,10 @@ let run_the_meet_of_t7_13 ~fields (implementation : implementation) :
 let the_meet_of_t7_13_in_every_order () =
   let runs = 240 in
   Format.printf
-    "@.A meet whose answer depends on the identifiers of its variables (T7-13, \
-     T4-10), run %d times with new variables with each meet of the compiler, \
-     without and with its check for concrete types on canonical names only: \
-     what is answered, for each order of the identifiers@."
+    "@.A meet that the model and the compiler find bottom (T7-13, T4-10), run \
+     %d times with new variables with each meet of the compiler, without and \
+     with its check for concrete types on canonical names only: what is \
+     answered, with the order of the identifiers@."
     runs;
   let check what holds =
     if holds
@@ -5211,13 +5224,9 @@ let the_meet_of_t7_13_in_every_order () =
       incr failures;
       Format.printf "  %s: NO@." what)
   in
-  let the_order_of_bottom = "v2 < v3 < v1" in
-  let overwritten : answer_of_t7_13 =
-    Is_not_bottom { concrete_and_an_alias_of_v1 = true }
-  in
   (* For each order seen, the answers seen in it. A run of which the order is
-     not known is under a name that is none of the six. The check of the
-     compiler is put back whatever happens. *)
+     not known is under a name that is no order. The check of the compiler is
+     put back whatever happens. *)
   let answers_by_order ~fields (implementation : implementation)
       ~(with_the_check : bool) : (string * answer_of_t7_13 list) list =
     let flag = Oxcaml_flags.Flambda2.Debug.concrete_types_only_on_canonicals in
@@ -5242,7 +5251,7 @@ let the_meet_of_t7_13_in_every_order () =
         String.compare order order')
       !seen
   in
-  let the_six_orders_and_no_other
+  let the_one_order_and_no_other
       (by_order : (string * answer_of_t7_13 list) list) =
     List.equal String.equal
       (List.map (fun (order, (_ : answer_of_t7_13 list)) -> order) by_order)
@@ -5261,33 +5270,19 @@ let the_meet_of_t7_13_in_every_order () =
           Format.printf "    %s: %s@." order
             (String.concat " / " (List.map print_answer_of_t7_13 answers)))
         by_order;
-      check "  each of the six orders is seen, and no run is without one"
-        (the_six_orders_and_no_other by_order);
-      check "  one answer in each order"
+      check
+        "  the one order of the identifiers is seen, and no run is without it"
+        (the_one_order_and_no_other by_order);
+      check "  one answer in that order"
         (List.for_all
            (fun ((_ : string), answers) -> List.length answers = 1)
            by_order);
-      let in_every_other_order (expected : answer_of_t7_13) =
+      let in_every_order (expected : answer_of_t7_13) =
         List.for_all
-          (fun (order, answers) ->
-            String.equal order the_order_of_bottom
-            || List.equal ( = ) answers [expected])
+          (fun ((_ : string), answers) -> List.equal ( = ) answers [expected])
           by_order
       in
-      check
-        (Printf.sprintf "  bottom in the order %s" the_order_of_bottom)
-        (Option.equal (List.equal ( = ))
-           (List.assoc_opt the_order_of_bottom by_order)
-           (Some [Is_bottom]));
-      if with_the_check
-      then
-        check "  in every other order, refused by the check"
-          (in_every_other_order Is_refused_by_the_check)
-      else
-        check
-          "  in every other order, not bottom, with a type that is no alias \
-           for a name that is not canonical"
-          (in_every_other_order overwritten))
+      check "  in that order, bottom, as the model" (in_every_order Is_bottom))
     [binary, false; binary, true; n_way, false; n_way, true];
   List.iter
     (fun (choices, name) ->
@@ -5321,22 +5316,18 @@ let the_meet_of_t7_13_in_every_order () =
           Format.printf "    %s: %s@." order
             (String.concat " / " (List.map print_answer_of_t7_13 answers)))
         by_order;
-      check "  each of the six orders is seen, and no run is without one"
-        (the_six_orders_and_no_other by_order);
+      check
+        "  the one order of the identifiers is seen, and no run is without it"
+        (the_one_order_and_no_other by_order);
       let in_every_order (expected : answer_of_t7_13) =
         List.for_all
           (fun ((_ : string), answers) -> List.equal ( = ) answers [expected])
           by_order
       in
-      if with_the_check
-      then
-        check "  in every order, refused by the check"
-          (in_every_order Is_refused_by_the_check)
-      else
-        check
-          "  in every order, not bottom, with a type that is no alias for a \
-           name that is not canonical"
-          (in_every_order overwritten))
+      check
+        "  in that order, not bottom, as the model, and the variable 2 has no \
+         type that is no alias with the variable 1 for its canonical element"
+        (in_every_order (Is_not_bottom { concrete_and_an_alias_of_v1 = false })))
     [binary, false; binary, true; n_way, false; n_way, true];
   let { label = _; kinds; before; met = first, second; given_to = _ } =
     the_meet_of_t7_13 ~fields:3
@@ -5351,8 +5342,8 @@ let the_meet_of_t7_13_in_every_order () =
       | Some Bottom | None -> false))
 
 (* ======================================================================== *)
-(* A line of equations that leaves a type that is no alias on a name that   *)
-(* is not canonical, in every order of the identifiers                      *)
+(* A line of equations on which the model leaves a type that is no alias on *)
+(* a name that is not canonical, and the compiler does not                  *)
 (* ======================================================================== *)
 
 (* T7-13 in a second shape. Three variables, defined in the order of their
@@ -5372,9 +5363,11 @@ let the_meet_of_t7_13_in_every_order () =
    the relation ([reduce_inverse_relations], the step that T1-1 is about): [m]
    is a block of tag 0 or 1. What the type of [m] says for a block is then added
    to the environment, and [t] becomes an alias of [jv], which was defined
-   before it, while its own equation is being added. The compiler then gives [t]
-   the type that the meet answered, which is no alias
-   ([Meet_env.add_concrete_equation_on_canonical_name]).
+   before it, while its own equation is being added. The model with the
+   compiler's choices then gives [t] the type that the meet answered, which is
+   no alias. The compiler does not: with it [t] has the alias of [jv] for its
+   type, and its check for concrete types on canonical names only refuses
+   nothing.
 
    The first three equations are a reduced form of what was observed of the
    environment at a handler whose parameter, a variant, is unboxed, in a
@@ -5389,10 +5382,10 @@ let the_meet_of_t7_13_in_every_order () =
    here. By reading, the last equation is what a later join adds where it names
    by [t] what its uses know of the tag.
 
-   There is no join here, and what is answered is the same in every order of the
-   identifiers, unlike the scenario above. The line is run many times, with new
-   variables each time, with each meet of the compiler, without and with its
-   check for concrete types on canonical names only; the model is run once.
+   There is no join here. The identifiers of the three variables have one order,
+   that in which they are made. The line is run many times, with new variables
+   each time, with each meet of the compiler, without and with its check for
+   concrete types on canonical names only; the model is run once.
 
    The type of [m] is given in three ways: written whole; by two equations, of
    which the first names [jv] as the tag and the second, after the relation on
@@ -5408,11 +5401,11 @@ let the_meet_of_t7_13_in_every_order () =
    What is asked: of the model with the compiler's choices, that [t] and no
    other name has a type that is no alias and a canonical element that is not
    itself, which is [jv] (in the controls, that no name has); of each meet of
-   the compiler without the check, in each order of the identifiers, that it
-   sees what that model sees; and with the check, that it stops with the fatal
-   error of the check (in the controls, that it sees what the model sees). The
-   model with the choices that are to be proved is run too, and what it has of
-   such names is printed: nothing is asked of it. *)
+   the compiler, without and with the check, in that order of the identifiers,
+   that no name has such a type, and that it sees what that model sees but for
+   the type of [t], which is the alias of [jv] (in the controls, that it sees
+   what the model sees). The model with the choices that are to be proved is run
+   too, and what it has of such names is printed: nothing is asked of it. *)
 
 (* A type of naked immediates: the numbers given, or any number where none is
    given; with the relation "the tag of the variable [tag_of]" where one is
@@ -5557,14 +5550,16 @@ let print_answer_of_the_line (answer : answer_of_the_line) : string =
      canonical"
   | Line_stops_otherwise why -> "the compiler stops: " ^ why
 
-(* The six orders of the identifiers of the three variables, least first. *)
-let the_orders_of_the_line : string list =
-  [ "jv < m < t";
-    "jv < t < m";
-    "m < jv < t";
-    "m < t < jv";
-    "t < jv < m";
-    "t < m < jv" ]
+(* The order of the identifiers of the three variables, least first: the order
+   in which they are made, which is that of their numbers. [m] is the variable
+   1. *)
+let the_orders_of_the_line ~(jv : int) ~(t : int) : string list =
+  [ String.concat " < "
+      (List.map
+         (fun ((_ : int), role) -> role)
+         (List.sort
+            (fun (i, (_ : string)) (j, (_ : string)) -> Int.compare i j)
+            [1, "m"; jv, "jv"; t, "t"])) ]
 
 (* One run, with new variables: the order of their identifiers, least first, and
    the answer. As for the scenario above, the variables are told before a step
@@ -5647,14 +5642,14 @@ let print_concrete_and_not_canonical (found : (MT.name * M.simple) list option)
 let the_line_of_t7_13_in_every_order () =
   let runs = 240 in
   Format.printf
-    "@.A line of equations that leaves a type that is no alias on a name that \
-     is not canonical (T7-13, T4-10; through the reduction of T1-1), run %d \
-     times with new variables with each meet of the compiler, without and with \
-     its check for concrete types on canonical names only. m, the variable 1, \
-     is a value; jv and t are naked immediates. t is the tag of m; jv is 0 or \
-     1; m is the immediate 0 or a block of tag 0 or 1, names jv as its tag, \
-     and says for when it is a block that t is jv and that jv is its tag; \
-     last, t is given \"0 or 1\"@."
+    "@.A line of equations on which the model leaves a type that is no alias \
+     on a name that is not canonical, and the compiler does not (T7-13, T4-10; \
+     through the reduction of T1-1), run %d times with new variables with each \
+     meet of the compiler, without and with its check for concrete types on \
+     canonical names only. m, the variable 1, is a value; jv and t are naked \
+     immediates. t is the tag of m; jv is 0 or 1; m is the immediate 0 or a \
+     block of tag 0 or 1, names jv as its tag, and says for when it is a block \
+     that t is jv and that jv is its tag; last, t is given \"0 or 1\"@."
     runs;
   let check what holds =
     if holds
@@ -5748,38 +5743,56 @@ let the_line_of_t7_13_in_every_order () =
                 | [] | _ :: _ :: _ -> false)
               by_order
           in
-          let stops = with_the_check && is_the_line in
+          (* What the model sees, with the alias of its canonical element for
+             the type of each name that is expected to have a type that is no
+             alias. *)
+          let model_with_the_aliases : seen =
+            match model with
+            | Nothing_seen _ | Bottom_seen -> model
+            | Seen
+                ({ answer = _; env_is_bottom = _; of_names; of_others = _ } as
+                 seen) ->
+              Seen
+                { seen with
+                  of_names =
+                    List.map
+                      (fun ((name, t, canonical) as of_name) ->
+                        match List.assoc_opt name expected with
+                        | None -> of_name
+                        | Some canonical' ->
+                          ( name,
+                            Option.map
+                              (fun (_ : MT.flambda_type) ->
+                                MT.alias_type_of
+                                  (Naked_number Kind_naked_immediate) canonical')
+                              t,
+                            canonical ))
+                      of_names
+                }
+          in
           let as_expected =
             List.equal String.equal
               (List.map
                  (fun (order, (_ : answer_of_the_line list)) -> order)
                  by_order)
-              the_orders_of_the_line
-            &&
-            if stops
-            then
-              in_every_order (fun answer ->
-                  match answer with
-                  | Line_is_refused_by_the_check -> true
-                  | Sees_after_the_line _ | Line_stops_otherwise _ -> false)
-            else
-              in_every_order (fun answer ->
-                  match answer with
-                  | Sees_after_the_line seen ->
-                    same_seen ~threshold:3 model seen && has seen expected
-                  | Line_is_refused_by_the_check | Line_stops_otherwise _ ->
-                    false)
+              (the_orders_of_the_line ~jv ~t)
+            && in_every_order (fun answer ->
+                match answer with
+                | Sees_after_the_line seen ->
+                  same_seen ~threshold:3 model_with_the_aliases seen
+                  && has seen []
+                | Line_is_refused_by_the_check | Line_stops_otherwise _ -> false)
           in
           check
             (Printf.sprintf
-               "  the %s meet, %s the check: each of the six orders is seen, \
-                and in each %s"
+               "  the %s meet, %s the check: the one order of the identifiers \
+                is seen, and in it %s"
                implementation.implementation
                (if with_the_check then "with" else "without")
-               (if stops
+               (if is_the_line
                 then
-                  "the compiler stops: a concrete type is given to a name that \
-                   is not canonical"
+                  "no name has such a type, and the compiler sees what the \
+                   model sees but for the type of t, the alias of jv"
                 else "the compiler sees what the model sees"))
             as_expected;
           if not as_expected
@@ -5861,7 +5874,7 @@ let the_line_of_t7_13_in_every_order () =
 
 (* ======================================================================== *)
 (* Two lines of equations on which the model and the two meets of the       *)
-(* compiler do not answer alike, in every order of the identifiers          *)
+(* compiler do not answer alike                                             *)
 (* ======================================================================== *)
 
 (* T7-14 and T7-15. Four values, defined in the order of their numbers; the
@@ -5879,8 +5892,7 @@ let the_line_of_t7_13_in_every_order () =
    of tag 0 and one field: the variable 1 has tag 0, and its field, the variable
    3, is the variable 2, which is the variable 1; and the extension of tag 0
    gives the variable 3 two fields, where the variable 1 has one. No value has
-   both. The model answers bottom. Neither meet of the compiler does, in each of
-   the twenty-four orders of the identifiers of the four variables.
+   both. The model answers bottom. Neither meet of the compiler does.
 
    Between the model and the n-way meet the difference is T4-21, which the owner
    of the meet found by a trace of the model on this line; the compiler was not
@@ -5891,11 +5903,9 @@ let the_line_of_t7_13_in_every_order () =
    model goes through lists, and here it adds the equations on the variables 3
    and 1 in one order and then in the other, which no order of names gives; that
    is how it reaches the contradiction. Run outside this tree with either adding
-   reversed, the model is not bottom, and sees what both meets see in the twelve
-   orders in which the identifier of the variable 1 is less than that of the
-   variable 3, or what they see in the twelve others; in both runs, by that
-   trace, it ignores the extension of tag 0 because an equation is being added
-   to the variable 1
+   reversed, the model is not bottom, and with one of the two it sees what both
+   meets see; in both runs, by that trace, it ignores the extension of tag 0
+   because an equation is being added to the variable 1
    ([Meet_env.add_or_delay_concrete_equation_on_canonical_name]), and that is
    where the model then loses the contradiction. That the compiler loses it at
    that rule is what its source and those runs of the model suggest; no trace of
@@ -5919,16 +5929,16 @@ let the_line_of_t7_13_in_every_order () =
    [meet_disjunction]). The mark is lost there, and nothing is learnt.
 
    Each line is run many times, with new variables each time, with each meet of
-   the compiler, and what is answered is asked in each of the twenty-four orders
-   of the identifiers; the model is run once. A control: with the last two
-   equations of the line of T7-14 replaced by one that says of the variable 2
-   itself that it is a block of tag 0 and one field that is the variable 2, the
-   model and both meets see the same, and it is not bottom. No value has those
-   equations either: the variable 1 then has tag 0, its field, the variable 3,
-   is the variable 1, and the extension of tag 0 gives the variable 3 two
-   fields. So the control is not a line that has a value: on it the same
-   contradiction is reached by another route, and the model misses it as both
-   meets do. *)
+   the compiler, and what is answered is asked with the order of the
+   identifiers, which is one, that in which the four variables are made; the
+   model is run once. A control: with the last two equations of the line of
+   T7-14 replaced by one that says of the variable 2 itself that it is a block
+   of tag 0 and one field that is the variable 2, the model and both meets see
+   the same, and it is not bottom. No value has those equations either: the
+   variable 1 then has tag 0, its field, the variable 3, is the variable 1, and
+   the extension of tag 0 gives the variable 3 two fields. So the control is not
+   a line that has a value: on it the same contradiction is reached by another
+   route, and the model misses it as both meets do. *)
 type line_of_values =
   | Line_of_t7_14
   | Line_of_t7_15
@@ -6004,25 +6014,9 @@ let run_a_line_of_values (implementation : implementation) (steps : step list) :
     | Ok answer -> answer
     | Error line -> Error ("a fatal error: " ^ general line) )
 
-(* The twenty-four orders of the identifiers of four variables, least first, in
-   the order of their texts. *)
-let the_orders_of_four : string list =
-  let rec orders (left : int list) : int list list =
-    match left with
-    | [] -> [[]]
-    | _ :: _ ->
-      List.concat_map
-        (fun i ->
-          List.map
-            (fun rest -> i :: rest)
-            (orders (List.filter (fun j -> j <> i) left)))
-        left
-  in
-  List.sort String.compare
-    (List.map
-       (fun order ->
-         String.concat " < " (List.map (Printf.sprintf "v%d") order))
-       (orders [1; 2; 3; 4]))
+(* The order of the identifiers of four variables, least first: the order in
+   which they are made. *)
+let the_orders_of_four : string list = ["v1 < v2 < v3 < v4"]
 
 (* Whether what is seen is an environment that is bottom; no answer where no
    environment is seen. *)
@@ -6038,7 +6032,7 @@ let the_lines_of_t7_14_and_t7_15 () =
     "@.Two lines of equations on four values on which the model and the two \
      meets of the compiler do not answer alike (T7-14, T7-15), each run %d \
      times with new variables with each meet of the compiler: what is \
-     answered, in the twenty-four orders of the identifiers@."
+     answered, with the order of the identifiers@."
     runs;
   let check what holds =
     if holds
@@ -6070,8 +6064,8 @@ let the_lines_of_t7_14_and_t7_15 () =
         String.compare order order')
       !found
   in
-  (* Each of the twenty-four orders is seen, with one answer, which is an
-     environment of which [holds]. *)
+  (* The one order is seen, with one answer, which is an environment of which
+     [holds]. *)
   let in_every_order by_order (holds : seen -> bool) : bool =
     List.equal String.equal
       (List.map
@@ -6116,7 +6110,7 @@ let the_lines_of_t7_14_and_t7_15 () =
     let as_expected = in_every_order by_order holds in
     check
       (Printf.sprintf
-         "  the %s meet: each of the twenty-four orders is seen, and in each %s"
+         "  the %s meet: the one order of the identifiers is seen, and in it %s"
          implementation.implementation title)
       as_expected;
     if not as_expected then print_by_order by_order;
@@ -6161,7 +6155,7 @@ let the_lines_of_t7_14_and_t7_15 () =
   in
   (match after with
   | [of_binary; of_n_way] ->
-    check "  in each order the two meets see the same"
+    check "  in that order the two meets see the same"
       (List.equal
          (fun (order, answers) (order', answers') ->
            String.equal order order'
@@ -6184,33 +6178,12 @@ let the_lines_of_t7_14_and_t7_15 () =
           | [] | [Error _] | _ :: _ :: _ -> texts)
         [] of_n_way
     in
-    let v1_before_v3 order =
-      match
-        ( List.find_index (String.equal "v1") (String.split_on_char ' ' order),
-          List.find_index (String.equal "v3") (String.split_on_char ' ' order) )
-      with
-      | Some i, Some j -> Some (i < j)
-      | None, (Some _ | None) | Some _, None -> None
-    in
-    check
-      "  the n-way meet sees one of two things, according to whether the \
-       identifier of v1 is less than that of v3"
-      (match texts with
-      | [(_, orders); (_, orders')] ->
-        let all expected orders =
-          List.for_all
-            (fun order ->
-              Option.equal Bool.equal (v1_before_v3 order) (Some expected))
-            orders
-        in
-        (all true orders && all false orders')
-        || (all false orders && all true orders')
-      | [] | [_] | _ :: _ :: _ :: _ -> false);
+    check "  the n-way meet sees one thing"
+      (match texts with [_] -> true | [] | _ :: _ :: _ -> false);
     List.iter
       (fun (text, orders) ->
-        Format.printf "    @[<v>in %d orders, of which %s:@ %a@]@."
-          (List.length orders)
-          (match orders with order :: _ -> order | [] -> "none")
+        Format.printf "    @[<v>in the order %s:@ %a@]@."
+          (String.concat ", " orders)
           print_lines text)
       (List.sort
          (fun ((_ : string), orders) ((_ : string), orders') ->
@@ -6692,8 +6665,49 @@ let model_against_compiler (names : names) :
     in_the_compiler
   in
   let both input = in_the_model input, in_the_compiler n_way input in
-  let different in_the_model in_the_compiler =
+  (* With the structural sharing of joins, which these tests run with, the join
+     that the n-way meet makes of its cases takes a type that is equal in all of
+     them as it is. A type of naked immediates then comes with its relations,
+     and the meet that adds it to the environment before the cases reduces no
+     relation that such a type already has: it takes it as reduced. But the join
+     carries no equation on a symbol, so what the cases learnt of a symbol by
+     that reduction is lost. With the physical sharing the cases' types are
+     joined, the join drops the relations, and the reduction is made again. The
+     difference is recorded where what the n-way meet sees with the physical
+     sharing is what the model sees, and what it sees with the structural
+     sharing differs from the model in the types of symbols only. *)
+  let without_the_types_of_symbols (seen : seen) : seen =
+    match seen with
+    | Nothing_seen _ | Bottom_seen -> seen
+    | Seen ({ of_names; _ } as contents) ->
+      Seen
+        { contents with
+          of_names =
+            List.map
+              (fun (((name : MT.name), _, canonical) as entry) ->
+                match name with
+                | Name_symbol _ -> name, None, canonical
+                | Name_var _ -> entry)
+              of_names
+        }
+  in
+  let with_the_physical_sharing input =
+    with_join_sharing Oxcaml_flags.Physical (fun () ->
+        in_the_compiler n_way input)
+  in
+  let different input in_the_model in_the_compiler =
     if
+      same_seen ~threshold
+        (without_the_types_of_symbols in_the_model)
+        (without_the_types_of_symbols in_the_compiler)
+      && same_seen ~threshold in_the_model (with_the_physical_sharing input)
+    then
+      Known_to_disagree
+        ( "T7-17, with the structural sharing of joins the n-way meet loses \
+           what its cases learnt of a symbol by the reduction of a relation",
+          "what is seen differs in the types of symbols only, and is the same \
+           with the physical sharing of joins" )
+    else if
       same_seen ~threshold
         (up_to_the_alias_kept in_the_model)
         (up_to_the_alias_kept in_the_compiler)
@@ -6755,7 +6769,7 @@ let model_against_compiler (names : names) :
           | (Bottom_seen | Seen _), _ ->
             if same_seen ~threshold in_the_model in_the_compiler
             then Agree
-            else different in_the_model in_the_compiler)
+            else different input in_the_model in_the_compiler)
     };
     { name = "of which those where the meet is not bottom";
       compare =
@@ -6764,7 +6778,7 @@ let model_against_compiler (names : names) :
           | (Seen _ as in_the_model), (Seen _ as in_the_compiler) ->
             if same_seen ~threshold in_the_model in_the_compiler
             then Agree
-            else different in_the_model in_the_compiler
+            else different input in_the_model in_the_compiler
           | (Nothing_seen _ | Bottom_seen | Seen _), _ -> Not_this_comparison)
     };
     { name = "of which those where a variable that was made is mentioned";
@@ -6777,7 +6791,7 @@ let model_against_compiler (names : names) :
               (Seen { of_others = _ :: _; _ } as in_the_compiler) ) ->
             if same_seen ~threshold in_the_model in_the_compiler
             then Agree
-            else different in_the_model in_the_compiler
+            else different input in_the_model in_the_compiler
           | (Nothing_seen _ | Bottom_seen | Seen _), _ -> Not_this_comparison)
     };
     (* The binary meet is not what the model transcribes: where it answers
@@ -10586,8 +10600,8 @@ let control_of_the_variables_of_the_meets ~seed ~count =
 
 (* A control of the comparison that runs the compiler alone with its check
    ([the_check_of_the_compiler_passes]): the steps of the scenario of T7-13 with
-   three fields ([the_meet_of_t7_13]), on which the check stops the compiler in
-   every order of the identifiers. The meet of the scenario, of the alias of the
+   three fields ([the_meet_of_t7_13]), on which the compiler stops neither
+   without the check nor with it. The meet of the scenario, of the alias of the
    variable 2 and a type, is written as an equation on the variable 2. *)
 let control_of_the_check_of_the_compiler () =
   let check what holds =
@@ -10637,15 +10651,11 @@ let control_of_the_check_of_the_compiler () =
   in
   check "without the check, the compiler does not stop on them"
     (Result.is_ok without_the_check);
-  check "with the check, it is said to stop, with the fatal error of the check"
+  check "with the check, it is said not to stop on them"
     (match the_check_of_the_compiler_passes steps with
-    | Disagree what ->
-      String.starts_with
-        ~prefix:
-          "the compiler stops: a fatal error: Trying to add equation giving \
-           concrete type on"
-        what
-    | Agree | Not_run _ | Not_this_comparison | Known_to_disagree _ -> false);
+    | Agree -> true
+    | Disagree _ | Not_run _ | Not_this_comparison | Known_to_disagree _ ->
+      false);
   check "and the check is as it was before" (Bool.equal !flag as_it_was)
 
 (* A control of what a run with the repaired test comes to
@@ -12151,7 +12161,7 @@ let () =
   Format.printf
     "The types of the compiler against the Rocq model.@.Stack allocation: \
      %s.@.Joins: with -flambda2-join-sharing structural, but where the \
-     compiler's default is named.@."
+     physical sharing is named.@."
     (if Flambda2_ui.Flambda_features.stack_allocation_enabled ()
      then "enabled"
      else "disabled");
@@ -12695,13 +12705,13 @@ let () =
   with_join_sharing Oxcaml_flags.Physical (fun () ->
       with_itself
         ~title:
-          "A type of kind value with itself, shared and not, with the \
-           compiler's default for the sharing of joins"
+          "A type of kind value with itself, shared and not, with the physical \
+           sharing of joins"
         Default_sharing;
       with_a_common_part
         ~title:
           "Two types of kind value with a common part, shared and not, with \
-           the compiler's default for the sharing of joins"
+           the physical sharing of joins"
         Default_sharing);
   joins_of_the_shape_of_t5_10 ();
   run

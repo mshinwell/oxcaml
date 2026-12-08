@@ -81,37 +81,37 @@ Stdlib__Unit: 5 symbols, 0 variables, 5 in the model
 Stdlib__Weak: 48 symbols, 0 variables, 47 in the model
 
 In all:
-  79 units read
-  3384 symbols of a unit in its .cmx file
-  3469 names in the environments
-  3469 different types of a name
-  3456 in the model
+  34 at its top, a boxed number
+  22 at its top, a mutable block
+  1 at its top, a naked immediate
+  358 at its top, a string
+  643 at its top, a variant
+  11 at its top, any value that is not null
+  27 at its top, any value that is not null, or null
   2357 at its top, closures
-  2357 with a function type that has a rec_info, which is put back for the round trip from the compiler
-  3456 the round trip from the model (to the compiler and back): agree
-  3456 kind: agree
-  3456 get_alias_opt: agree
-  3456 is_obviously_bottom: agree
-  3456 is_obviously_unknown: agree
+  3 at its top, unknown
+  3469 different types of a name
   3456 free_variables against free_names, without shadowed bindings: agree
   3456 free_variables includes free_names, with shadowed bindings: agree
-  3456 must_be_singleton: agree
-  3345 is_alias_of_name, of each name that the type mentions at its top: not run, the type mentions no variable and is no alias
   3456 free_variables, with the variables of what the converter drops, against free_names: agree
-  3456 the round trip from the compiler, as printed: agree
-  3456 the round trip from the compiler, for the compiler's equality: agree
-  3456 the round trip from the compiler, for Type_grammar.equal: agree
-  3456 type_well_formed: agree
-  643 at its top, a variant
-  85 variables of a unit in its .cmx file
+  3456 get_alias_opt: agree
+  3456 in the model
   111 is_alias_of_name, of each name that the type mentions at its top: agree
+  3345 is_alias_of_name, of each name that the type mentions at its top: not run, the type mentions no variable and is no alias
+  3456 is_obviously_bottom: agree
+  3456 is_obviously_unknown: agree
+  3456 kind: agree
+  3456 must_be_singleton: agree
+  3469 names in the environments
   13 not in the model: a type of arrays
-  358 at its top, a string
-  27 at its top, any value that is not null, or null
-  22 at its top, a mutable block
-  11 at its top, any value that is not null
-  34 at its top, a boxed number
-  1 at its top, a naked immediate
-  3 at its top, unknown
+  3384 symbols of a unit in its .cmx file
+  3456 the round trip from the compiler, as printed: agree
+  3456 the round trip from the compiler, for Type_grammar.equal: agree
+  3456 the round trip from the compiler, for the compiler's equality: agree
+  3456 the round trip from the model (to the compiler and back): agree
+  3456 type_well_formed: agree
+  79 units read
+  85 variables of a unit in its .cmx file
+  2357 with a function type that has a rec_info, which is put back for the round trip from the compiler
 
 No disagreement.
