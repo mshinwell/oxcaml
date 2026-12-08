@@ -1392,7 +1392,8 @@ says so. Only the labels that this tree cites are listed.
   (`lift_variables_of_single_case`).
 - **T4-10.** `add_concrete_equation_on_canonical_name` takes the name to
   be canonical after the meet that it runs in between.
-  The compiler of this tree has it mended (see T7-13).
+  The compiler of this tree has it mended (see T7-13), and the model
+  has the same mend (`Meet_env.record_result`, `FlambdaMeetEnv.v`).
 - **T4-11.** In the model, `Typing_env.add_equations_on_params` may give
   a later parameter that the environment does not know a variable that
   the join made; whether the compiler can is not settled.
@@ -1567,8 +1568,8 @@ says so. Only the labels that this tree cites are listed.
   the meet is bottom with the binary meet and with the n-way meet, as
   the model answers, the check refuses nothing, and on the equations
   of the second shape no name is left with a type that is no alias
-  and a canonical element that is not itself. The model with the
-  compiler's choices still leaves one there: it has no choice for it.
+  and a canonical element that is not itself. The model has the same
+  mend (`Meet_env.record_result`) and leaves no such name there.
 - **T7-14.** On a line of five equations on four values the model's meet
   answers bottom and neither meet of the compiler does, in each of the
   twenty-four orders of the identifiers of its four variables: a

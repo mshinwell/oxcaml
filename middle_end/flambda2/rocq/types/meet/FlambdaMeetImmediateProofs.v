@@ -373,13 +373,15 @@ Proof.
       simple_of_kind tenv (simple_of_name n) (kind ty)
       ∨ result = Or_bottom.Ok menv).
   { intros n' Hcanonical Hdelay.
-    unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name in Hdelay.
+    unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name,
+      Meet_env.add_or_delay_concrete_equation_on_canonical_name_with
+      in Hdelay.
     destruct (Keyed.among name_eqb n'
                 (Meet_env.adding_equations_for_names menv)).
     { right. injection Hdelay as <-. reflexivity. }
     left.
     unfold Meet_env.adding_equation_for_name,
-      Meet_env.add_concrete_equation_on_canonical_name in Hdelay.
+      Meet_env.add_concrete_equation_on_canonical_name_with in Hdelay.
     cbn [Meet_env.typing_env] in Hdelay. fold tenv in Hdelay.
     destruct (Typing_env.find tenv n' (Some (Expanded_type.kind expanded)))
       as [ existing | ] eqn:Hfind; [ | discriminate Hdelay ].
@@ -390,7 +392,8 @@ Proof.
               (simple_of_name n)) as [ x | sym | c ] eqn:Hcanonical.
   - destruct (Hname (Name_var x) eq_refl Hadd) as [ H | H ]; auto.
   - destruct (Hname (Name_symbol sym) eq_refl Hadd) as [ H | H ]; auto.
-  - unfold Meet_env.add_concrete_equation_on_const in Hadd.
+  - cbn [Meet_env.add_or_delay_concrete_equation_on_canonical_fuel] in Hadd.
+    unfold Meet_env.add_concrete_equation_on_const in Hadd.
     destruct (kind_eqb (kind_of_const c) (kind ty)) eqn:Hkinds.
     { left. apply kind_eqb_eq in Hkinds.
       apply (kind_of_canonical tenv _ _ Hinvariant Hkinded).

@@ -476,12 +476,13 @@ Proof.
   cbv iota.
   (* The block type goes to [m], whose type is the block type. *)
   unfold Meet_env.map_typing_env, Meet_env.with_typing_env.
+  unfold Meet_env.add_or_delay_concrete_equation_on_canonical.
   cbn [Meet_env.typing_env Meet_env.adding_equations_for_names
     Meet_env.names_to_avoid Meet_env.create
-    Meet_env.add_or_delay_concrete_equation_on_canonical].
-  unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name,
+    Meet_env.add_or_delay_concrete_equation_on_canonical_fuel].
+  unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name_with,
     Meet_env.adding_equation_for_name,
-    Meet_env.add_concrete_equation_on_canonical_name.
+    Meet_env.add_concrete_equation_on_canonical_name_with.
   cbn [Meet_env.adding_equations_for_names Keyed.among existsb
     Meet_env.typing_env].
   rewrite (kind_of_non_alias_type _ _ Hexpand).

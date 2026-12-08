@@ -271,7 +271,7 @@ Definition n_way_join_env_extension_well_formed : Prop :=
    each, a constant that is the canonical element of a [Simple] of a kind
    is of that kind ([constants_of_kind]). It would follow if the type of
    each name that is not canonical were the alias type of its canonical
-   element, which the compiler does not always give (discrepancy T4-10). *)
+   element; that is not assumed here. *)
 (* CR mshinwell: this is a premise about kinds, and the compiler does
    not check it: [Expand_head] answers the type of a constant that is
    the canonical element of an alias, whatever the kind of the alias

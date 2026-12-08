@@ -759,9 +759,7 @@ Proof.
   unfold Meet_env.replace_concrete_equation in Hreplace.
   destruct (must_be_singleton ty) as [ [ const | ] | ];
     [ | | discriminate Hreplace ]; cbn in Hreplace.
-  - destruct (Aliases.canonical (Typing_env.aliases tenv) (simple_of_name n));
-      [ | discriminate Hreplace ].
-    destruct (Typing_env.add_alias tenv (simple_of_name n) (Const const))
+  - destruct (Typing_env.add_alias tenv (simple_of_name n) (Const const))
       as [ [ | result | ] | ] eqn:Hadd; try discriminate Hreplace.
     cbn in Hreplace.
     destruct (name_eqb (Typing_env.demoted_name result) n
@@ -855,7 +853,7 @@ Proof.
     + intros m k' Hin. destruct Hin.
 Qed.
 
-(* [replace_concrete_equation]. *)
+(* [replace_concrete_equation], of a name that is canonical. *)
 Lemma replace_concrete_equation_keeps (tenv tenv' : Typing_env.t) (n : name)
     (ty : flambda_type) :
   typing_env_fits tenv ->
@@ -864,17 +862,16 @@ Lemma replace_concrete_equation_keeps (tenv tenv' : Typing_env.t) (n : name)
   get_alias_opt ty = None ->
   is_obviously_unknown ty = false ->
   is_obviously_bottom ty = false ->
+  is_canonical (Typing_env.aliases tenv) (simple_of_name n) ->
   Meet_env.replace_concrete_equation tenv n ty = Some tenv' ->
   tenv_extends tenv tenv' ∧ typing_env_fits tenv'.
 Proof.
-  intros Hfits Hty Hkind Hconcrete Hunknown Hbottom Hreplace.
+  intros Hfits Hty Hkind Hconcrete Hunknown Hbottom Hcanonical Hreplace.
   assert (Hinvariant := proj1 Hfits).
   unfold Meet_env.replace_concrete_equation in Hreplace.
   destruct (must_be_singleton ty) as [ [ const | ] | ] eqn:Hsingleton;
     [ | | discriminate Hreplace ]; cbn in Hreplace.
   - (* The name becomes an alias of the constant. *)
-    destruct (Aliases.canonical (Typing_env.aliases tenv) (simple_of_name n))
-      eqn:Hcanonical; [ | discriminate Hreplace ].
     destruct (Typing_env.add_alias tenv (simple_of_name n) (Const const))
       as [ [ | result | ] | ] eqn:Hadd; try discriminate Hreplace.
     cbn in Hreplace.
@@ -923,198 +920,6 @@ Proof.
     + apply (replace_equation_fits tenv n ty Hinvariant Hkind Hfits
                Hty); try assumption.
       intros s Hs. rewrite Hconcrete in Hs. discriminate Hs.
-Qed.
-
-(* The meet that the functions are given. *)
-Variable mh : meet_expanded_head.
-Hypothesis Hmh : meet_expanded_head_keeps mh.
-
-Lemma simple_of_kind_of_find (tenv : Typing_env.t) (n : name)
-    (kind : flambda_kind) (ty : flambda_type) :
-  Typing_env.find tenv n (Some kind) = Some ty ->
-  simple_of_kind tenv (simple_of_name n) kind.
-Proof. intros Hfind. destruct n; exists ty; exact Hfind. Qed.
-
-(* [add_concrete_equation_on_canonical_name]. *)
-Lemma add_concrete_equation_on_canonical_name_keeps (menv menv' : Meet_env.t)
-    (n : name) (ty : Expanded_type.t) :
-  typing_env_fits (Meet_env.typing_env menv) ->
-  type_fits (Meet_env.typing_env menv)
-    (Expanded_type.to_type ty) ->
-  Expanded_type.kind ty = kind (Expanded_type.to_type ty) ->
-  Meet_env.add_concrete_equation_on_canonical_name true menv n ty mh
-  = Some (Or_bottom.Ok menv') ->
-  meet_env_steps menv menv'
-  ∧ typing_env_fits (Meet_env.typing_env menv').
-Proof.
-  intros Hfits Hty Hcoherent Hadd.
-  unfold Meet_env.add_concrete_equation_on_canonical_name in Hadd.
-  destruct (Typing_env.find (Meet_env.typing_env menv) n
-              (Some (Expanded_type.kind ty)))
-    as [ existing | ] eqn:Hfind; [ | discriminate Hadd ].
-  cbn in Hadd.
-  destruct (Expanded_type.of_non_alias_type existing)
-    as [ existing_ty | ] eqn:Hexisting; [ | discriminate Hadd ].
-  cbn in Hadd.
-  destruct (mh menv ty existing_ty) as [ result | ] eqn:Hmeet;
-    [ | discriminate Hadd ].
-  cbn in Hadd.
-  destruct result as [ r0 | r menv1 ]; [ discriminate Hadd | ].
-  assert (Hinputs :
-    meet_inputs_well_formed (Meet_env.typing_env menv)
-      (Expanded_type.to_type ty) (Expanded_type.to_type existing_ty)).
-  { split; [ exact Hfits | ]. split; [ exact Hty | ]. split.
-    - exact (type_fits_of_non_alias _ _ _ Hexisting
-               (find_type_fits _ _ _ _ Hfits Hfind)).
-    - rewrite (proj2 (of_non_alias_type_kind _ _ Hexisting)).
-      rewrite (find_kind _ _ _ _ Hfind). symmetry. exact Hcoherent. }
-  destruct (Hmh menv menv1 ty existing_ty r Hinputs Hmeet)
-    as (Hextends1 & Hfits1 & Hanswer & Hkind_answer & Hnot_bottom
-        & Hunknown & Hnames1).
-  assert (Hreplace :
-    ∀ (answer : Expanded_type.t) (tenv2 : Typing_env.t),
-      extract_value r ty existing_ty = answer ->
-      (r = Left_input ∨ r = New_result answer) ->
-      Meet_env.replace_concrete_equation (Meet_env.typing_env menv1) n
-        (Expanded_type.to_type answer)
-      = Some tenv2 ->
-      meet_env_steps menv (Meet_env.with_typing_env menv1 tenv2)
-      ∧ typing_env_fits tenv2).
-  { intros answer tenv2 Hextract Hr Hreplace. rewrite Hextract in *.
-    assert (Hkind_n :
-      simple_of_kind (Meet_env.typing_env menv1) (simple_of_name n)
-        (kind (Expanded_type.to_type answer))).
-    { rewrite Hkind_answer, <- Hcoherent.
-      apply (proj1 (proj2 (proj2 (proj2 (proj2
-               (meet_env_extends_tenv _ _ Hextends1)))))).
-      exact (simple_of_kind_of_find _ _ _ _ Hfind). }
-    destruct (replace_concrete_equation_keeps _ tenv2 n _ Hfits1 Hanswer
-                Hkind_n (get_alias_opt_to_type answer))
-      as [Hextends2 Hfits2]; try assumption.
-    - destruct (is_obviously_unknown (Expanded_type.to_type answer));
-        [ | reflexivity ].
-      destruct (Hunknown eq_refl) as [ -> | -> ];
-        destruct Hr as [ Hr | Hr ]; discriminate Hr.
-    - split; [ | exact Hfits2 ].
-      exact (meet_env_steps_trans _ _ _ (conj Hextends1 Hnames1)
-               (meet_env_steps_with menv1 tenv2 Hextends2
-                  (replace_concrete_equation_no_new _ _ _ _ Hreplace))). }
-  destruct r as [ | | | answer ].
-  - destruct (Meet_env.replace_concrete_equation (Meet_env.typing_env menv1)
-                n (Expanded_type.to_type ty))
-      as [ tenv2 | ] eqn:Hreplaced; [ | discriminate Hadd ].
-    injection Hadd as <-.
-    exact (Hreplace ty tenv2 eq_refl (or_introl eq_refl) Hreplaced).
-  - injection Hadd as <-. exact (conj (conj Hextends1 Hnames1) Hfits1).
-  - injection Hadd as <-. exact (conj (conj Hextends1 Hnames1) Hfits1).
-  - destruct (Meet_env.replace_concrete_equation (Meet_env.typing_env menv1)
-                n (Expanded_type.to_type answer))
-      as [ tenv2 | ] eqn:Hreplaced; [ | discriminate Hadd ].
-    injection Hadd as <-.
-    exact (Hreplace answer tenv2 eq_refl (or_intror eq_refl) Hreplaced).
-Qed.
-
-(* [adding_equation_for_name]. *)
-Lemma adding_equation_for_name_keeps (menv menv' : Meet_env.t) (n : name)
-    (f : Meet_env.t -> option (Or_bottom.t Meet_env.t)) :
-  (∀ menv1 menv2 : Meet_env.t,
-     Meet_env.typing_env menv1 = Meet_env.typing_env menv ->
-     f menv1 = Some (Or_bottom.Ok menv2) ->
-     meet_env_steps menv1 menv2
-     ∧ typing_env_fits (Meet_env.typing_env menv2)) ->
-  Meet_env.adding_equation_for_name menv n f = Some (Or_bottom.Ok menv') ->
-  meet_env_steps menv menv'
-  ∧ typing_env_fits (Meet_env.typing_env menv').
-Proof.
-  intros Hf Hadding. unfold Meet_env.adding_equation_for_name in Hadding.
-  match type of Hadding with
-  | context [ f ?env ] =>
-    destruct (f env) as [ [ menv2 | ] | ] eqn:Hrun;
-      try discriminate Hadding;
-      destruct (Hf env menv2 eq_refl Hrun) as [[Hextends Hnames] Hfits]
-  end.
-  injection Hadding as <-. split; [ | exact Hfits ].
-  destruct Hextends as (Hs & Hp & Hm & Hd & Hkind & _ & Hv & Hk).
-  split; [ | exact Hnames ].
-  exact (conj Hs (conj Hp (conj Hm (conj Hd (conj Hkind (conj eq_refl
-           (conj Hv Hk))))))).
-Qed.
-
-(* [add_or_delay_concrete_equation_on_canonical_name]. *)
-Lemma add_or_delay_concrete_equation_on_canonical_name_keeps
-    (menv menv' : Meet_env.t) (n : name) (ty : Expanded_type.t) :
-  typing_env_fits (Meet_env.typing_env menv) ->
-  type_fits (Meet_env.typing_env menv)
-    (Expanded_type.to_type ty) ->
-  Expanded_type.kind ty = kind (Expanded_type.to_type ty) ->
-  Meet_env.add_or_delay_concrete_equation_on_canonical_name true menv n ty mh
-  = Some (Or_bottom.Ok menv') ->
-  meet_env_steps menv menv'
-  ∧ typing_env_fits (Meet_env.typing_env menv').
-Proof.
-  intros Hfits Hty Hcoherent Hadd.
-  unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name in Hadd.
-  destruct (Keyed.among name_eqb n (Meet_env.adding_equations_for_names menv)).
-  - injection Hadd as <-.
-    split; [ apply meet_env_steps_refl | exact Hfits ].
-  - apply (adding_equation_for_name_keeps menv menv' n _) in Hadd;
-      [ exact Hadd | ].
-    intros menv1 menv2 Hsame Hrun.
-    apply (add_concrete_equation_on_canonical_name_keeps menv1 menv2 n ty);
-      try assumption; rewrite Hsame; assumption.
-Qed.
-
-(* [add_concrete_equation_on_const]. *)
-Lemma add_concrete_equation_on_const_keeps (menv menv' : Meet_env.t)
-    (const : const) (ty : Expanded_type.t) :
-  typing_env_fits (Meet_env.typing_env menv) ->
-  type_fits (Meet_env.typing_env menv)
-    (Expanded_type.to_type ty) ->
-  kind (type_for_const const) = kind (Expanded_type.to_type ty) ->
-  Meet_env.add_concrete_equation_on_const true menv const ty mh
-  = Some (Or_bottom.Ok menv') ->
-  meet_env_steps menv menv'
-  ∧ typing_env_fits (Meet_env.typing_env menv').
-Proof.
-  intros Hfits Hty Hkind Hadd.
-  unfold Meet_env.add_concrete_equation_on_const in Hadd.
-  destruct (mh menv ty (Expanded_type.create_const const))
-    as [ [ r0 | r menv1 ] | ] eqn:Hmeet; try discriminate Hadd.
-  injection Hadd as <-.
-  assert (Hinputs :
-    meet_inputs_well_formed (Meet_env.typing_env menv)
-      (Expanded_type.to_type ty)
-      (Expanded_type.to_type (Expanded_type.create_const const))).
-  { split; [ exact Hfits | ]. split; [ exact Hty | ]. split.
-    - apply type_fits_create_const.
-    - rewrite (proj2 (create_const_kind const)). symmetry. exact Hkind. }
-  destruct (Hmh menv menv1 ty _ r Hinputs Hmeet)
-    as (Hextends & Hfits1 & _ & _ & _ & _ & Hnames).
-  exact (conj (conj Hextends Hnames) Hfits1).
-Qed.
-
-(* [add_or_delay_concrete_equation_on_canonical]. *)
-Lemma add_or_delay_concrete_equation_on_canonical_keeps
-    (menv menv' : Meet_env.t) (canonical : simple) (ty : Expanded_type.t) :
-  typing_env_fits (Meet_env.typing_env menv) ->
-  type_fits (Meet_env.typing_env menv)
-    (Expanded_type.to_type ty) ->
-  Expanded_type.kind ty = kind (Expanded_type.to_type ty) ->
-  simple_of_kind (Meet_env.typing_env menv) canonical
-    (kind (Expanded_type.to_type ty)) ->
-  Meet_env.add_or_delay_concrete_equation_on_canonical true menv canonical ty
-    mh
-  = Some (Or_bottom.Ok menv') ->
-  meet_env_steps menv menv'
-  ∧ typing_env_fits (Meet_env.typing_env menv').
-Proof.
-  intros Hfits Hty Hcoherent Hkind Hadd.
-  destruct canonical as [ x | sym | const ]; cbn in Hadd.
-  - exact (add_or_delay_concrete_equation_on_canonical_name_keeps _ _ _ _
-             Hfits Hty Hcoherent Hadd).
-  - exact (add_or_delay_concrete_equation_on_canonical_name_keeps _ _ _ _
-             Hfits Hty Hcoherent Hadd).
-  - exact (add_concrete_equation_on_const_keeps _ _ _ _ Hfits Hty Hkind Hadd).
 Qed.
 
 (* ------------------------------------------------------------------------ *)
@@ -1253,6 +1058,385 @@ Proof.
     apply canonical_element_of_canonical. rewrite <- Hof.
     exact (canonical_element_canonical _ _ Hconsistent). }
   rewrite Hsame. exact Hkind'.
+Qed.
+
+(* The meet that the functions are given. *)
+Variable mh : meet_expanded_head.
+Hypothesis Hmh : meet_expanded_head_keeps mh.
+
+Lemma simple_of_kind_of_find (tenv : Typing_env.t) (n : name)
+    (kind : flambda_kind) (ty : flambda_type) :
+  Typing_env.find tenv n (Some kind) = Some ty ->
+  simple_of_kind tenv (simple_of_name n) kind.
+Proof. intros Hfind. destruct n; exists ty; exact Hfind. Qed.
+
+(* The kinds at which a name is found are one kind. *)
+Lemma find_kinds_agree (tenv : Typing_env.t) (n : name)
+    (k k' : flambda_kind) (ty ty' : flambda_type) :
+  Typing_env.find tenv n (Some k) = Some ty ->
+  Typing_env.find tenv n (Some k') = Some ty' ->
+  k = k'.
+Proof.
+  unfold Typing_env.find, Typing_env.find_with_binding_time_and_mode'.
+  destruct (Keyed.lookup name_eqb n (Typing_env.names_to_types tenv))
+    as [ [ty0 binding_time_and_mode] | ].
+  - cbn [Typing_env.check_optional_kind_matches].
+    destruct (kind_eqb k (kind ty0)) eqn:Hk; [ | discriminate ].
+    destruct (kind_eqb k' (kind ty0)) eqn:Hk'; [ | discriminate ].
+    intros _ _. unfold kind_eqb in Hk, Hk'.
+    destruct (kind_eq_dec k (kind ty0)); [ | discriminate Hk ].
+    destruct (kind_eq_dec k' (kind ty0)); [ | discriminate Hk' ].
+    congruence.
+  - destruct n as [ x | sym ]; [ discriminate | ].
+    cbn [Typing_env.check_optional_kind_matches].
+    destruct (among sym (Typing_env.defined_symbols tenv)); [ | discriminate ].
+    cbn [andb].
+    destruct (kind_eqb k (kind (fst Typing_env.initial_symbol_type))) eqn:Hk;
+      [ | discriminate ].
+    destruct (kind_eqb k' (kind (fst Typing_env.initial_symbol_type)))
+      eqn:Hk'; [ | discriminate ].
+    intros _ _. unfold kind_eqb in Hk, Hk'.
+    destruct (kind_eq_dec k (kind (fst Typing_env.initial_symbol_type)));
+      [ | discriminate Hk ].
+    destruct (kind_eq_dec k' (kind (fst Typing_env.initial_symbol_type)));
+      [ | discriminate Hk' ].
+    congruence.
+Qed.
+
+(* A name that is found at the kind of an expanded type, and is of the
+   kind of the type that the expanded type stands for: the two kinds are
+   one. *)
+Lemma found_coherent (tenv : Typing_env.t) (n : name) (ty : Expanded_type.t)
+    (existing : flambda_type) :
+  simple_of_kind tenv (simple_of_name n) (kind (Expanded_type.to_type ty)) ->
+  Typing_env.find tenv n (Some (Expanded_type.kind ty)) = Some existing ->
+  Expanded_type.kind ty = kind (Expanded_type.to_type ty).
+Proof.
+  intros Hkind Hfind.
+  destruct n as [ x | sym ]; destruct Hkind as [ty0 Hty0];
+    exact (find_kinds_agree _ _ _ _ _ _ Hfind Hty0).
+Qed.
+
+(* What the recursive call of the group is asked to keep: the statement
+   of [add_or_delay_concrete_equation_on_canonical_keeps], below, of a
+   function that has the meet already. *)
+Definition add_to_canonical_keeps (add : Meet_env.add_to_canonical) : Prop :=
+  ∀ (menv menv' : Meet_env.t) (canonical : simple) (ty : Expanded_type.t),
+    typing_env_fits (Meet_env.typing_env menv) ->
+    type_fits (Meet_env.typing_env menv) (Expanded_type.to_type ty) ->
+    simple_of_kind (Meet_env.typing_env menv) canonical
+      (kind (Expanded_type.to_type ty)) ->
+    add menv canonical ty = Some (Or_bottom.Ok menv') ->
+    meet_env_steps menv menv'
+    ∧ typing_env_fits (Meet_env.typing_env menv').
+
+(* [adding_equation_for_name]. *)
+Lemma adding_equation_for_name_keeps (menv menv' : Meet_env.t) (n : name)
+    (f : Meet_env.t -> option (Or_bottom.t Meet_env.t)) :
+  (∀ menv1 menv2 : Meet_env.t,
+     Meet_env.typing_env menv1 = Meet_env.typing_env menv ->
+     f menv1 = Some (Or_bottom.Ok menv2) ->
+     meet_env_steps menv1 menv2
+     ∧ typing_env_fits (Meet_env.typing_env menv2)) ->
+  Meet_env.adding_equation_for_name menv n f = Some (Or_bottom.Ok menv') ->
+  meet_env_steps menv menv'
+  ∧ typing_env_fits (Meet_env.typing_env menv').
+Proof.
+  intros Hf Hadding. unfold Meet_env.adding_equation_for_name in Hadding.
+  match type of Hadding with
+  | context [ f ?env ] =>
+    destruct (f env) as [ [ menv2 | ] | ] eqn:Hrun;
+      try discriminate Hadding;
+      destruct (Hf env menv2 eq_refl Hrun) as [[Hextends Hnames] Hfits]
+  end.
+  injection Hadding as <-. split; [ | exact Hfits ].
+  destruct Hextends as (Hs & Hp & Hm & Hd & Hkind & _ & Hv & Hk).
+  split; [ | exact Hnames ].
+  exact (conj Hs (conj Hp (conj Hm (conj Hd (conj Hkind (conj eq_refl
+           (conj Hv Hk))))))).
+Qed.
+
+(* [add_concrete_equation_on_const]. *)
+Lemma add_concrete_equation_on_const_keeps (menv menv' : Meet_env.t)
+    (const : const) (ty : Expanded_type.t) :
+  typing_env_fits (Meet_env.typing_env menv) ->
+  type_fits (Meet_env.typing_env menv)
+    (Expanded_type.to_type ty) ->
+  kind (type_for_const const) = kind (Expanded_type.to_type ty) ->
+  Meet_env.add_concrete_equation_on_const true menv const ty mh
+  = Some (Or_bottom.Ok menv') ->
+  meet_env_steps menv menv'
+  ∧ typing_env_fits (Meet_env.typing_env menv').
+Proof.
+  intros Hfits Hty Hkind Hadd.
+  unfold Meet_env.add_concrete_equation_on_const in Hadd.
+  destruct (mh menv ty (Expanded_type.create_const const))
+    as [ [ r0 | r menv1 ] | ] eqn:Hmeet; try discriminate Hadd.
+  injection Hadd as <-.
+  assert (Hinputs :
+    meet_inputs_well_formed (Meet_env.typing_env menv)
+      (Expanded_type.to_type ty)
+      (Expanded_type.to_type (Expanded_type.create_const const))).
+  { split; [ exact Hfits | ]. split; [ exact Hty | ]. split.
+    - apply type_fits_create_const.
+    - rewrite (proj2 (create_const_kind const)). symmetry. exact Hkind. }
+  destruct (Hmh menv menv1 ty _ r Hinputs Hmeet)
+    as (Hextends & Hfits1 & _ & _ & _ & _ & Hnames).
+  exact (conj (conj Hextends Hnames) Hfits1).
+Qed.
+
+(* [record_result]: the type that a meet answered goes to the name, or
+   to the canonical element that the meet gave the name. *)
+Lemma record_result_keeps (add : Meet_env.add_to_canonical)
+    (menv menv' : Meet_env.t) (n : name) (answer : Expanded_type.t) :
+  add_to_canonical_keeps add ->
+  typing_env_fits (Meet_env.typing_env menv) ->
+  type_fits (Meet_env.typing_env menv) (Expanded_type.to_type answer) ->
+  simple_of_kind (Meet_env.typing_env menv) (simple_of_name n)
+    (kind (Expanded_type.to_type answer)) ->
+  is_obviously_unknown (Expanded_type.to_type answer) = false ->
+  is_obviously_bottom (Expanded_type.to_type answer) = false ->
+  Meet_env.record_result add menv n answer = Some (Or_bottom.Ok menv') ->
+  meet_env_steps menv menv'
+  ∧ typing_env_fits (Meet_env.typing_env menv').
+Proof.
+  intros Hadd_keeps Hfits Hty Hkind Hunknown Hbottom Hrecord.
+  unfold Meet_env.record_result in Hrecord. cbv zeta in Hrecord.
+  assert (Hinvariant := proj1 Hfits).
+  assert (Hkinded := proj1 (proj2 (proj1 (proj2 (proj2 Hfits))))).
+  destruct (canonical_of_kind _ (simple_of_name n) _ Hinvariant Hkinded Hkind)
+    as [Hcanonical Hkind_canonical].
+  destruct (simple_equal
+              (Typing_env.get_canonical_simple_ignoring_name_mode
+                 (Meet_env.typing_env menv) (simple_of_name n))
+              (simple_of_name n)) eqn:Hsame.
+  - apply simple_equal_eq in Hsame. rewrite Hsame in Hcanonical.
+    destruct (Meet_env.replace_concrete_equation (Meet_env.typing_env menv) n
+                (Expanded_type.to_type answer))
+      as [ tenv2 | ] eqn:Hreplace; [ | discriminate Hrecord ].
+    injection Hrecord as <-.
+    destruct (replace_concrete_equation_keeps _ tenv2 n _ Hfits Hty Hkind
+                (get_alias_opt_to_type answer) Hunknown Hbottom Hcanonical
+                Hreplace)
+      as [Hextends2 Hfits2].
+    split; [ | exact Hfits2 ].
+    exact (meet_env_steps_with menv tenv2 Hextends2
+             (replace_concrete_equation_no_new _ _ _ _ Hreplace)).
+  - exact (Hadd_keeps menv menv' _ answer Hfits Hty Hkind_canonical Hrecord).
+Qed.
+
+(* The body of [add_concrete_equation_on_canonical_name], of a name that
+   is of the kind of the type. *)
+Lemma add_concrete_equation_on_canonical_name_with_keeps
+    (add : Meet_env.add_to_canonical) (menv menv' : Meet_env.t) (n : name)
+    (ty : Expanded_type.t) :
+  add_to_canonical_keeps add ->
+  typing_env_fits (Meet_env.typing_env menv) ->
+  type_fits (Meet_env.typing_env menv)
+    (Expanded_type.to_type ty) ->
+  simple_of_kind (Meet_env.typing_env menv) (simple_of_name n)
+    (kind (Expanded_type.to_type ty)) ->
+  Meet_env.add_concrete_equation_on_canonical_name_with add true menv n ty mh
+  = Some (Or_bottom.Ok menv') ->
+  meet_env_steps menv menv'
+  ∧ typing_env_fits (Meet_env.typing_env menv').
+Proof.
+  intros Hadd_keeps Hfits Hty Hkind Hadd.
+  unfold Meet_env.add_concrete_equation_on_canonical_name_with in Hadd.
+  destruct (Typing_env.find (Meet_env.typing_env menv) n
+              (Some (Expanded_type.kind ty)))
+    as [ existing | ] eqn:Hfind; [ | discriminate Hadd ].
+  assert (Hcoherent := found_coherent _ _ _ _ Hkind Hfind).
+  cbv beta iota zeta in Hadd.
+  destruct (Expanded_type.of_non_alias_type existing)
+    as [ existing_ty | ] eqn:Hexisting; [ | discriminate Hadd ].
+  cbv beta iota zeta in Hadd.
+  destruct (mh menv ty existing_ty) as [ result | ] eqn:Hmeet;
+    [ | discriminate Hadd ].
+  cbv beta iota zeta in Hadd.
+  destruct result as [ r0 | r menv1 ]; [ discriminate Hadd | ].
+  assert (Hinputs :
+    meet_inputs_well_formed (Meet_env.typing_env menv)
+      (Expanded_type.to_type ty) (Expanded_type.to_type existing_ty)).
+  { split; [ exact Hfits | ]. split; [ exact Hty | ]. split.
+    - exact (type_fits_of_non_alias _ _ _ Hexisting
+               (find_type_fits _ _ _ _ Hfits Hfind)).
+    - rewrite (proj2 (of_non_alias_type_kind _ _ Hexisting)).
+      rewrite (find_kind _ _ _ _ Hfind). symmetry. exact Hcoherent. }
+  destruct (Hmh menv menv1 ty existing_ty r Hinputs Hmeet)
+    as (Hextends1 & Hfits1 & Hanswer & Hkind_answer & Hnot_bottom
+        & Hunknown & Hnames1).
+  assert (Hrecord :
+    ∀ answer : Expanded_type.t,
+      extract_value r ty existing_ty = answer ->
+      (r = Left_input ∨ r = New_result answer) ->
+      Meet_env.record_result add menv1 n answer = Some (Or_bottom.Ok menv') ->
+      meet_env_steps menv menv'
+      ∧ typing_env_fits (Meet_env.typing_env menv')).
+  { intros answer Hextract Hr Hrecord. rewrite Hextract in *.
+    assert (Hkind_n :
+      simple_of_kind (Meet_env.typing_env menv1) (simple_of_name n)
+        (kind (Expanded_type.to_type answer))).
+    { rewrite Hkind_answer.
+      apply (proj1 (proj2 (proj2 (proj2 (proj2
+               (meet_env_extends_tenv _ _ Hextends1)))))).
+      exact Hkind. }
+    destruct (record_result_keeps add menv1 menv' n answer Hadd_keeps Hfits1
+                Hanswer Hkind_n)
+      as [Hsteps2 Hfits2]; try assumption.
+    - destruct (is_obviously_unknown (Expanded_type.to_type answer));
+        [ | reflexivity ].
+      destruct (Hunknown eq_refl) as [ -> | -> ];
+        destruct Hr as [ Hr | Hr ]; discriminate Hr.
+    - split; [ | exact Hfits2 ].
+      exact (meet_env_steps_trans _ _ _ (conj Hextends1 Hnames1) Hsteps2). }
+  destruct r as [ | | | answer ].
+  - exact (Hrecord ty eq_refl (or_introl eq_refl) Hadd).
+  - injection Hadd as <-. exact (conj (conj Hextends1 Hnames1) Hfits1).
+  - injection Hadd as <-. exact (conj (conj Hextends1 Hnames1) Hfits1).
+  - exact (Hrecord answer eq_refl (or_intror eq_refl) Hadd).
+Qed.
+
+(* The same, of an expanded type that has the kind of the type it stands
+   for. *)
+Lemma add_concrete_equation_on_canonical_name_with_keeps_coherent
+    (add : Meet_env.add_to_canonical) (menv menv' : Meet_env.t) (n : name)
+    (ty : Expanded_type.t) :
+  add_to_canonical_keeps add ->
+  typing_env_fits (Meet_env.typing_env menv) ->
+  type_fits (Meet_env.typing_env menv)
+    (Expanded_type.to_type ty) ->
+  Expanded_type.kind ty = kind (Expanded_type.to_type ty) ->
+  Meet_env.add_concrete_equation_on_canonical_name_with add true menv n ty mh
+  = Some (Or_bottom.Ok menv') ->
+  meet_env_steps menv menv'
+  ∧ typing_env_fits (Meet_env.typing_env menv').
+Proof.
+  intros Hadd_keeps Hfits Hty Hcoherent Hadd.
+  apply (add_concrete_equation_on_canonical_name_with_keeps add menv menv' n
+           ty Hadd_keeps Hfits Hty); [ | exact Hadd ].
+  unfold Meet_env.add_concrete_equation_on_canonical_name_with in Hadd.
+  destruct (Typing_env.find (Meet_env.typing_env menv) n
+              (Some (Expanded_type.kind ty)))
+    as [ existing | ] eqn:Hfind; [ | discriminate Hadd ].
+  rewrite <- Hcoherent. exact (simple_of_kind_of_find _ _ _ _ Hfind).
+Qed.
+
+(* The body of [add_or_delay_concrete_equation_on_canonical_name]. *)
+Lemma add_or_delay_concrete_equation_on_canonical_name_with_keeps
+    (add : Meet_env.add_to_canonical) (menv menv' : Meet_env.t) (n : name)
+    (ty : Expanded_type.t) :
+  add_to_canonical_keeps add ->
+  typing_env_fits (Meet_env.typing_env menv) ->
+  type_fits (Meet_env.typing_env menv)
+    (Expanded_type.to_type ty) ->
+  simple_of_kind (Meet_env.typing_env menv) (simple_of_name n)
+    (kind (Expanded_type.to_type ty)) ->
+  Meet_env.add_or_delay_concrete_equation_on_canonical_name_with add true menv
+    n ty mh
+  = Some (Or_bottom.Ok menv') ->
+  meet_env_steps menv menv'
+  ∧ typing_env_fits (Meet_env.typing_env menv').
+Proof.
+  intros Hadd_keeps Hfits Hty Hkind Hadd.
+  unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name_with
+    in Hadd.
+  destruct (Keyed.among name_eqb n (Meet_env.adding_equations_for_names menv)).
+  - injection Hadd as <-.
+    split; [ apply meet_env_steps_refl | exact Hfits ].
+  - apply (adding_equation_for_name_keeps menv menv' n _) in Hadd;
+      [ exact Hadd | ].
+    intros menv1 menv2 Hsame Hrun.
+    apply (add_concrete_equation_on_canonical_name_with_keeps add menv1 menv2
+             n ty Hadd_keeps);
+      try assumption; rewrite Hsame; assumption.
+Qed.
+
+(* The recursive group, with any number of turns. *)
+Lemma add_or_delay_concrete_equation_on_canonical_fuel_keeps (fuel : nat) :
+  add_to_canonical_keeps
+    (fun menv canonical ty =>
+       Meet_env.add_or_delay_concrete_equation_on_canonical_fuel fuel true
+         menv canonical ty mh).
+Proof.
+  induction fuel as [ | fuel IH ];
+    intros menv menv' canonical ty Hfits Hty Hkind Hadd;
+    [ discriminate Hadd | ].
+  cbn [Meet_env.add_or_delay_concrete_equation_on_canonical_fuel] in Hadd.
+  destruct canonical as [ x | sym | const ].
+  - exact (add_or_delay_concrete_equation_on_canonical_name_with_keeps _ menv
+             menv' (Name_var x) ty IH Hfits Hty Hkind Hadd).
+  - exact (add_or_delay_concrete_equation_on_canonical_name_with_keeps _ menv
+             menv' (Name_symbol sym) ty IH Hfits Hty Hkind Hadd).
+  - exact (add_concrete_equation_on_const_keeps _ _ _ _ Hfits Hty Hkind Hadd).
+Qed.
+
+(* [add_concrete_equation_on_canonical_name]. *)
+Lemma add_concrete_equation_on_canonical_name_keeps (menv menv' : Meet_env.t)
+    (n : name) (ty : Expanded_type.t) :
+  typing_env_fits (Meet_env.typing_env menv) ->
+  type_fits (Meet_env.typing_env menv)
+    (Expanded_type.to_type ty) ->
+  Expanded_type.kind ty = kind (Expanded_type.to_type ty) ->
+  Meet_env.add_concrete_equation_on_canonical_name true menv n ty mh
+  = Some (Or_bottom.Ok menv') ->
+  meet_env_steps menv menv'
+  ∧ typing_env_fits (Meet_env.typing_env menv').
+Proof.
+  intros Hfits Hty Hcoherent Hadd.
+  exact (add_concrete_equation_on_canonical_name_with_keeps_coherent _ menv
+           menv' n ty
+           (add_or_delay_concrete_equation_on_canonical_fuel_keeps
+              (Meet_env.demotion_turns menv))
+           Hfits Hty Hcoherent Hadd).
+Qed.
+
+(* [add_or_delay_concrete_equation_on_canonical_name]. *)
+Lemma add_or_delay_concrete_equation_on_canonical_name_keeps
+    (menv menv' : Meet_env.t) (n : name) (ty : Expanded_type.t) :
+  typing_env_fits (Meet_env.typing_env menv) ->
+  type_fits (Meet_env.typing_env menv)
+    (Expanded_type.to_type ty) ->
+  Expanded_type.kind ty = kind (Expanded_type.to_type ty) ->
+  Meet_env.add_or_delay_concrete_equation_on_canonical_name true menv n ty mh
+  = Some (Or_bottom.Ok menv') ->
+  meet_env_steps menv menv'
+  ∧ typing_env_fits (Meet_env.typing_env menv').
+Proof.
+  intros Hfits Hty Hcoherent Hadd.
+  unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name,
+    Meet_env.add_or_delay_concrete_equation_on_canonical_name_with in Hadd.
+  destruct (Keyed.among name_eqb n (Meet_env.adding_equations_for_names menv)).
+  - injection Hadd as <-.
+    split; [ apply meet_env_steps_refl | exact Hfits ].
+  - apply (adding_equation_for_name_keeps menv menv' n _) in Hadd;
+      [ exact Hadd | ].
+    intros menv1 menv2 Hsame Hrun.
+    apply (add_concrete_equation_on_canonical_name_with_keeps_coherent _ menv1
+             menv2 n ty
+             (add_or_delay_concrete_equation_on_canonical_fuel_keeps
+                (Meet_env.demotion_turns menv)));
+      try assumption; rewrite Hsame; assumption.
+Qed.
+
+(* [add_or_delay_concrete_equation_on_canonical]. *)
+Lemma add_or_delay_concrete_equation_on_canonical_keeps
+    (menv menv' : Meet_env.t) (canonical : simple) (ty : Expanded_type.t) :
+  typing_env_fits (Meet_env.typing_env menv) ->
+  type_fits (Meet_env.typing_env menv)
+    (Expanded_type.to_type ty) ->
+  Expanded_type.kind ty = kind (Expanded_type.to_type ty) ->
+  simple_of_kind (Meet_env.typing_env menv) canonical
+    (kind (Expanded_type.to_type ty)) ->
+  Meet_env.add_or_delay_concrete_equation_on_canonical true menv canonical ty
+    mh
+  = Some (Or_bottom.Ok menv') ->
+  meet_env_steps menv menv'
+  ∧ typing_env_fits (Meet_env.typing_env menv').
+Proof.
+  intros Hfits Hty _ Hkind Hadd.
+  exact (add_or_delay_concrete_equation_on_canonical_fuel_keeps _ menv menv'
+           canonical ty Hfits Hty Hkind Hadd).
 Qed.
 
 (* ------------------------------------------------------------------------ *)
@@ -1971,10 +2155,12 @@ Hypothesis Hsound : meet_expanded_head_sound mh.
 Variable statics : static_env.
 Hypothesis Hstatics : statics_valid statics.
 
-(* [replace_concrete_equation]: the name has a value, of the type. *)
+(* [replace_concrete_equation], of a name that is canonical: the name has
+   a value, of the type. *)
 Lemma replace_concrete_equation_sound (tenv tenv' : Typing_env.t) (n : name)
     (ty : flambda_type) (valuation : env) (v : value) :
   aliases_consistent (Typing_env.aliases tenv) ->
+  is_canonical (Typing_env.aliases tenv) (simple_of_name n) ->
   typing_env_satisfied_strictly statics valuation tenv ->
   value_of_name valuation n = Some v ->
   type_satisfied statics valuation v ty ->
@@ -1982,13 +2168,11 @@ Lemma replace_concrete_equation_sound (tenv tenv' : Typing_env.t) (n : name)
   typing_env_satisfied_strictly statics valuation tenv'
   ∧ keeps_equations_valued tenv tenv' valuation valuation.
 Proof.
-  intros Hconsistent Hsatisfied Hvalue Hty Hreplace.
+  intros Hconsistent Hcanonical Hsatisfied Hvalue Hty Hreplace.
   unfold Meet_env.replace_concrete_equation in Hreplace.
   destruct (must_be_singleton ty) as [ [ const | ] | ] eqn:Hsing;
     [ | | discriminate Hreplace ]; cbn in Hreplace.
-  - destruct (Aliases.canonical (Typing_env.aliases tenv) (simple_of_name n))
-      eqn:Hcanonical; [ | discriminate Hreplace ].
-    destruct (Typing_env.add_alias tenv (simple_of_name n) (Const const))
+  - destruct (Typing_env.add_alias tenv (simple_of_name n) (Const const))
       as [ [ | result | ] | ] eqn:Hadd; try discriminate Hreplace.
     cbn in Hreplace.
     destruct (name_eqb (Typing_env.demoted_name result) n
@@ -2028,122 +2212,22 @@ Proof.
     + exact (replace_equation_valued tenv n ty valuation v Hvalue).
 Qed.
 
-(* [add_concrete_equation_on_canonical_name]. *)
-Lemma add_concrete_equation_on_canonical_name_sound (menv : Meet_env.t)
-    (n : name) (ty : Expanded_type.t) (valuation : env) (v : value)
-    (result : Or_bottom.t Meet_env.t) :
-  typing_env_fits (Meet_env.typing_env menv) ->
-  type_fits (Meet_env.typing_env menv) (Expanded_type.to_type ty) ->
-  Expanded_type.kind ty = kind (Expanded_type.to_type ty) ->
-  typing_env_satisfied_strictly statics valuation (Meet_env.typing_env menv) ->
-  value_of_name valuation n = Some v ->
-  type_satisfied statics valuation v (Expanded_type.to_type ty) ->
-  Meet_env.add_concrete_equation_on_canonical_name true menv n ty mh
-  = Some result ->
-  meet_env_sound statics valuation menv result.
-Proof.
-  intros Hfits Hty Hcoherent Hsatisfied Hvalue Hv Hadd.
-  unfold Meet_env.add_concrete_equation_on_canonical_name in Hadd.
-  destruct (Typing_env.find (Meet_env.typing_env menv) n
-              (Some (Expanded_type.kind ty)))
-    as [ existing | ] eqn:Hfind; [ | discriminate Hadd ].
-  cbn in Hadd.
-  destruct (Expanded_type.of_non_alias_type existing)
-    as [ existing_ty | ] eqn:Hexisting; [ | discriminate Hadd ].
-  cbn in Hadd.
-  destruct (mh menv ty existing_ty) as [ result0 | ] eqn:Hmeet;
-    [ | discriminate Hadd ].
-  cbn in Hadd.
-  assert (Hinputs :
-    meet_inputs_well_formed (Meet_env.typing_env menv)
-      (Expanded_type.to_type ty) (Expanded_type.to_type existing_ty)).
-  { split; [ exact Hfits | ]. split; [ exact Hty | ]. split.
-    - exact (type_fits_of_non_alias _ _ _ Hexisting
-               (find_type_fits _ _ _ _ Hfits Hfind)).
-    - rewrite (proj2 (of_non_alias_type_kind _ _ Hexisting)).
-      rewrite (find_kind _ _ _ _ Hfind). symmetry. exact Hcoherent. }
-  assert (Hv2 :
-    type_satisfied statics valuation v (Expanded_type.to_type existing_ty)).
-  { apply (of_non_alias_type_sound _ _ _ _ _ Hexisting).
-    exact (find_satisfied_strictly statics valuation _ n _ existing v
-             Hsatisfied Hfind Hvalue). }
-  destruct (Hsound statics valuation menv ty existing_ty v result0 Hinputs
-              Hstatics Hsatisfied Hv Hv2 Hmeet)
-    as (r & menv1 & valuation1 & -> & Hextended1 & Hsatisfied1 & Hanswer
-        & Hvalued1).
-  assert (Hfits1 : typing_env_fits (Meet_env.typing_env menv1)).
-  { exact (proj1 (proj2 (Hkeeps menv menv1 ty existing_ty r Hinputs Hmeet))). }
-  assert (Hvalue1 : value_of_name valuation1 n = Some v).
-  { unfold value_of_name in *.
-    rewrite (eval_simple_extended _ _ _ _ Hextended1); [ exact Hvalue | ].
-    rewrite mem_simple_of_name.
-    exact (simple_of_kind_mem _ n _ (proj1 Hfits)
-             (simple_of_kind_of_find _ _ _ _ Hfind)). }
-  assert (Hreplace :
-    ∀ (answer : Expanded_type.t) (tenv2 : Typing_env.t),
-      extract_value r ty existing_ty = answer ->
-      Meet_env.replace_concrete_equation (Meet_env.typing_env menv1) n
-        (Expanded_type.to_type answer)
-      = Some tenv2 ->
-      meet_env_sound statics valuation menv
-        (Or_bottom.Ok (Meet_env.with_typing_env menv1 tenv2))).
-  { intros answer tenv2 Hextract Hreplace. rewrite Hextract in Hanswer.
-    destruct (replace_concrete_equation_sound _ tenv2 n _ valuation1 v
-                (invariant_aliases_consistent _ (proj1 Hfits1)) Hsatisfied1
-                Hvalue1 Hanswer Hreplace)
-      as [Hsatisfied2 Hvalued2].
-    eexists. split; [ reflexivity | ]. exists valuation1.
-    split; [ exact Hextended1 | ]. split; [ exact Hsatisfied2 | ].
-    exact (keeps_equations_valued_trans _ _ _ _ _ _ Hvalued1 Hvalued2). }
-  assert (Hsame :
-    meet_env_sound statics valuation menv (Or_bottom.Ok menv1)).
-  { eexists. split; [ reflexivity | ]. exists valuation1. auto. }
-  destruct r as [ | | | answer ].
-  - destruct (Meet_env.replace_concrete_equation (Meet_env.typing_env menv1)
-                n (Expanded_type.to_type ty))
-      as [ tenv2 | ] eqn:Hreplaced; [ | discriminate Hadd ].
-    injection Hadd as <-. exact (Hreplace ty tenv2 eq_refl Hreplaced).
-  - injection Hadd as <-. exact Hsame.
-  - injection Hadd as <-. exact Hsame.
-  - destruct (Meet_env.replace_concrete_equation (Meet_env.typing_env menv1)
-                n (Expanded_type.to_type answer))
-      as [ tenv2 | ] eqn:Hreplaced; [ | discriminate Hadd ].
-    injection Hadd as <-. exact (Hreplace answer tenv2 eq_refl Hreplaced).
-Qed.
-
-(* [add_or_delay_concrete_equation_on_canonical_name]. *)
-Lemma add_or_delay_concrete_equation_on_canonical_name_sound
-    (menv : Meet_env.t) (n : name) (ty : Expanded_type.t) (valuation : env)
-    (v : value) (result : Or_bottom.t Meet_env.t) :
-  typing_env_fits (Meet_env.typing_env menv) ->
-  type_fits (Meet_env.typing_env menv) (Expanded_type.to_type ty) ->
-  Expanded_type.kind ty = kind (Expanded_type.to_type ty) ->
-  typing_env_satisfied_strictly statics valuation (Meet_env.typing_env menv) ->
-  value_of_name valuation n = Some v ->
-  type_satisfied statics valuation v (Expanded_type.to_type ty) ->
-  Meet_env.add_or_delay_concrete_equation_on_canonical_name true menv n ty mh
-  = Some result ->
-  meet_env_sound statics valuation menv result.
-Proof.
-  intros Hfits Hty Hcoherent Hsatisfied Hvalue Hv Hadd.
-  unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name in Hadd.
-  destruct (Keyed.among name_eqb n (Meet_env.adding_equations_for_names menv)).
-  - injection Hadd as <-. exists menv. split; [ reflexivity | ].
-    exact (meet_env_added_refl statics valuation menv Hsatisfied).
-  - unfold Meet_env.adding_equation_for_name in Hadd.
-    cbv beta zeta in Hadd.
-    match type of Hadd with
-    | context [ Meet_env.add_concrete_equation_on_canonical_name ?rob ?env ?n
-                  ?ty ?meet ] =>
-      destruct (Meet_env.add_concrete_equation_on_canonical_name rob env n ty
-                  meet) as [ result0 | ] eqn:Hrun; [ | discriminate Hadd ];
-        destruct (add_concrete_equation_on_canonical_name_sound env n ty
-                    valuation v result0 Hfits Hty Hcoherent Hsatisfied Hvalue
-                    Hv Hrun) as (menv2 & -> & Hadded)
-    end.
-    cbv beta iota in Hadd. injection Hadd as <-.
-    eexists. split; [ reflexivity | exact Hadded ].
-Qed.
+(* What the recursive call of the group is asked to be sound for: the
+   statement of [add_or_delay_concrete_equation_on_canonical_sound],
+   below, of a function that has the meet already. *)
+Definition add_to_canonical_sound (add : Meet_env.add_to_canonical) : Prop :=
+  ∀ (menv : Meet_env.t) (canonical : simple) (ty : Expanded_type.t)
+    (valuation : env) (v : value) (result : Or_bottom.t Meet_env.t),
+    typing_env_fits (Meet_env.typing_env menv) ->
+    type_fits (Meet_env.typing_env menv) (Expanded_type.to_type ty) ->
+    simple_of_kind (Meet_env.typing_env menv) canonical
+      (kind (Expanded_type.to_type ty)) ->
+    typing_env_satisfied_strictly statics valuation (Meet_env.typing_env menv)
+    ->
+    eval_simple valuation canonical = Some v ->
+    type_satisfied statics valuation v (Expanded_type.to_type ty) ->
+    add menv canonical ty = Some result ->
+    meet_env_sound statics valuation menv result.
 
 (* [add_concrete_equation_on_const]. *)
 Lemma add_concrete_equation_on_const_sound (menv : Meet_env.t) (c : const)
@@ -2178,6 +2262,294 @@ Proof.
   exists menv1. split; [ reflexivity | ]. exists valuation1. auto.
 Qed.
 
+(* [record_result]: the name and the canonical element that the meet
+   gave it have one value. *)
+Lemma record_result_sound (add : Meet_env.add_to_canonical)
+    (menv : Meet_env.t) (n : name) (answer : Expanded_type.t)
+    (valuation : env) (v : value) (result : Or_bottom.t Meet_env.t) :
+  add_to_canonical_sound add ->
+  typing_env_fits (Meet_env.typing_env menv) ->
+  type_fits (Meet_env.typing_env menv) (Expanded_type.to_type answer) ->
+  simple_of_kind (Meet_env.typing_env menv) (simple_of_name n)
+    (kind (Expanded_type.to_type answer)) ->
+  typing_env_satisfied_strictly statics valuation (Meet_env.typing_env menv) ->
+  value_of_name valuation n = Some v ->
+  type_satisfied statics valuation v (Expanded_type.to_type answer) ->
+  Meet_env.record_result add menv n answer = Some result ->
+  meet_env_sound statics valuation menv result.
+Proof.
+  intros Hadd_sound Hfits Hty Hkind Hsatisfied Hvalue Hv Hrecord.
+  unfold Meet_env.record_result in Hrecord. cbv zeta in Hrecord.
+  assert (Hinvariant := proj1 Hfits).
+  assert (Hkinded := proj1 (proj2 (proj1 (proj2 (proj2 Hfits))))).
+  destruct (canonical_of_kind _ (simple_of_name n) _ Hinvariant Hkinded Hkind)
+    as [Hcanonical Hkind_canonical].
+  destruct (simple_equal
+              (Typing_env.get_canonical_simple_ignoring_name_mode
+                 (Meet_env.typing_env menv) (simple_of_name n))
+              (simple_of_name n)) eqn:Hsame.
+  - apply simple_equal_eq in Hsame. rewrite Hsame in Hcanonical.
+    destruct (Meet_env.replace_concrete_equation (Meet_env.typing_env menv) n
+                (Expanded_type.to_type answer))
+      as [ tenv2 | ] eqn:Hreplace; [ | discriminate Hrecord ].
+    injection Hrecord as <-.
+    destruct (replace_concrete_equation_sound _ tenv2 n _ valuation v
+                (invariant_aliases_consistent _ Hinvariant) Hcanonical
+                Hsatisfied Hvalue Hv Hreplace)
+      as [Hsatisfied2 Hvalued2].
+    eexists. split; [ reflexivity | ]. exists valuation.
+    split; [ apply extended_from_refl | ].
+    split; [ exact Hsatisfied2 | exact Hvalued2 ].
+  - apply (Hadd_sound menv _ answer valuation v result Hfits Hty
+             Hkind_canonical Hsatisfied); [ | exact Hv | exact Hrecord ].
+    rewrite (canonical_ignoring_name_mode_satisfied _ statics valuation _
+               (simple_of_name n) Hsatisfied).
+    exact Hvalue.
+Qed.
+
+(* The body of [add_concrete_equation_on_canonical_name], of a name that
+   is of the kind of the type. *)
+Lemma add_concrete_equation_on_canonical_name_with_sound
+    (add : Meet_env.add_to_canonical) (menv : Meet_env.t)
+    (n : name) (ty : Expanded_type.t) (valuation : env) (v : value)
+    (result : Or_bottom.t Meet_env.t) :
+  add_to_canonical_sound add ->
+  typing_env_fits (Meet_env.typing_env menv) ->
+  type_fits (Meet_env.typing_env menv) (Expanded_type.to_type ty) ->
+  simple_of_kind (Meet_env.typing_env menv) (simple_of_name n)
+    (kind (Expanded_type.to_type ty)) ->
+  typing_env_satisfied_strictly statics valuation (Meet_env.typing_env menv) ->
+  value_of_name valuation n = Some v ->
+  type_satisfied statics valuation v (Expanded_type.to_type ty) ->
+  Meet_env.add_concrete_equation_on_canonical_name_with add true menv n ty mh
+  = Some result ->
+  meet_env_sound statics valuation menv result.
+Proof.
+  intros Hadd_sound Hfits Hty Hkind Hsatisfied Hvalue Hv Hadd.
+  unfold Meet_env.add_concrete_equation_on_canonical_name_with in Hadd.
+  destruct (Typing_env.find (Meet_env.typing_env menv) n
+              (Some (Expanded_type.kind ty)))
+    as [ existing | ] eqn:Hfind; [ | discriminate Hadd ].
+  assert (Hcoherent := found_coherent _ _ _ _ Hkind Hfind).
+  cbv beta iota zeta in Hadd.
+  destruct (Expanded_type.of_non_alias_type existing)
+    as [ existing_ty | ] eqn:Hexisting; [ | discriminate Hadd ].
+  cbv beta iota zeta in Hadd.
+  destruct (mh menv ty existing_ty) as [ result0 | ] eqn:Hmeet;
+    [ | discriminate Hadd ].
+  cbv beta iota zeta in Hadd.
+  assert (Hinputs :
+    meet_inputs_well_formed (Meet_env.typing_env menv)
+      (Expanded_type.to_type ty) (Expanded_type.to_type existing_ty)).
+  { split; [ exact Hfits | ]. split; [ exact Hty | ]. split.
+    - exact (type_fits_of_non_alias _ _ _ Hexisting
+               (find_type_fits _ _ _ _ Hfits Hfind)).
+    - rewrite (proj2 (of_non_alias_type_kind _ _ Hexisting)).
+      rewrite (find_kind _ _ _ _ Hfind). symmetry. exact Hcoherent. }
+  assert (Hv2 :
+    type_satisfied statics valuation v (Expanded_type.to_type existing_ty)).
+  { apply (of_non_alias_type_sound _ _ _ _ _ Hexisting).
+    exact (find_satisfied_strictly statics valuation _ n _ existing v
+             Hsatisfied Hfind Hvalue). }
+  destruct (Hsound statics valuation menv ty existing_ty v result0 Hinputs
+              Hstatics Hsatisfied Hv Hv2 Hmeet)
+    as (r & menv1 & valuation1 & -> & Hextended1 & Hsatisfied1 & Hanswer
+        & Hvalued1).
+  destruct (Hkeeps menv menv1 ty existing_ty r Hinputs Hmeet)
+    as (Hextends1 & Hfits1 & Hanswer_fits & Hkind_answer & _).
+  assert (Htenv1 := meet_env_extends_tenv _ _ Hextends1).
+  assert (Hvalue1 : value_of_name valuation1 n = Some v).
+  { unfold value_of_name in *.
+    rewrite (eval_simple_extended _ _ _ _ Hextended1); [ exact Hvalue | ].
+    rewrite mem_simple_of_name.
+    exact (simple_of_kind_mem _ n _ (proj1 Hfits)
+             (simple_of_kind_of_find _ _ _ _ Hfind)). }
+  assert (Hrecord :
+    ∀ answer : Expanded_type.t,
+      extract_value r ty existing_ty = answer ->
+      Meet_env.record_result add menv1 n answer = Some result ->
+      meet_env_sound statics valuation menv result).
+  { intros answer Hextract Hrecord. rewrite Hextract in *.
+    assert (Hkind_n :
+      simple_of_kind (Meet_env.typing_env menv1) (simple_of_name n)
+        (kind (Expanded_type.to_type answer))).
+    { rewrite Hkind_answer.
+      apply (proj1 (proj2 (proj2 (proj2 (proj2 Htenv1))))). exact Hkind. }
+    destruct (record_result_sound add menv1 n answer valuation1 v result
+                Hadd_sound Hfits1 Hanswer_fits Hkind_n Hsatisfied1 Hvalue1
+                Hanswer Hrecord)
+      as (menv2 & -> & Hadded).
+    exists menv2. split; [ reflexivity | ].
+    exact (meet_env_added_trans statics valuation valuation1 menv menv1 menv2
+             (proj2 (proj2 (proj2 (proj2 (proj2 Htenv1))))) Hextended1
+             Hvalued1 Hadded). }
+  assert (Hsame :
+    meet_env_sound statics valuation menv (Or_bottom.Ok menv1)).
+  { eexists. split; [ reflexivity | ]. exists valuation1. auto. }
+  destruct r as [ | | | answer ].
+  - exact (Hrecord ty eq_refl Hadd).
+  - injection Hadd as <-. exact Hsame.
+  - injection Hadd as <-. exact Hsame.
+  - exact (Hrecord answer eq_refl Hadd).
+Qed.
+
+(* The same, of an expanded type that has the kind of the type it stands
+   for. *)
+Lemma add_concrete_equation_on_canonical_name_with_sound_coherent
+    (add : Meet_env.add_to_canonical) (menv : Meet_env.t)
+    (n : name) (ty : Expanded_type.t) (valuation : env) (v : value)
+    (result : Or_bottom.t Meet_env.t) :
+  add_to_canonical_sound add ->
+  typing_env_fits (Meet_env.typing_env menv) ->
+  type_fits (Meet_env.typing_env menv) (Expanded_type.to_type ty) ->
+  Expanded_type.kind ty = kind (Expanded_type.to_type ty) ->
+  typing_env_satisfied_strictly statics valuation (Meet_env.typing_env menv) ->
+  value_of_name valuation n = Some v ->
+  type_satisfied statics valuation v (Expanded_type.to_type ty) ->
+  Meet_env.add_concrete_equation_on_canonical_name_with add true menv n ty mh
+  = Some result ->
+  meet_env_sound statics valuation menv result.
+Proof.
+  intros Hadd_sound Hfits Hty Hcoherent Hsatisfied Hvalue Hv Hadd.
+  apply (add_concrete_equation_on_canonical_name_with_sound add menv n ty
+           valuation v result Hadd_sound Hfits Hty);
+    [ | exact Hsatisfied | exact Hvalue | exact Hv | exact Hadd ].
+  unfold Meet_env.add_concrete_equation_on_canonical_name_with in Hadd.
+  destruct (Typing_env.find (Meet_env.typing_env menv) n
+              (Some (Expanded_type.kind ty)))
+    as [ existing | ] eqn:Hfind; [ | discriminate Hadd ].
+  rewrite <- Hcoherent. exact (simple_of_kind_of_find _ _ _ _ Hfind).
+Qed.
+
+(* [adding_equation_for_name], of a function that is sound at every
+   environment that has the typing environment of [menv]. *)
+Lemma adding_equation_for_name_sound (menv : Meet_env.t) (n : name)
+    (f : Meet_env.t -> option (Or_bottom.t Meet_env.t)) (valuation : env)
+    (result : Or_bottom.t Meet_env.t) :
+  (∀ (menv1 : Meet_env.t) (result1 : Or_bottom.t Meet_env.t),
+     Meet_env.typing_env menv1 = Meet_env.typing_env menv ->
+     f menv1 = Some result1 ->
+     meet_env_sound statics valuation menv1 result1) ->
+  Meet_env.adding_equation_for_name menv n f = Some result ->
+  meet_env_sound statics valuation menv result.
+Proof.
+  intros Hf Hadd. unfold Meet_env.adding_equation_for_name in Hadd.
+  cbv beta zeta in Hadd.
+  match type of Hadd with
+  | context [ f ?env ] =>
+    destruct (f env) as [ result0 | ] eqn:Hrun; [ | discriminate Hadd ];
+      destruct (Hf env result0 eq_refl Hrun) as (menv2 & -> & Hadded)
+  end.
+  cbv beta iota in Hadd. injection Hadd as <-.
+  eexists. split; [ reflexivity | exact Hadded ].
+Qed.
+
+(* The body of [add_or_delay_concrete_equation_on_canonical_name]. *)
+Lemma add_or_delay_concrete_equation_on_canonical_name_with_sound
+    (add : Meet_env.add_to_canonical) (menv : Meet_env.t) (n : name)
+    (ty : Expanded_type.t) (valuation : env) (v : value)
+    (result : Or_bottom.t Meet_env.t) :
+  add_to_canonical_sound add ->
+  typing_env_fits (Meet_env.typing_env menv) ->
+  type_fits (Meet_env.typing_env menv) (Expanded_type.to_type ty) ->
+  simple_of_kind (Meet_env.typing_env menv) (simple_of_name n)
+    (kind (Expanded_type.to_type ty)) ->
+  typing_env_satisfied_strictly statics valuation (Meet_env.typing_env menv) ->
+  value_of_name valuation n = Some v ->
+  type_satisfied statics valuation v (Expanded_type.to_type ty) ->
+  Meet_env.add_or_delay_concrete_equation_on_canonical_name_with add true menv
+    n ty mh
+  = Some result ->
+  meet_env_sound statics valuation menv result.
+Proof.
+  intros Hadd_sound Hfits Hty Hkind Hsatisfied Hvalue Hv Hadd.
+  unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name_with
+    in Hadd.
+  destruct (Keyed.among name_eqb n (Meet_env.adding_equations_for_names menv)).
+  - injection Hadd as <-. exists menv. split; [ reflexivity | ].
+    exact (meet_env_added_refl statics valuation menv Hsatisfied).
+  - refine (adding_equation_for_name_sound menv n _ valuation result _ Hadd).
+    intros menv1 result1 Hsame Hrun.
+    apply (add_concrete_equation_on_canonical_name_with_sound add menv1 n ty
+             valuation v result1 Hadd_sound);
+      try assumption; rewrite Hsame; assumption.
+Qed.
+
+(* The recursive group, with any number of turns. *)
+Lemma add_or_delay_concrete_equation_on_canonical_fuel_sound (fuel : nat) :
+  add_to_canonical_sound
+    (fun menv canonical ty =>
+       Meet_env.add_or_delay_concrete_equation_on_canonical_fuel fuel true
+         menv canonical ty mh).
+Proof.
+  induction fuel as [ | fuel IH ];
+    intros menv canonical ty valuation v result Hfits Hty Hkind Hsatisfied
+      Hvalue Hv Hadd;
+    [ discriminate Hadd | ].
+  cbn [Meet_env.add_or_delay_concrete_equation_on_canonical_fuel] in Hadd.
+  destruct canonical as [ x | sym | c ].
+  - exact (add_or_delay_concrete_equation_on_canonical_name_with_sound _ menv
+             (Name_var x) ty valuation v result IH Hfits Hty Hkind Hsatisfied
+             Hvalue Hv Hadd).
+  - exact (add_or_delay_concrete_equation_on_canonical_name_with_sound _ menv
+             (Name_symbol sym) ty valuation v result IH Hfits Hty Hkind
+             Hsatisfied Hvalue Hv Hadd).
+  - cbn in Hvalue. injection Hvalue as <-.
+    exact (add_concrete_equation_on_const_sound menv c ty valuation result
+             Hfits Hty Hkind Hsatisfied Hv Hadd).
+Qed.
+
+(* [add_concrete_equation_on_canonical_name]. *)
+Lemma add_concrete_equation_on_canonical_name_sound (menv : Meet_env.t)
+    (n : name) (ty : Expanded_type.t) (valuation : env) (v : value)
+    (result : Or_bottom.t Meet_env.t) :
+  typing_env_fits (Meet_env.typing_env menv) ->
+  type_fits (Meet_env.typing_env menv) (Expanded_type.to_type ty) ->
+  Expanded_type.kind ty = kind (Expanded_type.to_type ty) ->
+  typing_env_satisfied_strictly statics valuation (Meet_env.typing_env menv) ->
+  value_of_name valuation n = Some v ->
+  type_satisfied statics valuation v (Expanded_type.to_type ty) ->
+  Meet_env.add_concrete_equation_on_canonical_name true menv n ty mh
+  = Some result ->
+  meet_env_sound statics valuation menv result.
+Proof.
+  intros Hfits Hty Hcoherent Hsatisfied Hvalue Hv Hadd.
+  exact (add_concrete_equation_on_canonical_name_with_sound_coherent _ menv n
+           ty valuation v result
+           (add_or_delay_concrete_equation_on_canonical_fuel_sound
+              (Meet_env.demotion_turns menv))
+           Hfits Hty Hcoherent Hsatisfied Hvalue Hv Hadd).
+Qed.
+
+(* [add_or_delay_concrete_equation_on_canonical_name]. *)
+Lemma add_or_delay_concrete_equation_on_canonical_name_sound
+    (menv : Meet_env.t) (n : name) (ty : Expanded_type.t) (valuation : env)
+    (v : value) (result : Or_bottom.t Meet_env.t) :
+  typing_env_fits (Meet_env.typing_env menv) ->
+  type_fits (Meet_env.typing_env menv) (Expanded_type.to_type ty) ->
+  Expanded_type.kind ty = kind (Expanded_type.to_type ty) ->
+  typing_env_satisfied_strictly statics valuation (Meet_env.typing_env menv) ->
+  value_of_name valuation n = Some v ->
+  type_satisfied statics valuation v (Expanded_type.to_type ty) ->
+  Meet_env.add_or_delay_concrete_equation_on_canonical_name true menv n ty mh
+  = Some result ->
+  meet_env_sound statics valuation menv result.
+Proof.
+  intros Hfits Hty Hcoherent Hsatisfied Hvalue Hv Hadd.
+  unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name,
+    Meet_env.add_or_delay_concrete_equation_on_canonical_name_with in Hadd.
+  destruct (Keyed.among name_eqb n (Meet_env.adding_equations_for_names menv)).
+  - injection Hadd as <-. exists menv. split; [ reflexivity | ].
+    exact (meet_env_added_refl statics valuation menv Hsatisfied).
+  - refine (adding_equation_for_name_sound menv n _ valuation result _ Hadd).
+    intros menv1 result1 Hsame Hrun.
+    apply (add_concrete_equation_on_canonical_name_with_sound_coherent _ menv1
+             n ty valuation v result1
+             (add_or_delay_concrete_equation_on_canonical_fuel_sound
+                (Meet_env.demotion_turns menv)));
+      try assumption; rewrite Hsame; assumption.
+Qed.
+
 (* [add_or_delay_concrete_equation_on_canonical]. *)
 Lemma add_or_delay_concrete_equation_on_canonical_sound (menv : Meet_env.t)
     (canonical : simple) (ty : Expanded_type.t) (valuation : env) (v : value)
@@ -2195,17 +2567,10 @@ Lemma add_or_delay_concrete_equation_on_canonical_sound (menv : Meet_env.t)
   = Some result ->
   meet_env_sound statics valuation menv result.
 Proof.
-  intros Hfits Hty Hcoherent Hkind Hsatisfied Hvalue Hv Hadd.
-  destruct canonical as [ x | sym | c ]; cbn in Hadd.
-  - exact (add_or_delay_concrete_equation_on_canonical_name_sound menv
-             (Name_var x) ty valuation v result Hfits Hty Hcoherent
-             Hsatisfied Hvalue Hv Hadd).
-  - exact (add_or_delay_concrete_equation_on_canonical_name_sound menv
-             (Name_symbol sym) ty valuation v result Hfits Hty Hcoherent
-             Hsatisfied Hvalue Hv Hadd).
-  - cbn in Hvalue. injection Hvalue as <-.
-    exact (add_concrete_equation_on_const_sound menv c ty valuation result
-             Hfits Hty Hkind Hsatisfied Hv Hadd).
+  intros Hfits Hty _ Hkind Hsatisfied Hvalue Hv Hadd.
+  exact (add_or_delay_concrete_equation_on_canonical_fuel_sound _ menv
+           canonical ty valuation v result Hfits Hty Hkind Hsatisfied Hvalue
+           Hv Hadd).
 Qed.
 
 (* [record_demotion]: the name demoted and the canonical element have

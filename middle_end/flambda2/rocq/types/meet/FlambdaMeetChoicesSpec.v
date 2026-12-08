@@ -54,8 +54,7 @@
       the other choice (T4-9), [meet_keeps_well_formed] fails.
 
    The examples of places 2 and 3 use the model's join as the compiler has
-   it and assume nothing of it. The meets also differ, not by a choice,
-   where the model stops and the compiler goes on (T4-10, FlambdaMeetEnv.v).
+   it and assume nothing of it.
    The README.md of middle_end/flambda2/rocq/ explains contracts. *)
 
 From Stdlib Require Import ZArith List Bool.

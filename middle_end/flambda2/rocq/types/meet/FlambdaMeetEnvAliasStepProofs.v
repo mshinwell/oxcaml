@@ -297,8 +297,9 @@ Proof.
       = Some (Or_bottom.Ok (Meet_env.create tenv))).
   { intros n (ty & e & Hfind & Hexpand & Hnot_bottom).
     unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name,
+      Meet_env.add_or_delay_concrete_equation_on_canonical_name_with,
       Meet_env.adding_equation_for_name,
-      Meet_env.add_concrete_equation_on_canonical_name.
+      Meet_env.add_concrete_equation_on_canonical_name_with.
     cbn [Meet_env.adding_equations_for_names Meet_env.create Keyed.among
       existsb Meet_env.typing_env Expanded_type.kind
       Expanded_type.create_unknown].
@@ -312,7 +313,8 @@ Proof.
     end; reflexivity. }
   destruct s as [y | sym | c]; [ exact (Hname _ Hfound)
                                | exact (Hname _ Hfound) | ].
-  cbn [Meet_env.add_or_delay_concrete_equation_on_canonical].
+  unfold Meet_env.add_or_delay_concrete_equation_on_canonical.
+  cbn [Meet_env.add_or_delay_concrete_equation_on_canonical_fuel].
   unfold Meet_env.add_concrete_equation_on_const.
   destruct
     (meet_of_unknown_left join choices fuel (Meet_env.create tenv)

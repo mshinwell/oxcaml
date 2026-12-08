@@ -48,11 +48,9 @@
    - [meet_expanded_head]: the type of the function that meets two
      expanded types, which every function here that may meet is given
      as its last argument ([~meet_expanded_head] in the compiler). It
-     answers an [option]: [None] is a fatal error of the compiler, a
+     answers an [option]: [None] is a fatal error of the compiler or a
      meet that was not given enough fuel (FlambdaMeetSpec.v,
-     "Termination"), or, in one place, a state at which the model
-     stops and the compiler does not (below, "A name that is no longer
-     canonical").
+     "Termination").
    - [t]: [typing_env] and [adding_equations_for_names] in full, the
      latter as a list of names. [create], [code_age_relation],
      [with_typing_env], [map_typing_env], [current_typing_env],
@@ -68,9 +66,9 @@
      [add_concrete_equation_on_const],
      [add_or_delay_concrete_equation_on_canonical],
      [add_concrete_equation_on_simple], [record_demotion],
-     [add_alias_between_canonicals]: in full, for the default strategy,
-     but for one test that the model adds in
-     [replace_concrete_equation] (below, "A name that is no longer
+     [add_alias_between_canonicals]: in full, for the default strategy.
+     Four of them are one recursive group in the compiler; here the
+     recursion has a bound (below, "A name that is no longer
      canonical").
    - [add_equation_on_simple], [add_equation], [add_env_extension] and
      [add_alias]: the compiler defines each twice, first with an
@@ -115,30 +113,27 @@
      [None] of the model's own.
    - Coercions. A [Simple] has none (FlambdaTermLanguage.v), so the cases for
      a coercion that is not the identity are not there.
-   - A name that is no longer canonical. The model is stricter than
-     the compiler here (decision D32).
+   - A name that is no longer canonical.
      [add_concrete_equation_on_canonical_name] is given a name that is
-     canonical, meets the type to add with the type of the name, and
-     then gives the name the type answered
-     ([replace_concrete_equation]), taking the name to be canonical
-     still. Nothing in the compiler says that it is: the meet in
-     between may have made the name an alias of an earlier one, if the
-     types that it met lead back to the name. Where the type answered
-     has one constant for only value, the compiler then calls
-     [Typing_env.add_alias] on a name that is not canonical, which
-     [Aliases.add] forbids and does not check. The model answers
-     [None] there. Where the type answered is not such a type the
-     model does as the compiler does: the name, which is an alias in
-     the aliases, gets a type that is not an alias. Discrepancy T4-10.
-     This [None] is no fatal error of the compiler and no lack of
-     fuel: on an input that reaches it the compiler answers and the
-     model does not. No choice of [meet_choices] (FlambdaMeet.v)
-     governs it, so the meet with the compiler's choices has it too.
-     There are such inputs among types built by hand with the
-     compiler's library of types; whether Simplify reaches one is not
-     known. A comparison of the model with the compiler is to account
-     for such an input, and a statement that the model answers what
-     the compiler answers is to exclude it.
+     canonical and meets the type to add with the type of the name.
+     That meet may make the name an alias of another [Simple], if the
+     types that it meets lead back to the name. So the canonical
+     element of the name is looked up again after the meet
+     ([record_result]). If it is the name, the name gets the type
+     answered ([replace_concrete_equation]). If it is not, the type
+     answered is added to the canonical element
+     ([add_or_delay_concrete_equation_on_canonical]) and the name keeps
+     its alias type. The compiler's four functions
+     [add_concrete_equation_on_canonical_name],
+     [add_or_delay_concrete_equation_on_canonical_name],
+     [add_concrete_equation_on_const] and
+     [add_or_delay_concrete_equation_on_canonical] are therefore one
+     recursive group, and nothing in their text bounds the recursion.
+     Rocq asks for a bound. Here the recursion is on a number of
+     turns ([add_or_delay_concrete_equation_on_canonical_fuel]), and
+     the functions with the compiler's names give it the turns of
+     [demotion_turns]. Where the turns run out the answer is [None]:
+     that [None] is no fatal error of the compiler.
    - [add_alias] reads the kind of a [Simple] from the environment
      ([kind_of_simple], FlambdaMeetGrammar.v): a variable of the model
      does not carry its kind.
@@ -278,14 +273,7 @@ Module Meet_env.
 
   (* [replace_concrete_equation]: the type of a name becomes a type that
      is not an alias; if that type has one constant for only value, the
-     name becomes an alias of the constant instead. The model stops
-     ([None]) where the name is to become an alias of a constant and is
-     not canonical: see "The differences" in the header. *)
-  (* CR mshinwell: the model stops where the compiler goes on with a
-     name that is no longer canonical. Whether the meet in between can
-     demote the name, in an environment that Simplify builds, is not
-     known. If it cannot, what excludes it is to be a condition on
-     environments, and this test goes. Discrepancy T4-10. *)
+     name becomes an alias of the constant instead. *)
   Definition replace_concrete_equation (tenv : Typing_env.t) (name : name)
       (ty : flambda_type) : option Typing_env.t :=
     let* singleton := must_be_singleton ty in
@@ -296,36 +284,61 @@ Module Meet_env.
       | Some _ => None
       end
     | Some const =>
-      match
-        Aliases.canonical (Typing_env.aliases tenv) (simple_of_name name)
-      with
-      | Aliases.Alias_of_canonical _ => None
-      | Aliases.Is_canonical =>
-        let* result :=
-          Typing_env.add_alias tenv (simple_of_name name) (Const const)
-        in
-        match result with
-        | Bottom | Unknown => None
-        | Ok result =>
-          if name_eqb (Typing_env.demoted_name result) name
-             && simple_equal (Typing_env.canonical_element result)
-                  (Const const)
-          then
-            Some
-              (Typing_env.replace_equation
-                 (Typing_env.add_alias_result_t result)
-                 (Typing_env.demoted_name result)
-                 (alias_type_of (kind_of_const const)
-                    (Typing_env.canonical_element result)))
-          else None
-        end
+      let* result :=
+        Typing_env.add_alias tenv (simple_of_name name) (Const const)
+      in
+      match result with
+      | Bottom | Unknown => None
+      | Ok result =>
+        if name_eqb (Typing_env.demoted_name result) name
+           && simple_equal (Typing_env.canonical_element result)
+                (Const const)
+        then
+          Some
+            (Typing_env.replace_equation
+               (Typing_env.add_alias_result_t result)
+               (Typing_env.demoted_name result)
+               (alias_type_of (kind_of_const const)
+                  (Typing_env.canonical_element result)))
+        else None
       end
     end.
 
-  (* [add_concrete_equation_on_canonical_name]: the type of a canonical
-     name becomes the meet of the type it has and of [ty]. [Bottom] is
-     the exception [Bottom_equation]. *)
-  Definition add_concrete_equation_on_canonical_name (raise_on_bottom : bool)
+  (* What adds a type to a canonical [Simple]: the type of
+     [add_or_delay_concrete_equation_on_canonical] with
+     [raise_on_bottom] and the meet already given. *)
+  Definition add_to_canonical : Type :=
+    t -> simple -> Expanded_type.t -> option (Or_bottom.t t).
+
+  (* [record_result], which is local to
+     [add_concrete_equation_on_canonical_name] in the compiler: [env]
+     is the environment after the meet, and [ty] the type that the meet
+     answered for [name]. If [name] is canonical still, it gets the
+     type. If the meet made it an alias of another [Simple], the type
+     is added to that one ([add_to_canonical]) and [name] keeps its
+     alias type. *)
+  Definition record_result (add_to_canonical : add_to_canonical) (env : t)
+      (name : name) (ty : Expanded_type.t) : option (Or_bottom.t t) :=
+    let canonical :=
+      Typing_env.get_canonical_simple_ignoring_name_mode (typing_env env)
+        (simple_of_name name)
+    in
+    if simple_equal canonical (simple_of_name name)
+    then
+      let* tenv :=
+        replace_concrete_equation (typing_env env) name
+          (Expanded_type.to_type ty)
+      in
+      Some (Or_bottom.Ok (with_typing_env env tenv))
+    else add_to_canonical env canonical ty.
+
+  (* The body of [add_concrete_equation_on_canonical_name]: the type of
+     a canonical name becomes the meet of the type it has and of [ty].
+     [Bottom] is the exception [Bottom_equation]. [add_to_canonical] is
+     the recursive call, to
+     [add_or_delay_concrete_equation_on_canonical]. *)
+  Definition add_concrete_equation_on_canonical_name_with
+      (add_to_canonical : add_to_canonical) (raise_on_bottom : bool)
       (env : t) (name : name) (ty : Expanded_type.t)
       (meet_expanded_head : meet_expanded_head) : option (Or_bottom.t t) :=
     let kind := Expanded_type.kind ty in
@@ -346,17 +359,9 @@ Module Meet_env.
                    Typing_env.replace_equation tenv name (bottom kind))))
     | Meet_result.Ok (Right_input | Both_inputs) env => Some (Or_bottom.Ok env)
     | Meet_result.Ok Left_input env =>
-      let* tenv :=
-        replace_concrete_equation (typing_env env) name
-          (Expanded_type.to_type ty)
-      in
-      Some (Or_bottom.Ok (with_typing_env env tenv))
+      record_result add_to_canonical env name ty
     | Meet_result.Ok (New_result ty') env =>
-      let* tenv :=
-        replace_concrete_equation (typing_env env) name
-          (Expanded_type.to_type ty')
-      in
-      Some (Or_bottom.Ok (with_typing_env env tenv))
+      record_result add_to_canonical env name ty'
     end.
 
   (* [adding_equation_for_name]: [f] runs with the name among those that
@@ -381,19 +386,20 @@ Module Meet_env.
               names_to_avoid := names_to_avoid env |})
     end.
 
-  (* [add_or_delay_concrete_equation_on_canonical_name], for the
-     strategy [Dfs]: an equation on a name that an equation is being
+  (* The body of [add_or_delay_concrete_equation_on_canonical_name], for
+     the strategy [Dfs]: an equation on a name that an equation is being
      added to is ignored. *)
-  Definition add_or_delay_concrete_equation_on_canonical_name
-      (raise_on_bottom : bool) (env : t) (name : name) (ty : Expanded_type.t)
+  Definition add_or_delay_concrete_equation_on_canonical_name_with
+      (add_to_canonical : add_to_canonical) (raise_on_bottom : bool)
+      (env : t) (name : name) (ty : Expanded_type.t)
       (meet_expanded_head : meet_expanded_head) : option (Or_bottom.t t) :=
     if Keyed.among name_eqb name (adding_equations_for_names env)
     then Some (Or_bottom.Ok env)
     else
       adding_equation_for_name env name
         (fun env =>
-           add_concrete_equation_on_canonical_name raise_on_bottom env name ty
-             meet_expanded_head).
+           add_concrete_equation_on_canonical_name_with add_to_canonical
+             raise_on_bottom env name ty meet_expanded_head).
 
   (* [add_concrete_equation_on_const]: a constant has no type to record;
      its type is met with [ty] to see that the two have a value in
@@ -410,22 +416,81 @@ Module Meet_env.
       if raise_on_bottom then Some Or_bottom.Bottom else Some (Or_bottom.Ok env)
     end.
 
+  (* The recursive group of the compiler, as one function on a number of
+     turns: [add_or_delay_concrete_equation_on_canonical], with the
+     bodies above for the three others. A turn is used where
+     [record_result] finds that a meet made the name an alias. With no
+     turn left the answer is [None]. *)
+  Fixpoint add_or_delay_concrete_equation_on_canonical_fuel (fuel : nat)
+      (raise_on_bottom : bool) (env : t) (simple : simple)
+      (ty : Expanded_type.t) (meet_expanded_head : meet_expanded_head)
+      {struct fuel} : option (Or_bottom.t t) :=
+    match fuel with
+    | O => None
+    | S fuel =>
+      let again : add_to_canonical :=
+        fun env simple ty =>
+          add_or_delay_concrete_equation_on_canonical_fuel fuel
+            raise_on_bottom env simple ty meet_expanded_head
+      in
+      match simple with
+      | Const const =>
+        add_concrete_equation_on_const raise_on_bottom env const ty
+          meet_expanded_head
+      | Var x =>
+        add_or_delay_concrete_equation_on_canonical_name_with again
+          raise_on_bottom env (Name_var x) ty meet_expanded_head
+      | Symbol s =>
+        add_or_delay_concrete_equation_on_canonical_name_with again
+          raise_on_bottom env (Name_symbol s) ty meet_expanded_head
+      end
+    end.
+
+  (* The turns that the recursion is given where it is entered with the
+     environment [env]: one for each binding time below
+     [next_binding_time] and one for each defined symbol. The compiler
+     has no such number. *)
+  (* CR-someday mshinwell: it is not proved that these turns are enough,
+     that is, that the model does not answer [None] here where the
+     compiler answers. The reason to think so: a name is demoted to a
+     [Simple] that was bound no later, a variable that a meet defines
+     is bound later than every name there was, a meet defines no
+     symbol, and a name that an equation is being added to is not added
+     to again. *)
+  Definition demotion_turns (env : t) : nat :=
+    Z.to_nat (Typing_env.next_binding_time (typing_env env))
+    + length (Typing_env.defined_symbols (typing_env env)).
+
+  (* The recursive call of the group, with the turns of [env]. *)
+  Definition add_to_canonical_of (raise_on_bottom : bool) (env : t)
+      (meet_expanded_head : meet_expanded_head) : add_to_canonical :=
+    fun env' simple ty =>
+      add_or_delay_concrete_equation_on_canonical_fuel (demotion_turns env)
+        raise_on_bottom env' simple ty meet_expanded_head.
+
+  (* [add_concrete_equation_on_canonical_name]. *)
+  Definition add_concrete_equation_on_canonical_name (raise_on_bottom : bool)
+      (env : t) (name : name) (ty : Expanded_type.t)
+      (meet_expanded_head : meet_expanded_head) : option (Or_bottom.t t) :=
+    add_concrete_equation_on_canonical_name_with
+      (add_to_canonical_of raise_on_bottom env meet_expanded_head)
+      raise_on_bottom env name ty meet_expanded_head.
+
+  (* [add_or_delay_concrete_equation_on_canonical_name]. *)
+  Definition add_or_delay_concrete_equation_on_canonical_name
+      (raise_on_bottom : bool) (env : t) (name : name) (ty : Expanded_type.t)
+      (meet_expanded_head : meet_expanded_head) : option (Or_bottom.t t) :=
+    add_or_delay_concrete_equation_on_canonical_name_with
+      (add_to_canonical_of raise_on_bottom env meet_expanded_head)
+      raise_on_bottom env name ty meet_expanded_head.
+
   (* [add_or_delay_concrete_equation_on_canonical]. *)
   Definition add_or_delay_concrete_equation_on_canonical
       (raise_on_bottom : bool) (env : t) (simple : simple)
       (ty : Expanded_type.t) (meet_expanded_head : meet_expanded_head)
       : option (Or_bottom.t t) :=
-    match simple with
-    | Const const =>
-      add_concrete_equation_on_const raise_on_bottom env const ty
-        meet_expanded_head
-    | Var x =>
-      add_or_delay_concrete_equation_on_canonical_name raise_on_bottom env
-        (Name_var x) ty meet_expanded_head
-    | Symbol s =>
-      add_or_delay_concrete_equation_on_canonical_name raise_on_bottom env
-        (Name_symbol s) ty meet_expanded_head
-    end.
+    add_or_delay_concrete_equation_on_canonical_fuel (S (demotion_turns env))
+      raise_on_bottom env simple ty meet_expanded_head.
 
   (* [add_concrete_equation_on_simple], for the strategy [Dfs]. *)
   Definition add_concrete_equation_on_simple (raise_on_bottom : bool)

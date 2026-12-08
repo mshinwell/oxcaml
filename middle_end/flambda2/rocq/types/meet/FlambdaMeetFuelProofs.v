@@ -662,10 +662,11 @@ Proof.
     Meet_env.add_or_delay_concrete_equation_on_canonical_name true menv n
       expanded mh
     = None).
-  { unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name.
+  { unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name,
+      Meet_env.add_or_delay_concrete_equation_on_canonical_name_with.
     rewrite Hnot_adding.
     unfold Meet_env.adding_equation_for_name,
-      Meet_env.add_concrete_equation_on_canonical_name.
+      Meet_env.add_concrete_equation_on_canonical_name_with.
     cbn [Meet_env.typing_env].
     rewrite (find_unknown tenv _ n _ Hinvariant Hunknown Hlookup Hsymbols).
     reflexivity. }

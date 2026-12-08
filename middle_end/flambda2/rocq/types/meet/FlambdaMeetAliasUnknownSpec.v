@@ -40,9 +40,10 @@
    model's [unknown_with_subkind] (FlambdaTypeGrammar.v) takes a kind only:
    it is the compiler's function at the subkind that excludes no value.
 
-   - [subkind_meet_of_alias_answer_statement]: the type is the alias, and
-     the environment is the one given or that one with a new equation for
-     the canonical name of the alias.
+   - [subkind_meet_of_alias_answer_statement]: where the aliases of the
+     environment given are consistent, the type is the alias, and the
+     environment is the one given or that one with a new equation for the
+     canonical name of the alias.
    - [subkind_meet_gives_back_statement]: where the alias never expands to
      [Unknown], they are the alias and the environment given.
    - [subkind_meet_gives_back_at_the_model_join_statement]: the same at the
@@ -58,8 +59,9 @@ From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaContainerTypesSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
-  FlambdaBindingTime FlambdaTypingEnv FlambdaMeetGrammar FlambdaExpandHead
-  FlambdaJoinEnv FlambdaMeetSpec FlambdaMeetDepthSpec FlambdaJoinMeet.
+  FlambdaBindingTime FlambdaEnvAliases FlambdaEnvAliasesSpec FlambdaTypingEnv
+  FlambdaMeetGrammar FlambdaExpandHead FlambdaJoinEnv FlambdaMeetSpec
+  FlambdaMeetDepthSpec FlambdaJoinMeet.
 Import ListNotations.
 
 (* ======================================================================== *)
@@ -68,14 +70,18 @@ Import ListNotations.
 
 (* [ty] is the alias [t1] and [tenv] is not bottom. [tenv'] is [tenv], or
    [tenv] with the equation [unknown_with_subkind k] for the canonical name
-   [n] of [t1], where [tenv] gives [n] a type described as [Unknown]. No
-   statement of this folder gives that the meet answers a type and an
-   environment here. *)
+   [n] of [t1], where [tenv] gives [n] a type described as [Unknown]. The
+   aliases of [tenv] are assumed consistent ([aliases_consistent],
+   FlambdaEnvAliasesSpec.v), so that [n] is canonical: the meet adds the
+   equation to the canonical element that [n] has after the meet of the
+   heads ([Meet_env.record_result], FlambdaMeetEnv.v). No statement of this
+   folder gives that the meet answers a type and an environment here. *)
 Definition subkind_meet_of_alias_answer_statement : Prop :=
   ∀ (join : join_scoped_envs) (fuel : nat) (k : flambda_kind)
     (tenv : Typing_env.t) (t1 : flambda_type) (c : simple)
     (ty : flambda_type) (tenv' : Typing_env.t),
     join_of_nothing join ->
+    aliases_consistent (Typing_env.aliases tenv) ->
     get_alias_opt t1 = Some c ->
     compiler_meet join fuel tenv t1 (unknown_with_subkind k)
     = Some (Or_bottom.Ok (ty, tenv')) ->

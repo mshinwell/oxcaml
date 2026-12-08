@@ -167,14 +167,16 @@ Proof.
   unfold Meet_env.add_concrete_equation_on_simple in Hadd.
   apply (proj1 (simple_equal_decides_equality _ _)) in Hcanonical.
   rewrite Hcanonical in Hadd.
-  unfold Meet_env.add_or_delay_concrete_equation_on_canonical,
-    Meet_env.add_or_delay_concrete_equation_on_canonical_name in Hadd.
+  unfold Meet_env.add_or_delay_concrete_equation_on_canonical in Hadd.
+  cbn [Meet_env.add_or_delay_concrete_equation_on_canonical_fuel] in Hadd.
+  unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name_with
+    in Hadd.
   destruct (Keyed.among name_eqb (Name_var x)
               (Meet_env.adding_equations_for_names menv)).
   - injection Hadd as <-. exists menv.
     split; [ reflexivity | left; reflexivity ].
   - unfold Meet_env.adding_equation_for_name,
-      Meet_env.add_concrete_equation_on_canonical_name in Hadd.
+      Meet_env.add_concrete_equation_on_canonical_name_with in Hadd.
     cbn [Meet_env.typing_env] in Hadd.
     destruct (Typing_env.find (Meet_env.typing_env menv) (Name_var x)
                 (Some (Expanded_type.kind expanded)))
@@ -189,7 +191,11 @@ Proof.
         destruct (Hleft env expanded existing' answer Hbottom Hfind Hmeet)
           as [-> | ->]
     end.
-    + cbn [Meet_env.typing_env] in Hadd.
+    + unfold Meet_env.record_result in Hadd. cbv zeta in Hadd.
+      cbn [Meet_env.typing_env simple_of_name] in Hadd.
+      rewrite Hcanonical in Hadd.
+      cbn [simple_equal] in Hadd. rewrite Pos.eqb_refl in Hadd.
+      cbv iota in Hadd.
       unfold Meet_env.replace_concrete_equation in Hadd.
       destruct (must_be_singleton (Expanded_type.to_type expanded))
         as [ [ const | ] | ]; try discriminate Hsingleton.

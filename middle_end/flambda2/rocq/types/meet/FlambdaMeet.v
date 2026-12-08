@@ -125,12 +125,10 @@
        not known to the environment answered (FlambdaMeetSpec.v,
        discrepancy T4-9).
    - the fuel.
-   The compiler is [Meet.meet join compiler_choices fuel], but for one
-   test of FlambdaMeetEnv.v that no choice governs
-   ([Meet_env.replace_concrete_equation], on a name that is no longer
-   canonical: the model answers [None] where the compiler goes on;
-   discrepancy T4-10). What is to be proved sound is
-   [Meet.meet join repaired_choices fuel].
+   The compiler is [Meet.meet join compiler_choices fuel], but for the
+   bound that FlambdaMeetEnv.v gives one recursion of the compiler
+   ("A name that is no longer canonical"), which no choice governs.
+   What is to be proved sound is [Meet.meet join repaired_choices fuel].
 
    What the model has, and how each differs
    from the compiler's:
@@ -810,10 +808,9 @@ Record meet_choices : Type := {
 
 (* What the compiler does: [blocks_with_these_tags]; it does not define
    again; it lifts. The meet with these choices is the compiler's
-   but for one thing that no choice governs: the test of
-   [Meet_env.replace_concrete_equation] on a name that is no longer
-   canonical, where the model answers [None] and the compiler goes on
-   (FlambdaMeetEnv.v; discrepancy T4-10). *)
+   but for one thing that no choice governs: the bound on the recursion
+   that adds a type to the canonical element of a name
+   (FlambdaMeetEnv.v, "A name that is no longer canonical"). *)
 Definition compiler_choices : meet_choices :=
   {| type_of_get_tag_scrutinee := blocks_with_these_tags;
      define_again := false;

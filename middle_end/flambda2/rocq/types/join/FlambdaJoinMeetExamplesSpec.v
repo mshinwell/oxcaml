@@ -50,10 +50,11 @@
    the fuel is more than the inputs need, and the order of the numbers within
    a set has no meaning.
 
-   The sections before the last two are about the join that Simplify calls;
-   the last of these is on three joins in a row, in the shape of the
-   program of discrepancy T5-10. The last two are on a meet that calls the
-   join, and on a join whose last phase runs such a meet. The proofs, by
+   The sections before the last three are about the join that Simplify
+   calls; the last of these is on three joins in a row, in the shape of the
+   program of discrepancy T5-10. The last three are on a meet that calls
+   the join, on a join whose last phase runs such a meet, and on an
+   equation whose meet makes its name an alias. The proofs, by
    computation, are in FlambdaJoinMeetExamplesProofs.v, which needs no
    review. *)
 
@@ -765,3 +766,40 @@ Definition example_nested_join_avoids_statement : Prop :=
          knows_6 := true;
          avoids_6 := true;
          type_of_z := Some (example_pair_of 6%positive) |}.
+
+(* ======================================================================== *)
+(* An equation whose meet makes its name an alias                           *)
+(* ======================================================================== *)
+
+(* A block of tag 0 that is not mutable, with the fields given. *)
+Definition example_block_of (fields : list flambda_type) : flambda_type :=
+  immutable_block false 0 (Scannable Value_only) Alloc_mode.Heap fields.
+
+(* The source, in which [z] is a block whose first field is [y]. *)
+Definition example_block_of_y : option Typing_env.t :=
+  example_add_equation example_source_env (Name_var example_z)
+    (example_block_of
+       [alias_type_of Value (Var example_y); any_tagged_immediate]).
+
+(* The type that [z] is then given as well: a block whose first field is
+   [z] and whose second is 5 or 6. *)
+Definition example_block_of_z : flambda_type :=
+  example_block_of
+    [alias_type_of Value (Var example_z); these_tagged_immediates [5; 6]].
+
+(* The meet of the two types of [z] makes [z] an alias of [y], which
+   was defined first. The type that the meet answers goes to [y], and
+   [z] keeps its alias type ([Meet_env.record_result], FlambdaMeetEnv.v).
+   To be reviewed against the types that the compiler prints for the two
+   variables after the same two equations. *)
+Definition example_alias_during_meet_statement : Prop :=
+  (let* tenv := example_block_of_y in
+   let* tenv :=
+     example_add_equation tenv (Name_var example_z) example_block_of_z
+   in
+   Some
+     (Typing_env.find tenv (Name_var example_y) (Some Value),
+      Typing_env.find tenv (Name_var example_z) (Some Value)))
+  = Some
+      (Some example_block_of_z,
+       Some (alias_type_of Value (Var example_y))).

@@ -249,8 +249,7 @@ Lemma replace_concrete_free (tenv tenv' : Typing_env.t) (n : name)
 Proof.
   intros Hfree Hty. unfold Meet_env.replace_concrete_equation.
   destruct (must_be_singleton ty) as [[const | ] | ]; [ | | discriminate ].
-  - destruct (Aliases.canonical _ _); try discriminate.
-    destruct (Typing_env.add_alias tenv (simple_of_name n) (Const const))
+  - destruct (Typing_env.add_alias tenv (simple_of_name n) (Const const))
       as [[ | result | ] | ] eqn:Hadd; try discriminate.
     destruct (name_eqb _ _ && simple_equal _ _); [ | discriminate ].
     intros [= <-]. apply replace_by_alias_free; [ apply alias_type_is_alias | ].
@@ -268,18 +267,18 @@ Proof.
     + exact (Hfree m ty1 Hbefore).
 Qed.
 
-(* And its aliases are consistent, as they were: the name is given a
-   type, or, being canonical, becomes an alias of a constant. *)
+(* And its aliases are consistent, as they were: the name, which is
+   canonical, is given a type, or becomes an alias of a constant. *)
 Lemma replace_concrete_consistent (tenv tenv' : Typing_env.t) (n : name)
     (ty : flambda_type) :
   aliases_consistent (Typing_env.aliases tenv) ->
+  is_canonical (Typing_env.aliases tenv) (simple_of_name n) ->
   Meet_env.replace_concrete_equation tenv n ty = Some tenv' ->
   aliases_consistent (Typing_env.aliases tenv').
 Proof.
-  intros Hconsistent. unfold Meet_env.replace_concrete_equation.
+  intros Hconsistent Hcanonical. unfold Meet_env.replace_concrete_equation.
   destruct (must_be_singleton ty) as [[const | ] | ]; [ | | discriminate ].
-  - destruct (Aliases.canonical _ _) eqn:Hcanonical; try discriminate.
-    destruct (Typing_env.add_alias tenv (simple_of_name n) (Const const))
+  - destruct (Typing_env.add_alias tenv (simple_of_name n) (Const const))
       as [[ | result | ] | ] eqn:Hadd; try discriminate.
     destruct (name_eqb _ _ && simple_equal _ _); [ | discriminate ].
     intros [= <-].
@@ -297,6 +296,65 @@ Proof.
     rewrite FlambdaTypingEnvInvariantProofs.replace_equation_aliases.
     exact Hconsistent.
 Qed.
+
+(* A name that is canonical is its own canonical element. *)
+Lemma canonical_name_canonical (tenv : Typing_env.t) (n : name) :
+  is_canonical (Typing_env.aliases tenv) (simple_of_name n) ->
+  Typing_env.get_canonical_simple_ignoring_name_mode tenv (simple_of_name n)
+  = simple_of_name n.
+Proof.
+  intros Hcanonical.
+  destruct n as [x | sym];
+    cbn [simple_of_name Typing_env.get_canonical_simple_ignoring_name_mode];
+    rewrite FlambdaEnvAliasesProofs.get_canonical_ignoring_name_mode;
+    exact (FlambdaEnvAliasesProofs.canonical_element_of_canonical _ _
+             Hcanonical).
+Qed.
+
+(* The canonical element that the environment gives for a [Simple] is
+   canonical, where the aliases are consistent. *)
+Lemma canonical_simple_is_canonical (tenv : Typing_env.t) (s : simple) :
+  aliases_consistent (Typing_env.aliases tenv) ->
+  is_canonical (Typing_env.aliases tenv)
+    (Typing_env.get_canonical_simple_ignoring_name_mode tenv s).
+Proof.
+  intros Hconsistent.
+  destruct s as [x | sym | c];
+    cbn [Typing_env.get_canonical_simple_ignoring_name_mode];
+    [ rewrite FlambdaEnvAliasesProofs.get_canonical_ignoring_name_mode;
+      exact (FlambdaEnvAliasesProofs.canonical_element_canonical _ _
+               Hconsistent)
+    | rewrite FlambdaEnvAliasesProofs.get_canonical_ignoring_name_mode;
+      exact (FlambdaEnvAliasesProofs.canonical_element_canonical _ _
+               Hconsistent)
+    | reflexivity ].
+Qed.
+
+(* [Meet_env.record_result] of a name that is canonical: the name gets
+   the type. *)
+Lemma record_result_of_canonical (add : Meet_env.add_to_canonical)
+    (env : Meet_env.t) (n : name) (ty : Expanded_type.t) :
+  is_canonical (Typing_env.aliases (Meet_env.typing_env env))
+    (simple_of_name n) ->
+  Meet_env.record_result add env n ty
+  = (let* tenv :=
+       Meet_env.replace_concrete_equation (Meet_env.typing_env env) n
+         (Expanded_type.to_type ty)
+     in
+     Some (Or_bottom.Ok (Meet_env.with_typing_env env tenv))).
+Proof.
+  intros Hcanonical. unfold Meet_env.record_result. cbv zeta.
+  rewrite (canonical_name_canonical _ n Hcanonical).
+  rewrite
+    (proj2 (FlambdaEnvAliasesProofs.simple_equal_decides_equality _ _)
+       eq_refl).
+  reflexivity.
+Qed.
+
+(* An environment that has what is supposed of it, and consistent
+   aliases. *)
+Definition env_good (tenv : Typing_env.t) : Prop :=
+  values_extension_free tenv ∧ aliases_consistent (Typing_env.aliases tenv).
 
 (* ======================================================================== *)
 (* Two meets that agree on a bare shape and a type with no extension        *)
@@ -328,15 +386,23 @@ Hypothesis Hmade :
     mh' env e1 e2 = Some (Meet_result.Ok (New_result e) env') ->
     extension_free (Expanded_type.to_type e) = true.
 
-Lemma add_shape_on_name (env : Meet_env.t) (x : name) (e : Expanded_type.t) :
+(* The equation is on a name that is canonical; the meet keeps the
+   typing environment, so the name is canonical after it and
+   [Meet_env.record_result] gives it the type: the recursive call of
+   the group is not reached. *)
+Lemma add_shape_on_name (add add' : Meet_env.add_to_canonical)
+    (env : Meet_env.t) (x : name) (e : Expanded_type.t) :
   values_extension_free (Meet_env.typing_env env) ->
+  is_canonical (Typing_env.aliases (Meet_env.typing_env env))
+    (simple_of_name x) ->
   bare_shape (Expanded_type.to_type e) = true ->
   Expanded_type.kind e = Value ->
-  Meet_env.add_concrete_equation_on_canonical_name true env x e mh
-  = Meet_env.add_concrete_equation_on_canonical_name true env x e mh'.
+  Meet_env.add_concrete_equation_on_canonical_name_with add true env x e mh
+  = Meet_env.add_concrete_equation_on_canonical_name_with add' true env x e
+      mh'.
 Proof.
-  intros Henv Hshape Hkind.
-  unfold Meet_env.add_concrete_equation_on_canonical_name. rewrite Hkind.
+  intros Henv Hcanonical Hshape Hkind.
+  unfold Meet_env.add_concrete_equation_on_canonical_name_with. rewrite Hkind.
   destruct (Typing_env.find (Meet_env.typing_env env) x (Some Value))
     as [existing | ] eqn:Hfind; [ | reflexivity ].
   cbn beta iota. destruct (Henv x existing Hfind) as [Halias | Hfree].
@@ -344,33 +410,48 @@ Proof.
   - destruct (plain_expands true (fun _ => true) existing Hfree)
       as (e_existing & He & Hfree' & _).
     rewrite He. cbn beta iota.
-    rewrite (Hagree env e e_existing Hshape Hfree'). reflexivity.
+    rewrite (Hagree env e e_existing Hshape Hfree').
+    destruct (mh' env e e_existing) as [[r | r env1] | ] eqn:Hmeet;
+      cbn beta iota; try reflexivity.
+    pose proof (Hkept env env1 e e_existing r Hshape Hfree' Hmeet) as Henv1.
+    assert (Hcanonical1 :
+      is_canonical (Typing_env.aliases (Meet_env.typing_env env1))
+        (simple_of_name x))
+      by (rewrite Henv1; exact Hcanonical).
+    destruct r as [ | | | e']; try reflexivity;
+      rewrite !(record_result_of_canonical _ env1 x _ Hcanonical1);
+      reflexivity.
 Qed.
 
 Lemma add_shape_on_canonical (env : Meet_env.t) (canonical : simple)
     (e : Expanded_type.t) :
   values_extension_free (Meet_env.typing_env env) ->
+  is_canonical (Typing_env.aliases (Meet_env.typing_env env)) canonical ->
   bare_shape (Expanded_type.to_type e) = true ->
   Expanded_type.kind e = Value ->
   Meet_env.add_or_delay_concrete_equation_on_canonical true env canonical e mh
   = Meet_env.add_or_delay_concrete_equation_on_canonical true env canonical e
       mh'.
 Proof.
-  intros Henv Hshape Hkind.
+  intros Henv Hcanonical Hshape Hkind.
   unfold Meet_env.add_or_delay_concrete_equation_on_canonical.
   assert (Hname :
-    ∀ name : name,
-      Meet_env.add_or_delay_concrete_equation_on_canonical_name true env name
-        e mh
-      = Meet_env.add_or_delay_concrete_equation_on_canonical_name true env
-          name e mh').
-  { intros name.
-    unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name.
+    ∀ (add add' : Meet_env.add_to_canonical) (name : name),
+      is_canonical (Typing_env.aliases (Meet_env.typing_env env))
+        (simple_of_name name) ->
+      Meet_env.add_or_delay_concrete_equation_on_canonical_name_with add true
+        env name e mh
+      = Meet_env.add_or_delay_concrete_equation_on_canonical_name_with add'
+          true env name e mh').
+  { intros add add' name Hname.
+    unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name_with.
     destruct (Keyed.among name_eqb name _); [ reflexivity | ].
     unfold Meet_env.adding_equation_for_name.
-    rewrite add_shape_on_name; [ reflexivity | exact Henv | exact Hshape
-                               | exact Hkind ]. }
-  destruct canonical as [x | sym | c]; [ apply Hname | apply Hname | ].
+    rewrite (add_shape_on_name add add');
+      [ reflexivity | exact Henv | exact Hname | exact Hshape | exact Hkind ]. }
+  destruct canonical as [x | sym | c];
+    cbn [Meet_env.add_or_delay_concrete_equation_on_canonical_fuel];
+    [ apply Hname; exact Hcanonical | apply Hname; exact Hcanonical | ].
   unfold Meet_env.add_concrete_equation_on_const.
   rewrite (Hagree env e (Expanded_type.create_const c) Hshape
              (const_extension_free c)).
@@ -378,13 +459,13 @@ Proof.
 Qed.
 
 Lemma add_shape_equation (env : Meet_env.t) (x : name) (ty : flambda_type) :
-  values_extension_free (Meet_env.typing_env env) ->
+  env_good (Meet_env.typing_env env) ->
   bare_shape ty = true ->
   kind ty = Value ->
   Meet_env.add_equation_strict env x ty mh
   = Meet_env.add_equation_strict env x ty mh'.
 Proof.
-  intros Henv Hshape Hkind.
+  intros [Henv Hconsistent] Hshape Hkind.
   unfold Meet_env.add_equation_strict, Meet_env.add_equation0,
     Meet_env.add_equation_on_simple0.
   destruct (Typing_env.is_bottom _); [ reflexivity | ].
@@ -392,7 +473,9 @@ Proof.
     as (e & He & Hshape' & Hkind').
   rewrite (of_non_alias_type_not_alias ty e He), He. cbn beta iota.
   unfold Meet_env.add_concrete_equation_on_simple.
-  apply add_shape_on_canonical; [ exact Henv | exact Hshape' | ].
+  apply add_shape_on_canonical;
+    [ exact Henv | exact (canonical_simple_is_canonical _ _ Hconsistent)
+    | exact Hshape' | ].
   rewrite Hkind'. exact Hkind.
 Qed.
 
@@ -400,17 +483,19 @@ Qed.
    what is supposed of it: the type that the name is given is the
    shape, the type it had, or what the meet makes of the two, which
    has no extension. *)
-Lemma add_shape_on_name_free (env env' : Meet_env.t) (x : name)
-    (e : Expanded_type.t) :
+Lemma add_shape_on_name_free (add' : Meet_env.add_to_canonical)
+    (env env' : Meet_env.t) (x : name) (e : Expanded_type.t) :
   values_extension_free (Meet_env.typing_env env) ->
+  is_canonical (Typing_env.aliases (Meet_env.typing_env env))
+    (simple_of_name x) ->
   bare_shape (Expanded_type.to_type e) = true ->
   Expanded_type.kind e = Value ->
-  Meet_env.add_concrete_equation_on_canonical_name true env x e mh'
+  Meet_env.add_concrete_equation_on_canonical_name_with add' true env x e mh'
   = Some (Or_bottom.Ok env') ->
   values_extension_free (Meet_env.typing_env env').
 Proof.
-  intros Henv Hshape Hkind.
-  unfold Meet_env.add_concrete_equation_on_canonical_name. rewrite Hkind.
+  intros Henv Hcanonical Hshape Hkind.
+  unfold Meet_env.add_concrete_equation_on_canonical_name_with. rewrite Hkind.
   destruct (Typing_env.find (Meet_env.typing_env env) x (Some Value))
     as [existing | ] eqn:Hfind; [ | discriminate ].
   cbn beta iota. destruct (Henv x existing Hfind) as [Halias | Hfree].
@@ -423,8 +508,13 @@ Proof.
     pose proof (Hkept env env1 e e_existing r Hshape Hfree' Hmeet) as Henv1.
     assert (Hfree1 : values_extension_free (Meet_env.typing_env env1))
       by (rewrite Henv1; exact Henv).
+    assert (Hcanonical1 :
+      is_canonical (Typing_env.aliases (Meet_env.typing_env env1))
+        (simple_of_name x))
+      by (rewrite Henv1; exact Hcanonical).
     destruct r as [ | | | e'].
-    + destruct (Meet_env.replace_concrete_equation _ x _) as [tenv | ]
+    + rewrite (record_result_of_canonical _ env1 x _ Hcanonical1).
+      destruct (Meet_env.replace_concrete_equation _ x _) as [tenv | ]
         eqn:Hreplace; [ | discriminate ].
       intros [= <-].
       exact
@@ -432,7 +522,8 @@ Proof.
            Hreplace).
     + intros [= <-]. exact Hfree1.
     + intros [= <-]. exact Hfree1.
-    + destruct (Meet_env.replace_concrete_equation _ x _) as [tenv | ]
+    + rewrite (record_result_of_canonical _ env1 x _ Hcanonical1).
+      destruct (Meet_env.replace_concrete_equation _ x _) as [tenv | ]
         eqn:Hreplace; [ | discriminate ].
       intros [= <-].
       exact
@@ -443,6 +534,7 @@ Qed.
 Lemma add_shape_on_canonical_free (env env' : Meet_env.t) (canonical : simple)
     (e : Expanded_type.t) :
   values_extension_free (Meet_env.typing_env env) ->
+  is_canonical (Typing_env.aliases (Meet_env.typing_env env)) canonical ->
   bare_shape (Expanded_type.to_type e) = true ->
   Expanded_type.kind e = Value ->
   Meet_env.add_or_delay_concrete_equation_on_canonical true env canonical e
@@ -450,16 +542,18 @@ Lemma add_shape_on_canonical_free (env env' : Meet_env.t) (canonical : simple)
   = Some (Or_bottom.Ok env') ->
   values_extension_free (Meet_env.typing_env env').
 Proof.
-  intros Henv Hshape Hkind.
+  intros Henv Hcanonical Hshape Hkind.
   unfold Meet_env.add_or_delay_concrete_equation_on_canonical.
   assert (Hname :
-    ∀ name : name,
-      Meet_env.add_or_delay_concrete_equation_on_canonical_name true env name
-        e mh'
+    ∀ (add' : Meet_env.add_to_canonical) (name : name),
+      is_canonical (Typing_env.aliases (Meet_env.typing_env env))
+        (simple_of_name name) ->
+      Meet_env.add_or_delay_concrete_equation_on_canonical_name_with add' true
+        env name e mh'
       = Some (Or_bottom.Ok env') ->
       values_extension_free (Meet_env.typing_env env')).
-  { intros name.
-    unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name.
+  { intros add' name Hname.
+    unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name_with.
     destruct (Keyed.among name_eqb name _); [ intros [= <-]; exact Henv | ].
     unfold Meet_env.adding_equation_for_name. cbv zeta.
     match goal with
@@ -468,9 +562,12 @@ Proof.
         [ | discriminate | discriminate ]
     end.
     intros [= <-]. cbn [Meet_env.typing_env].
-    refine (add_shape_on_name_free _ env1 name e _ Hshape Hkind Hadded).
-    exact Henv. }
-  destruct canonical as [x | sym | c]; [ apply Hname | apply Hname | ].
+    refine
+      (add_shape_on_name_free add' _ env1 name e _ _ Hshape Hkind Hadded);
+      [ exact Henv | exact Hname ]. }
+  destruct canonical as [x | sym | c];
+    cbn [Meet_env.add_or_delay_concrete_equation_on_canonical_fuel];
+    [ apply Hname; exact Hcanonical | apply Hname; exact Hcanonical | ].
   unfold Meet_env.add_concrete_equation_on_const.
   destruct (mh' env e (Expanded_type.create_const c)) as [[r | r env1] | ]
     eqn:Hmeet; cbn beta iota; [ discriminate | | discriminate ].
@@ -482,12 +579,13 @@ Qed.
 Lemma add_shape_equation_free (env env' : Meet_env.t) (x : name)
     (ty : flambda_type) :
   values_extension_free (Meet_env.typing_env env) ->
+  aliases_consistent (Typing_env.aliases (Meet_env.typing_env env)) ->
   bare_shape ty = true ->
   kind ty = Value ->
   Meet_env.add_equation_strict env x ty mh' = Some (Or_bottom.Ok env') ->
   values_extension_free (Meet_env.typing_env env').
 Proof.
-  intros Henv Hshape Hkind.
+  intros Henv Hconsistent Hshape Hkind.
   unfold Meet_env.add_equation_strict, Meet_env.add_equation0,
     Meet_env.add_equation_on_simple0.
   destruct (Typing_env.is_bottom _); [ discriminate | ].
@@ -495,24 +593,28 @@ Proof.
     as (e & He & Hshape' & Hkind').
   rewrite (of_non_alias_type_not_alias ty e He), He. cbn beta iota.
   unfold Meet_env.add_concrete_equation_on_simple.
-  apply add_shape_on_canonical_free; [ exact Henv | exact Hshape' | ].
+  apply add_shape_on_canonical_free;
+    [ exact Henv | exact (canonical_simple_is_canonical _ _ Hconsistent)
+    | exact Hshape' | ].
   rewrite Hkind'. exact Hkind.
 Qed.
 
 (* The aliases of that environment are consistent, where they
    were. *)
-Lemma add_shape_on_name_consistent (env env' : Meet_env.t) (x : name)
-    (e : Expanded_type.t) :
+Lemma add_shape_on_name_consistent (add' : Meet_env.add_to_canonical)
+    (env env' : Meet_env.t) (x : name) (e : Expanded_type.t) :
   values_extension_free (Meet_env.typing_env env) ->
   aliases_consistent (Typing_env.aliases (Meet_env.typing_env env)) ->
+  is_canonical (Typing_env.aliases (Meet_env.typing_env env))
+    (simple_of_name x) ->
   bare_shape (Expanded_type.to_type e) = true ->
   Expanded_type.kind e = Value ->
-  Meet_env.add_concrete_equation_on_canonical_name true env x e mh'
+  Meet_env.add_concrete_equation_on_canonical_name_with add' true env x e mh'
   = Some (Or_bottom.Ok env') ->
   aliases_consistent (Typing_env.aliases (Meet_env.typing_env env')).
 Proof.
-  intros Henv Hconsistent Hshape Hkind.
-  unfold Meet_env.add_concrete_equation_on_canonical_name. rewrite Hkind.
+  intros Henv Hconsistent Hcanonical Hshape Hkind.
+  unfold Meet_env.add_concrete_equation_on_canonical_name_with. rewrite Hkind.
   destruct (Typing_env.find (Meet_env.typing_env env) x (Some Value))
     as [existing | ] eqn:Hfind; [ | discriminate ].
   cbn beta iota. destruct (Henv x existing Hfind) as [Halias | Hfree].
@@ -526,19 +628,27 @@ Proof.
     assert (Hconsistent1 :
       aliases_consistent (Typing_env.aliases (Meet_env.typing_env env1)))
       by (rewrite Henv1; exact Hconsistent).
+    assert (Hcanonical1 :
+      is_canonical (Typing_env.aliases (Meet_env.typing_env env1))
+        (simple_of_name x))
+      by (rewrite Henv1; exact Hcanonical).
     destruct r as [ | | | e'];
       first
         [ intros [= <-]; exact Hconsistent1
-        | destruct (Meet_env.replace_concrete_equation _ x _) as [tenv | ]
+        | rewrite (record_result_of_canonical _ env1 x _ Hcanonical1);
+          destruct (Meet_env.replace_concrete_equation _ x _) as [tenv | ]
             eqn:Hreplace; [ | discriminate ];
           intros [= <-];
-          exact (replace_concrete_consistent _ _ _ _ Hconsistent1 Hreplace) ].
+          exact
+            (replace_concrete_consistent _ _ _ _ Hconsistent1 Hcanonical1
+               Hreplace) ].
 Qed.
 
 Lemma add_shape_on_canonical_consistent (env env' : Meet_env.t)
     (canonical : simple) (e : Expanded_type.t) :
   values_extension_free (Meet_env.typing_env env) ->
   aliases_consistent (Typing_env.aliases (Meet_env.typing_env env)) ->
+  is_canonical (Typing_env.aliases (Meet_env.typing_env env)) canonical ->
   bare_shape (Expanded_type.to_type e) = true ->
   Expanded_type.kind e = Value ->
   Meet_env.add_or_delay_concrete_equation_on_canonical true env canonical e
@@ -546,16 +656,18 @@ Lemma add_shape_on_canonical_consistent (env env' : Meet_env.t)
   = Some (Or_bottom.Ok env') ->
   aliases_consistent (Typing_env.aliases (Meet_env.typing_env env')).
 Proof.
-  intros Henv Hconsistent Hshape Hkind.
+  intros Henv Hconsistent Hcanonical Hshape Hkind.
   unfold Meet_env.add_or_delay_concrete_equation_on_canonical.
   assert (Hname :
-    ∀ name : name,
-      Meet_env.add_or_delay_concrete_equation_on_canonical_name true env name
-        e mh'
+    ∀ (add' : Meet_env.add_to_canonical) (name : name),
+      is_canonical (Typing_env.aliases (Meet_env.typing_env env))
+        (simple_of_name name) ->
+      Meet_env.add_or_delay_concrete_equation_on_canonical_name_with add' true
+        env name e mh'
       = Some (Or_bottom.Ok env') ->
       aliases_consistent (Typing_env.aliases (Meet_env.typing_env env'))).
-  { intros name.
-    unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name.
+  { intros add' name Hname.
+    unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name_with.
     destruct (Keyed.among name_eqb name _);
       [ intros [= <-]; exact Hconsistent | ].
     unfold Meet_env.adding_equation_for_name. cbv zeta.
@@ -566,9 +678,12 @@ Proof.
     end.
     intros [= <-]. cbn [Meet_env.typing_env].
     refine
-      (add_shape_on_name_consistent _ env1 name e _ _ Hshape Hkind Hadded);
+      (add_shape_on_name_consistent add' _ env1 name e _ _ _ Hshape Hkind
+         Hadded);
       assumption. }
-  destruct canonical as [x | sym | c]; [ apply Hname | apply Hname | ].
+  destruct canonical as [x | sym | c];
+    cbn [Meet_env.add_or_delay_concrete_equation_on_canonical_fuel];
+    [ apply Hname; exact Hcanonical | apply Hname; exact Hcanonical | ].
   unfold Meet_env.add_concrete_equation_on_const.
   destruct (mh' env e (Expanded_type.create_const c)) as [[r | r env1] | ]
     eqn:Hmeet; cbn beta iota; [ discriminate | | discriminate ].
@@ -595,7 +710,9 @@ Proof.
   rewrite (of_non_alias_type_not_alias ty e He), He. cbn beta iota.
   unfold Meet_env.add_concrete_equation_on_simple.
   apply add_shape_on_canonical_consistent;
-    [ exact Henv | exact Hconsistent | exact Hshape' | ].
+    [ exact Henv | exact Hconsistent
+    | exact (canonical_simple_is_canonical _ _ Hconsistent) | exact Hshape'
+    | ].
   rewrite Hkind'. exact Hkind.
 Qed.
 
@@ -645,89 +762,8 @@ Lemma reduce_inverse_relations_unfold (m : meet_expanded_head)
   = List.fold_left (relation_step m imms) relations (Some (Or_bottom.Ok env)).
 Proof. reflexivity. Qed.
 
-(* Where the fold is at an environment, that has what is supposed. *)
-Definition state_free (state : option (Or_bottom.t Meet_env.t)) : Prop :=
-  ∀ env : Meet_env.t,
-    state = Some (Or_bottom.Ok env) ->
-    values_extension_free (Meet_env.typing_env env).
-
-(* One relation adds one equation at most, of a shape: the two meets
-   answer the same, and the environment has what is supposed again. *)
-Lemma relation_step_agree (imms : list Z)
-    (state : option (Or_bottom.t Meet_env.t)) (inverse : Relation.t * name) :
-  state_free state ->
-  relation_step mh imms state inverse = relation_step mh' imms state inverse
-  ∧ state_free (relation_step mh' imms state inverse).
-Proof.
-  intros Hstate.
-  destruct state as [[env | ] | ]; cbn [relation_step];
-    [ | split; [ reflexivity | intros env; discriminate ]
-    | split; [ reflexivity | intros env; discriminate ] ].
-  pose proof (Hstate env eq_refl) as Henv.
-  assert (Hadd :
-    ∀ (x : name) (ty : flambda_type),
-      bare_shape ty = true ->
-      kind ty = Value ->
-      Meet_env.add_equation_strict env x ty mh
-      = Meet_env.add_equation_strict env x ty mh'
-      ∧ state_free (Meet_env.add_equation_strict env x ty mh')).
-  { intros x ty Hshape Hkind.
-    split; [ exact (add_shape_equation env x ty Henv Hshape Hkind) | ].
-    intros env' Hadded.
-    exact (add_shape_equation_free env env' x ty Henv Hshape Hkind Hadded). }
-  assert (Hsame : state_free (Some (Or_bottom.Ok env)))
-    by (intros env' [= <-]; exact Henv).
-  assert (Hbottom : state_free (Some Or_bottom.Bottom))
-    by (intros env'; discriminate).
-  destruct inverse as [relation x]. cbv zeta. cbn [fst snd].
-  destruct relation;
-    try
-      (destruct (Keyed.among Z.eqb 0%Z imms), (Keyed.among Z.eqb 1%Z imms);
-       first
-         [ split; [ reflexivity | assumption ] | apply Hadd; reflexivity ]).
-  unfold type_of_get_tag_scrutinee_or_unknown.
-  destruct (forallb is_structured_block _);
-    [ | split; [ reflexivity | exact Hsame ] ].
-  apply Hadd; apply Hshapes.
-Qed.
-
-Lemma relation_fold_agree (imms : list Z)
-    (relations : list (Relation.t * name))
-    (state : option (Or_bottom.t Meet_env.t)) :
-  state_free state ->
-  List.fold_left (relation_step mh imms) relations state
-  = List.fold_left (relation_step mh' imms) relations state
-  ∧ state_free (List.fold_left (relation_step mh' imms) relations state).
-Proof.
-  revert state.
-  induction relations as [ | inverse relations IH]; intros state Hstate;
-    cbn [List.fold_left]; [ split; [ reflexivity | exact Hstate ] | ].
-  destruct (relation_step_agree imms state inverse Hstate) as [-> Hfree].
-  exact (IH _ Hfree).
-Qed.
-
-(* The relations of a head of naked immediates say of the names what
-   the numbers say: each adds one equation at most, and the type that
-   it adds is a shape. *)
-Lemma reduce_inverse_relations_agree (env : Meet_env.t)
-    (imms : Or_unknown.t (list Z)) (relations : list (Relation.t * name)) :
-  values_extension_free (Meet_env.typing_env env) ->
-  reduce_inverse_relations choices mh env imms relations
-  = reduce_inverse_relations choices mh' env imms relations
-  ∧ state_free (reduce_inverse_relations choices mh' env imms relations).
-Proof.
-  intros Henv.
-  destruct imms as [imms | ];
-    [ | split; [ reflexivity | intros env' [= <-]; exact Henv ] ].
-  rewrite !reduce_inverse_relations_unfold. apply relation_fold_agree.
-  intros env' [= <-]. exact Henv.
-Qed.
-
 (* Where the fold is at an environment, that has what is supposed and
    its aliases are consistent. *)
-Definition env_good (tenv : Typing_env.t) : Prop :=
-  values_extension_free tenv ∧ aliases_consistent (Typing_env.aliases tenv).
-
 Definition state_good (state : option (Or_bottom.t Meet_env.t)) : Prop :=
   ∀ env : Meet_env.t,
     state = Some (Or_bottom.Ok env) -> env_good (Meet_env.typing_env env).
@@ -746,7 +782,9 @@ Proof.
       kind ty = Value ->
       state_good (Meet_env.add_equation_strict env x ty mh')).
   { intros x ty Hshape Hkind env' Hadded. split.
-    - exact (add_shape_equation_free env env' x ty Henv Hshape Hkind Hadded).
+    - exact
+        (add_shape_equation_free env env' x ty Henv Hconsistent Hshape Hkind
+           Hadded).
     - exact
         (add_shape_equation_consistent env env' x ty Henv Hconsistent Hshape
            Hkind Hadded). }
@@ -782,11 +820,64 @@ Proof.
   apply Hfold. intros env' [= <-]. exact Henv.
 Qed.
 
+(* One relation adds one equation at most, of a shape: the two meets
+   answer the same. *)
+Lemma relation_step_agree (imms : list Z)
+    (state : option (Or_bottom.t Meet_env.t)) (inverse : Relation.t * name) :
+  state_good state ->
+  relation_step mh imms state inverse = relation_step mh' imms state inverse.
+Proof.
+  intros Hstate.
+  destruct state as [[env | ] | ]; cbn [relation_step];
+    [ | reflexivity | reflexivity ].
+  pose proof (Hstate env eq_refl) as Henv.
+  destruct inverse as [relation x]. cbv zeta. cbn [fst snd].
+  destruct relation;
+    try
+      (destruct (Keyed.among Z.eqb 0%Z imms), (Keyed.among Z.eqb 1%Z imms);
+       first
+         [ reflexivity
+         | apply add_shape_equation; [ exact Henv | reflexivity | reflexivity ]
+         ]).
+  unfold type_of_get_tag_scrutinee_or_unknown.
+  destruct (forallb is_structured_block _); [ | reflexivity ].
+  apply add_shape_equation; [ exact Henv | apply Hshapes | apply Hshapes ].
+Qed.
+
+Lemma relation_fold_agree (imms : list Z)
+    (relations : list (Relation.t * name))
+    (state : option (Or_bottom.t Meet_env.t)) :
+  state_good state ->
+  List.fold_left (relation_step mh imms) relations state
+  = List.fold_left (relation_step mh' imms) relations state.
+Proof.
+  revert state.
+  induction relations as [ | inverse relations IH]; intros state Hstate;
+    cbn [List.fold_left]; [ reflexivity | ].
+  rewrite (relation_step_agree imms state inverse Hstate).
+  exact (IH _ (relation_step_good imms state inverse Hstate)).
+Qed.
+
+(* The relations of a head of naked immediates say of the names what
+   the numbers say: each adds one equation at most, and the type that
+   it adds is a shape. *)
+Lemma reduce_inverse_relations_agree (env : Meet_env.t)
+    (imms : Or_unknown.t (list Z)) (relations : list (Relation.t * name)) :
+  env_good (Meet_env.typing_env env) ->
+  reduce_inverse_relations choices mh env imms relations
+  = reduce_inverse_relations choices mh' env imms relations.
+Proof.
+  intros Henv.
+  destruct imms as [imms | ]; [ | reflexivity ].
+  rewrite !reduce_inverse_relations_unfold. apply relation_fold_agree.
+  intros env' [= <-]. exact Henv.
+Qed.
+
 (* The meet of a head of naked immediates with one that has no
    relation. *)
 Lemma meet_naked_immediate_agree (env : Meet_env.t)
     (t1 t2 : head_of_kind_naked_immediate) :
-  values_extension_free (Meet_env.typing_env env) ->
+  env_good (Meet_env.typing_env env) ->
   inverse_relations t2 = [] ->
   meet_head_of_kind_naked_immediate choices mh env t1 t2
   = meet_head_of_kind_naked_immediate choices mh' env t1 t2.
@@ -801,7 +892,7 @@ Proof.
   apply meet_numbers_env in Hnumbers. subst env1. cbv zeta.
   destruct (sequence_return_value _) as [head | ]; [ | reflexivity ].
   destruct r as [ | | | imms]; cbn beta iota; try reflexivity;
-    rewrite (proj1 (reduce_inverse_relations_agree env _ _ Henv));
+    rewrite (reduce_inverse_relations_agree env _ _ Henv);
     reflexivity.
 Qed.
 
@@ -809,7 +900,7 @@ Qed.
    constant. *)
 Lemma step_relation_const_agree (join : join_scoped_envs) (env : Meet_env.t)
     (head : head_of_kind_naked_immediate) (c : const) :
-  values_extension_free (Meet_env.typing_env env) ->
+  env_good (Meet_env.typing_env env) ->
   meet_expanded_head_step join choices mh env
     (Expanded_type.create_naked_immediate head) (Expanded_type.create_const c)
   = meet_expanded_head_step join choices mh' env
@@ -918,7 +1009,7 @@ Lemma meet_type_alias_const_free (menv : Meet_env.t) (t ty : flambda_type)
   Expanded_type.of_non_alias_type ty = Some e ->
   values_extension_free (Meet_env.typing_env menv) ->
   (∀ menv' : Meet_env.t,
-    values_extension_free (Meet_env.typing_env menv') ->
+    env_good (Meet_env.typing_env menv') ->
     mh menv' e (Expanded_type.create_const c)
     = mh' menv' e (Expanded_type.create_const c)) ->
   Meet_env.meet_type menv t (this_const c) mh
@@ -949,12 +1040,21 @@ Proof.
   cbn beta iota.
   unfold expand_head0.
   rewrite (of_non_alias_type_not_alias ty e He), He.
-  cbn beta iota delta [Meet_env.add_or_delay_concrete_equation_on_canonical].
+  cbn beta iota zeta delta
+    [Meet_env.add_or_delay_concrete_equation_on_canonical
+     Meet_env.add_or_delay_concrete_equation_on_canonical_fuel].
   unfold Meet_env.add_concrete_equation_on_const.
   rewrite Hagree; [ reflexivity | ].
   cbn [Meet_env.typing_env Meet_env.with_typing_env Meet_env.map_typing_env].
-  apply replace_by_alias_free; [ apply alias_type_is_alias | ].
-  apply with_aliases_free, Hfree.
+  split.
+  - apply replace_by_alias_free; [ apply alias_type_is_alias | ].
+    apply with_aliases_free, Hfree.
+  - rewrite FlambdaTypingEnvInvariantProofs.replace_equation_aliases.
+    change (aliases_consistent (Aliases.add_result_t result)).
+    refine
+      (FlambdaEnvAliasesProofs.add_consistent _ _ _ _ _ _ result Hconsistent
+         Hcanonical _ Hadd).
+    reflexivity.
 Qed.
 
 (* The same meet answers an environment that has what is supposed,
@@ -1006,7 +1106,9 @@ Proof.
   cbn beta iota.
   unfold expand_head0.
   rewrite (of_non_alias_type_not_alias ty e He), He.
-  cbn beta iota delta [Meet_env.add_or_delay_concrete_equation_on_canonical].
+  cbn beta iota zeta delta
+    [Meet_env.add_or_delay_concrete_equation_on_canonical
+     Meet_env.add_or_delay_concrete_equation_on_canonical_fuel].
   unfold Meet_env.add_concrete_equation_on_const.
   match goal with
   | |- context [m ?demoted e (Expanded_type.create_const c)] =>
@@ -1615,7 +1717,7 @@ Proof.
              (Expanded_type.create_naked_immediate head)
              (Expanded_type.create_const (Naked_immediate i))).
       apply (step_relation_const_agree choices _ _ Hshapes);
-        try assumption.
+        try assumption; try (split; assumption).
       * intros env e1 e2 Hshape Hext.
         exact
           (proj1

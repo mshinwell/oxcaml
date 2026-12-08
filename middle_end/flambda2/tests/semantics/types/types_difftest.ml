@@ -5342,8 +5342,8 @@ let the_meet_of_t7_13_in_every_order () =
       | Some Bottom | None -> false))
 
 (* ======================================================================== *)
-(* A line of equations on which the model leaves a type that is no alias on *)
-(* a name that is not canonical, and the compiler does not                  *)
+(* A line of equations after which a name that is not canonical has the     *)
+(* alias of its canonical element, in the model and in the compiler         *)
 (* ======================================================================== *)
 
 (* T7-13 in a second shape. Three variables, defined in the order of their
@@ -5363,11 +5363,11 @@ let the_meet_of_t7_13_in_every_order () =
    the relation ([reduce_inverse_relations], the step that T1-1 is about): [m]
    is a block of tag 0 or 1. What the type of [m] says for a block is then added
    to the environment, and [t] becomes an alias of [jv], which was defined
-   before it, while its own equation is being added. The model with the
-   compiler's choices then gives [t] the type that the meet answered, which is
-   no alias. The compiler does not: with it [t] has the alias of [jv] for its
-   type, and its check for concrete types on canonical names only refuses
-   nothing.
+   before it, while its own equation is being added. The type that the meet
+   answered for [t], which is no alias, is then not given to [t]: in the model
+   with the compiler's choices, as in the compiler, [t] has the alias of [jv]
+   for its type, and the compiler's check for concrete types on canonical names
+   only refuses nothing.
 
    The first three equations are a reduced form of what was observed of the
    environment at a handler whose parameter, a variant, is unboxed, in a
@@ -5394,18 +5394,16 @@ let the_meet_of_t7_13_in_every_order () =
    [t] the relation and [m] a type that names [t]), followed by the type that
    names [jv].
 
-   Two controls: with [t] defined before [jv], [jv] is the one that becomes an
+   Two more lines: with [t] defined before [jv], [jv] is the one that becomes an
    alias; with [t] given one number in the place of "0 or 1", [t] becomes an
    alias of that number.
 
-   What is asked: of the model with the compiler's choices, that [t] and no
-   other name has a type that is no alias and a canonical element that is not
-   itself, which is [jv] (in the controls, that no name has); of each meet of
-   the compiler, without and with the check, in that order of the identifiers,
-   that no name has such a type, and that it sees what that model sees but for
-   the type of [t], which is the alias of [jv] (in the controls, that it sees
-   what the model sees). The model with the choices that are to be proved is run
-   too, and what it has of such names is printed: nothing is asked of it. *)
+   What is asked: of the model with the compiler's choices, that no name has a
+   type that is no alias and a canonical element that is not itself; of each
+   meet of the compiler, without and with the check, in that order of the
+   identifiers, that no name has such a type, and that it sees what that model
+   sees. The model with the choices that are to be proved is run too, and what
+   it has of such names is printed: nothing is asked of it. *)
 
 (* A type of naked immediates: the numbers given, or any number where none is
    given; with the relation "the tag of the variable [tag_of]" where one is
@@ -5642,14 +5640,15 @@ let print_concrete_and_not_canonical (found : (MT.name * M.simple) list option)
 let the_line_of_t7_13_in_every_order () =
   let runs = 240 in
   Format.printf
-    "@.A line of equations on which the model leaves a type that is no alias \
-     on a name that is not canonical, and the compiler does not (T7-13, T4-10; \
-     through the reduction of T1-1), run %d times with new variables with each \
-     meet of the compiler, without and with its check for concrete types on \
-     canonical names only. m, the variable 1, is a value; jv and t are naked \
-     immediates. t is the tag of m; jv is 0 or 1; m is the immediate 0 or a \
-     block of tag 0 or 1, names jv as its tag, and says for when it is a block \
-     that t is jv and that jv is its tag; last, t is given \"0 or 1\"@."
+    "@.A line of equations after which a name that is not canonical has the \
+     alias of its canonical element, in the model and in the compiler (T7-13, \
+     T4-10; through the reduction of T1-1), run %d times with new variables \
+     with each meet of the compiler, without and with its check for concrete \
+     types on canonical names only. m, the variable 1, is a value; jv and t \
+     are naked immediates. t is the tag of m; jv is 0 or 1; m is the immediate \
+     0 or a block of tag 0 or 1, names jv as its tag, and says for when it is \
+     a block that t is jv and that jv is its tag; last, t is given \"0 or \
+     1\"@."
     runs;
   let check what holds =
     if holds
@@ -5686,25 +5685,18 @@ let the_line_of_t7_13_in_every_order () =
   in
   let zero_or_one = immediates_of_the_line [0; 1] ~tag_of:None in
   let one = MT.this_naked_immediate (N.z_of_int 1) in
-  let has (seen : seen) (expected : (MT.name * M.simple) list) : bool =
-    Option.equal (List.equal Stdlib.( = ))
-      (concrete_and_not_canonical seen)
-      (Some expected)
+  let has_none (seen : seen) : bool =
+    match concrete_and_not_canonical seen with
+    | Some [] -> true
+    | Some (_ :: _) | None -> false
   in
   let such_names =
     "with a type that is no alias and a canonical element that is not itself"
   in
   List.iter
-    (fun (title, jv, t, how, last, (is_the_line : bool)) ->
+    (fun (title, jv, t, how, last) ->
       Format.printf "  %s (jv is v%d and t is v%d)@." title jv t;
       let steps = the_line_of_t7_13 ~jv ~t how ~last in
-      (* What is to be seen of such names: [t], with [jv] for its canonical
-         element; in a control, none. *)
-      let expected : (MT.name * M.simple) list =
-        if is_the_line
-        then [Name_var (N.positive_of_int t), Var (N.positive_of_int jv)]
-        else []
-      in
       let in_the_model choices : seen =
         match
           scenario_in_the_model (the_model choices) the_kinds_of_the_line steps
@@ -5720,11 +5712,7 @@ let the_line_of_t7_13_in_every_order () =
         (print_seen ~threshold:3 model);
       Format.printf "    there, %s: %s@." such_names
         (print_concrete_and_not_canonical (concrete_and_not_canonical model));
-      check
-        (if is_the_line
-         then "    that is t, with jv for its canonical element, and no other"
-         else "    no name is")
-        (has model expected);
+      check "    no name is" (has_none model);
       Format.printf
         "    the model, with the choices that are to be proved: %s: %s@."
         such_names
@@ -5743,33 +5731,6 @@ let the_line_of_t7_13_in_every_order () =
                 | [] | _ :: _ :: _ -> false)
               by_order
           in
-          (* What the model sees, with the alias of its canonical element for
-             the type of each name that is expected to have a type that is no
-             alias. *)
-          let model_with_the_aliases : seen =
-            match model with
-            | Nothing_seen _ | Bottom_seen -> model
-            | Seen
-                ({ answer = _; env_is_bottom = _; of_names; of_others = _ } as
-                 seen) ->
-              Seen
-                { seen with
-                  of_names =
-                    List.map
-                      (fun ((name, t, canonical) as of_name) ->
-                        match List.assoc_opt name expected with
-                        | None -> of_name
-                        | Some canonical' ->
-                          ( name,
-                            Option.map
-                              (fun (_ : MT.flambda_type) ->
-                                MT.alias_type_of
-                                  (Naked_number Kind_naked_immediate) canonical')
-                              t,
-                            canonical ))
-                      of_names
-                }
-          in
           let as_expected =
             List.equal String.equal
               (List.map
@@ -5779,21 +5740,16 @@ let the_line_of_t7_13_in_every_order () =
             && in_every_order (fun answer ->
                 match answer with
                 | Sees_after_the_line seen ->
-                  same_seen ~threshold:3 model_with_the_aliases seen
-                  && has seen []
+                  same_seen ~threshold:3 model seen && has_none seen
                 | Line_is_refused_by_the_check | Line_stops_otherwise _ -> false)
           in
           check
             (Printf.sprintf
                "  the %s meet, %s the check: the one order of the identifiers \
-                is seen, and in it %s"
+                is seen, and in it no name has such a type, and the compiler \
+                sees what the model sees"
                implementation.implementation
-               (if with_the_check then "with" else "without")
-               (if is_the_line
-                then
-                  "no name has such a type, and the compiler sees what the \
-                   model sees but for the type of t, the alias of jv"
-                else "the compiler sees what the model sees"))
+               (if with_the_check then "with" else "without"))
             as_expected;
           if not as_expected
           then
@@ -5807,34 +5763,30 @@ let the_line_of_t7_13_in_every_order () =
                   answers)
               by_order)
         [binary, false; binary, true; n_way, false; n_way, true])
-    [ "the type of m written whole", 2, 3, Written_whole, zero_or_one, true;
+    [ "the type of m written whole", 2, 3, Written_whole, zero_or_one;
       ( "the type of m by two equations: one that names jv as the tag; then, \
          after the relation on t, one that names t",
         2,
         3,
         By_two_equations,
-        zero_or_one,
-        true );
+        zero_or_one );
       ( "the relation on t added as the library adds it, which gives m a type \
          that names t; then a type of m that names jv",
         2,
         3,
         By_the_relation_of_the_library,
-        zero_or_one,
-        true );
-      ( "a control: t defined before jv (the type of m written whole)",
+        zero_or_one );
+      ( "t defined before jv (the type of m written whole)",
         3,
         2,
         Written_whole,
-        zero_or_one,
-        false );
-      ( "a control: t given the number 1 in the place of \"0 or 1\" (the type \
-         of m written whole)",
+        zero_or_one );
+      ( "t given the number 1 in the place of \"0 or 1\" (the type of m \
+         written whole)",
         2,
         3,
         Written_whole,
-        one,
-        false ) ];
+        one ) ];
   (* Where the names of that sort are not all to be read, none is said to be
      there, and none is said not to be. *)
   let a_name : MT.name = Name_var (N.positive_of_int 1) in

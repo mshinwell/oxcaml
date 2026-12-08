@@ -241,10 +241,7 @@ Proof.
   unfold Meet_env.replace_concrete_equation.
   rewrite must_be_singleton_rename_type.
   destruct (must_be_singleton ty) as [[const | ] | ]; [ | | reflexivity ].
-  - rewrite aliases_equivariant, <- rename_simple_of_name, canonical_renamed.
-    destruct (Aliases.canonical (Typing_env.aliases tenv)
-                (simple_of_name name)) as [ | canonical_element];
-      cbn [rename_is_canonical_or_alias]; [ | reflexivity ].
+  - rewrite <- rename_simple_of_name.
     change (Const const) with (rename_simple r (Const const)) at 1.
     rewrite add_alias_equivariant.
     destruct (Typing_env.add_alias tenv (simple_of_name name) (Const const))
@@ -291,16 +288,51 @@ Variable r : renaming.
 Variables m m' : meet_expanded_head.
 Hypothesis m_related : meet_expanded_head_related r m m'.
 
-Lemma add_concrete_equation_on_canonical_name_renamed
-    (raise_on_bottom : bool) (env : Meet_env.t) (name : name)
-    (ty : Expanded_type.t) :
-  Meet_env.add_concrete_equation_on_canonical_name raise_on_bottom
+(* The second function that adds to a canonical element answers of
+   renamed arguments the renamed answer of the first. *)
+Definition add_to_canonical_related (add add' : Meet_env.add_to_canonical)
+    : Prop :=
+  ∀ (env : Meet_env.t) (simple : simple) (ty : Expanded_type.t),
+    add' (rename_meet_env r env) (rename_simple r simple)
+      (rename_expanded r ty)
+    = option_map (or_bottom_map (rename_meet_env r)) (add env simple ty).
+
+Lemma record_result_renamed (add add' : Meet_env.add_to_canonical)
+    (env : Meet_env.t) (name : name) (ty : Expanded_type.t) :
+  add_to_canonical_related add add' ->
+  Meet_env.record_result add' (rename_meet_env r env) (rename_name r name)
+    (rename_expanded r ty)
+  = option_map (or_bottom_map (rename_meet_env r))
+      (Meet_env.record_result add env name ty).
+Proof.
+  intros Hadd. unfold Meet_env.record_result. cbv zeta.
+  change (Meet_env.typing_env (rename_meet_env r env))
+    with (rename_typing_env r (Meet_env.typing_env env)).
+  rewrite <- rename_simple_of_name.
+  rewrite get_canonical_ignoring_name_mode_equivariant, simple_equal_renamed.
+  destruct (simple_equal
+              (Typing_env.get_canonical_simple_ignoring_name_mode
+                 (Meet_env.typing_env env) (simple_of_name name))
+              (simple_of_name name)).
+  - rewrite to_type_renamed, replace_concrete_equation_renamed.
+    destruct (Meet_env.replace_concrete_equation (Meet_env.typing_env env)
+                name (Expanded_type.to_type ty));
+      reflexivity.
+  - apply Hadd.
+Qed.
+
+Lemma add_concrete_equation_on_canonical_name_with_renamed
+    (add add' : Meet_env.add_to_canonical) (raise_on_bottom : bool)
+    (env : Meet_env.t) (name : name) (ty : Expanded_type.t) :
+  add_to_canonical_related add add' ->
+  Meet_env.add_concrete_equation_on_canonical_name_with add' raise_on_bottom
     (rename_meet_env r env) (rename_name r name) (rename_expanded r ty) m'
   = option_map (or_bottom_map (rename_meet_env r))
-      (Meet_env.add_concrete_equation_on_canonical_name raise_on_bottom env
-         name ty m).
+      (Meet_env.add_concrete_equation_on_canonical_name_with add
+         raise_on_bottom env name ty m).
 Proof.
-  unfold Meet_env.add_concrete_equation_on_canonical_name. cbv zeta.
+  intros Hadd.
+  unfold Meet_env.add_concrete_equation_on_canonical_name_with. cbv zeta.
   rewrite kind_of_expanded_renamed.
   change (Meet_env.typing_env (rename_meet_env r env))
     with (rename_typing_env r (Meet_env.typing_env env)).
@@ -321,19 +353,7 @@ Proof.
                   (Expanded_type.kind ty)) at 1.
     apply replace_equation_equivariant.
   - destruct res as [ | | | ty']; cbn [rename_return_value];
-      try reflexivity.
-    + change (Meet_env.typing_env (rename_meet_env r env'))
-        with (rename_typing_env r (Meet_env.typing_env env')).
-      rewrite to_type_renamed, replace_concrete_equation_renamed.
-      destruct (Meet_env.replace_concrete_equation (Meet_env.typing_env env')
-                  name (Expanded_type.to_type ty));
-        reflexivity.
-    + change (Meet_env.typing_env (rename_meet_env r env'))
-        with (rename_typing_env r (Meet_env.typing_env env')).
-      rewrite to_type_renamed, replace_concrete_equation_renamed.
-      destruct (Meet_env.replace_concrete_equation (Meet_env.typing_env env')
-                  name (Expanded_type.to_type ty'));
-        reflexivity.
+      try reflexivity; apply record_result_renamed; exact Hadd.
 Qed.
 
 Lemma adding_equation_for_name_renamed (env : Meet_env.t)
@@ -365,16 +385,19 @@ Proof.
     reflexivity.
 Qed.
 
-Lemma add_or_delay_concrete_equation_on_canonical_name_renamed
-    (raise_on_bottom : bool) (env : Meet_env.t) (name : name)
-    (ty : Expanded_type.t) :
-  Meet_env.add_or_delay_concrete_equation_on_canonical_name raise_on_bottom
-    (rename_meet_env r env) (rename_name r name) (rename_expanded r ty) m'
+Lemma add_or_delay_concrete_equation_on_canonical_name_with_renamed
+    (add add' : Meet_env.add_to_canonical) (raise_on_bottom : bool)
+    (env : Meet_env.t) (name : name) (ty : Expanded_type.t) :
+  add_to_canonical_related add add' ->
+  Meet_env.add_or_delay_concrete_equation_on_canonical_name_with add'
+    raise_on_bottom (rename_meet_env r env) (rename_name r name)
+    (rename_expanded r ty) m'
   = option_map (or_bottom_map (rename_meet_env r))
-      (Meet_env.add_or_delay_concrete_equation_on_canonical_name
+      (Meet_env.add_or_delay_concrete_equation_on_canonical_name_with add
          raise_on_bottom env name ty m).
 Proof.
-  unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name.
+  intros Hadd.
+  unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name_with.
   change (Meet_env.adding_equations_for_names (rename_meet_env r env))
     with (map (rename_name r) (Meet_env.adding_equations_for_names env)).
   rewrite (among_keys_renamed name_eqb (rename_name r) (name_eqb_renamed r)).
@@ -382,7 +405,7 @@ Proof.
               (Meet_env.adding_equations_for_names env));
     [ reflexivity | ].
   apply adding_equation_for_name_renamed. intros env'.
-  apply add_concrete_equation_on_canonical_name_renamed.
+  apply add_concrete_equation_on_canonical_name_with_renamed. exact Hadd.
 Qed.
 
 Lemma add_concrete_equation_on_const_renamed
@@ -402,6 +425,62 @@ Proof.
   destruct raise_on_bottom; reflexivity.
 Qed.
 
+(* The recursive group, with any number of turns. *)
+Lemma add_or_delay_concrete_equation_on_canonical_fuel_renamed (fuel : nat)
+    (raise_on_bottom : bool) :
+  add_to_canonical_related
+    (fun env simple ty =>
+       Meet_env.add_or_delay_concrete_equation_on_canonical_fuel fuel
+         raise_on_bottom env simple ty m)
+    (fun env simple ty =>
+       Meet_env.add_or_delay_concrete_equation_on_canonical_fuel fuel
+         raise_on_bottom env simple ty m').
+Proof.
+  induction fuel as [ | fuel IH ]; intros env simple ty; [ reflexivity | ].
+  destruct simple as [x | sym | c];
+    cbn [Meet_env.add_or_delay_concrete_equation_on_canonical_fuel
+         rename_simple].
+  - exact
+      (add_or_delay_concrete_equation_on_canonical_name_with_renamed _ _
+         raise_on_bottom env (Name_var x) ty IH).
+  - exact
+      (add_or_delay_concrete_equation_on_canonical_name_with_renamed _ _
+         raise_on_bottom env (Name_symbol sym) ty IH).
+  - apply add_concrete_equation_on_const_renamed.
+Qed.
+
+Lemma add_concrete_equation_on_canonical_name_renamed
+    (raise_on_bottom : bool) (env : Meet_env.t) (name : name)
+    (ty : Expanded_type.t) :
+  Meet_env.add_concrete_equation_on_canonical_name raise_on_bottom
+    (rename_meet_env r env) (rename_name r name) (rename_expanded r ty) m'
+  = option_map (or_bottom_map (rename_meet_env r))
+      (Meet_env.add_concrete_equation_on_canonical_name raise_on_bottom env
+         name ty m).
+Proof.
+  exact
+    (add_concrete_equation_on_canonical_name_with_renamed _ _ raise_on_bottom
+       env name ty
+       (add_or_delay_concrete_equation_on_canonical_fuel_renamed
+          (Meet_env.demotion_turns env) raise_on_bottom)).
+Qed.
+
+Lemma add_or_delay_concrete_equation_on_canonical_name_renamed
+    (raise_on_bottom : bool) (env : Meet_env.t) (name : name)
+    (ty : Expanded_type.t) :
+  Meet_env.add_or_delay_concrete_equation_on_canonical_name raise_on_bottom
+    (rename_meet_env r env) (rename_name r name) (rename_expanded r ty) m'
+  = option_map (or_bottom_map (rename_meet_env r))
+      (Meet_env.add_or_delay_concrete_equation_on_canonical_name
+         raise_on_bottom env name ty m).
+Proof.
+  exact
+    (add_or_delay_concrete_equation_on_canonical_name_with_renamed _ _
+       raise_on_bottom env name ty
+       (add_or_delay_concrete_equation_on_canonical_fuel_renamed
+          (Meet_env.demotion_turns env) raise_on_bottom)).
+Qed.
+
 Lemma add_or_delay_concrete_equation_on_canonical_renamed
     (raise_on_bottom : bool) (env : Meet_env.t) (simple : simple)
     (ty : Expanded_type.t) :
@@ -411,15 +490,9 @@ Lemma add_or_delay_concrete_equation_on_canonical_renamed
       (Meet_env.add_or_delay_concrete_equation_on_canonical raise_on_bottom
          env simple ty m).
 Proof.
-  destruct simple as [x | sym | c];
-    cbn [Meet_env.add_or_delay_concrete_equation_on_canonical rename_simple].
-  - exact
-      (add_or_delay_concrete_equation_on_canonical_name_renamed
-         raise_on_bottom env (Name_var x) ty).
-  - exact
-      (add_or_delay_concrete_equation_on_canonical_name_renamed
-         raise_on_bottom env (Name_symbol sym) ty).
-  - apply add_concrete_equation_on_const_renamed.
+  exact
+    (add_or_delay_concrete_equation_on_canonical_fuel_renamed
+       (S (Meet_env.demotion_turns env)) raise_on_bottom env simple ty).
 Qed.
 
 Lemma add_concrete_equation_on_simple_renamed

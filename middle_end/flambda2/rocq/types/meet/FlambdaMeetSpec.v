@@ -132,8 +132,9 @@ Definition keeps_equations_valued (tenv tenv' : Typing_env.t)
 
 (* The type of [Meet.meet] (meet.ml) and of [Meet_and_n_way_join.meet]:
    bottom, or a type and the extended environment. [None] is a fatal
-   error of the compiler, a meet out of fuel, or the state at which the
-   model stops and the compiler does not (FlambdaMeetEnv.v; T4-10). *)
+   error of the compiler, a meet out of fuel, or a recursion of
+   [Meet_env] out of turns (FlambdaMeetEnv.v, "A name that is no longer
+   canonical"). *)
 Definition meet_function : Type :=
   Typing_env.t -> flambda_type -> flambda_type ->
   option (Or_bottom.t (flambda_type * Typing_env.t)).
@@ -687,10 +688,7 @@ Definition transcription_sound
    join, and the variables of a single case of a row-like structure are
    lifted.
    At fuel 3 it does not have [meet_sound], whatever the join
-   (FlambdaMeetChoicesSpec.v). Where the meet in between demotes the name
-   being given an equation and answers a type whose only value is one
-   constant, it stops where the compiler goes on (FlambdaMeetEnv.v;
-   discrepancy T4-10). *)
+   (FlambdaMeetChoicesSpec.v). *)
 Definition compiler_meet (join : join_scoped_envs) (fuel : nat)
     : meet_function :=
   Meet.meet join compiler_choices fuel.

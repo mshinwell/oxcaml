@@ -40,16 +40,19 @@
    has [join_of_nothing] keeps the typing environment; at the other
    kinds the meet adds nothing either. So the environment answered is
    the one given, or the canonical name, whose type expands to the
-   unknown type, gets the type [unknown_with_subkind k]. [expand_head]
-   reads the type of the same name at the kind of the alias, so in the
-   second case the head of the alias is unknown. *)
+   unknown type, gets the type [unknown_with_subkind k] if it is its own
+   canonical element, which it is where the aliases are consistent.
+   [expand_head] reads the type of the same name at the kind of the
+   alias, so in the second case the head of the alias is unknown. *)
 
 From Stdlib Require Import ZArith List Bool.
 From OxCamlStdlib Require Import OxCamlLogic OxCamlList.
 From OxCamlFlambda2 Require Import FlambdaTermLanguage FlambdaKind
   FlambdaContainerTypesSpec.
 From OxCamlFlambda2Types Require Import FlambdaTypeGrammar
-  FlambdaBindingTime FlambdaTypingEnv FlambdaMeetGrammar FlambdaExpandHead
+  FlambdaBindingTime FlambdaEnvAliases FlambdaEnvAliasesSpec
+  FlambdaEnvAliasesProofs FlambdaTypingEnv FlambdaMeetGrammar
+  FlambdaExpandHead
   FlambdaMeetEnv FlambdaMeet FlambdaMeetSpec FlambdaMeetEnvProofs
   FlambdaMeetDepthSpec FlambdaMeetDepthProofs FlambdaJoinEnv FlambdaJoinMeet
   FlambdaMeetAliasUnknownSpec.
@@ -252,9 +255,9 @@ Qed.
 (* ======================================================================== *)
 
 (* The equation of the expansion of [unknown_with_subkind k] on a
-   canonical name: it keeps the typing environment, or the type of the
-   name expands to the unknown type and the name gets the type
-   [unknown_with_subkind k]. *)
+   name: it keeps the typing environment, or the type of the name
+   expands to the unknown type and the name, if it is its own canonical
+   element, gets the type [unknown_with_subkind k]. *)
 Lemma equation_unknown_with_subkind (join : join_scoped_envs) (fuel : nat)
     (k : flambda_kind) (eu : Expanded_type.t) (tenv : Typing_env.t)
     (n : name) (menv : Meet_env.t) :
@@ -269,8 +272,11 @@ Lemma equation_unknown_with_subkind (join : join_scoped_envs) (fuel : nat)
       Typing_env.find tenv n (Some k) = Some existing
       ∧ Expanded_type.of_non_alias_type existing = Some e2
       ∧ Expanded_type.descr e2 = Unknown
-      ∧ Meet_env.typing_env menv
-        = Typing_env.replace_equation tenv n (unknown_with_subkind k).
+      ∧ (Typing_env.get_canonical_simple_ignoring_name_mode tenv
+           (simple_of_name n)
+         = simple_of_name n ->
+         Meet_env.typing_env menv
+         = Typing_env.replace_equation tenv n (unknown_with_subkind k)).
 Proof.
   intros Hjoin Heu Hadd.
   assert (Hkind : Expanded_type.kind eu = k)
@@ -281,12 +287,13 @@ Proof.
     = Some (Typing_env.replace_equation tenv n (unknown_with_subkind k)))
     by (destruct k as [ | [] | | ]; cbn in Heu; injection Heu as <-;
         reflexivity).
-  unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name in Hadd.
+  unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name,
+    Meet_env.add_or_delay_concrete_equation_on_canonical_name_with in Hadd.
   change (Keyed.among name_eqb n
             (Meet_env.adding_equations_for_names (Meet_env.create tenv)))
     with false in Hadd.
   unfold Meet_env.adding_equation_for_name,
-    Meet_env.add_concrete_equation_on_canonical_name in Hadd.
+    Meet_env.add_concrete_equation_on_canonical_name_with in Hadd.
   cbv zeta in Hadd. cbn [Meet_env.typing_env Meet_env.create] in Hadd.
   rewrite Hkind in Hadd.
   destruct (Typing_env.find tenv n (Some k)) as [ existing | ] eqn:Hfind;
@@ -305,16 +312,22 @@ Proof.
   end.
   - cbv beta iota in Hadd. injection Hadd as <-. left. exact Henv1.
   - cbv beta iota in Hadd. injection Hadd as <-. left. exact Henv1.
-  - cbn [Meet_env.typing_env] in Hadd. rewrite Hreplace in Hadd.
-    cbv beta iota in Hadd. injection Hadd as <-. right.
-    exists existing, e2. repeat split; assumption.
+  - right. exists existing, e2. repeat split; try assumption.
+    intros Hcanonical.
+    assert (Hequal : simple_equal (simple_of_name n) (simple_of_name n) = true)
+      by (destruct n; apply Pos.eqb_refl).
+    unfold Meet_env.record_result in Hadd. cbv zeta in Hadd.
+    cbn [Meet_env.typing_env] in Hadd.
+    rewrite Hcanonical, Hequal, Hreplace in Hadd.
+    cbv beta iota in Hadd. injection Hadd as <-. reflexivity.
 Qed.
 
 (* The meet of an alias with [unknown_with_subkind k], at a join that
    has [join_of_nothing]: the alias is of the kind [k]; the meet
    answers the alias, in an environment that is not bottom, and the
-   environment given, or the one in which the canonical element of the
-   alias, a name whose type expands to the unknown type, has the type
+   environment given, or, the canonical element of the alias being a
+   name whose type expands to the unknown type and that is its own
+   canonical element, the one in which that name has the type
    [unknown_with_subkind k]. *)
 Lemma alias_unknown_with_subkind_canonical (join : join_scoped_envs)
     (fuel : nat) (k : flambda_kind) (tenv : Typing_env.t)
@@ -335,8 +348,11 @@ Lemma alias_unknown_with_subkind_canonical (join : join_scoped_envs)
          ∧ Typing_env.find tenv n (Some k) = Some existing
          ∧ Expanded_type.of_non_alias_type existing = Some e
          ∧ Expanded_type.descr e = Unknown
-         ∧ tenv'
-           = Typing_env.replace_equation tenv n (unknown_with_subkind k)).
+         ∧ (Typing_env.get_canonical_simple_ignoring_name_mode tenv
+              (simple_of_name n)
+            = simple_of_name n ->
+            tenv'
+            = Typing_env.replace_equation tenv n (unknown_with_subkind k))).
 Proof.
   intros Hjoin Halias Hmeet.
   unfold compiler_meet, Meet.meet in Hmeet.
@@ -402,7 +418,8 @@ Proof.
   all: injection Hmeet_env as Hmenv; subst menv0.
   all: destruct (Typing_env.get_canonical_simple_ignoring_name_mode tenv
                    alias) as [ x | sym | const ] eqn:Hcanonical;
-    unfold Meet_env.add_or_delay_concrete_equation_on_canonical in Hadd.
+    unfold Meet_env.add_or_delay_concrete_equation_on_canonical in Hadd;
+    cbn [Meet_env.add_or_delay_concrete_equation_on_canonical_fuel] in Hadd.
   (* The equation is on the canonical name that [Hcanonical_of_t1]
      computes; the destructions above put that name in the goal too. *)
   1-2:
@@ -430,11 +447,22 @@ Qed.
 Theorem subkind_meet_of_alias_answer
   : subkind_meet_of_alias_answer_statement.
 Proof.
-  intros join fuel k tenv t1 c ty tenv' Hjoin Halias Hmeet.
+  intros join fuel k tenv t1 c ty tenv' Hjoin Hconsistent Halias Hmeet.
   destruct (alias_unknown_with_subkind_canonical join fuel k tenv t1 c ty
               tenv' Hjoin Halias Hmeet)
     as (_ & Hty & Hbottom & Henv).
-  exact (conj Hty (conj Hbottom Henv)).
+  split; [ exact Hty | ]. split; [ exact Hbottom | ].
+  destruct Henv
+    as [ Henv | (n & existing & e & Hcanonical & Hfind & He & Hdescr & Henv) ];
+    [ left; exact Henv | right ].
+  exists n, existing, e. repeat split; try assumption.
+  apply Henv.
+  destruct (alias_then_canonical_cases _ _ _ Hcanonical)
+    as [ [ _ Hnone ] | (alias & _ & Hsome) ]; [ discriminate Hnone | ].
+  injection Hsome as Hsome. rewrite Hsome.
+  rewrite !get_canonical_simple_ignoring_name_mode_eq.
+  apply canonical_element_of_canonical.
+  exact (canonical_element_canonical _ alias Hconsistent).
 Qed.
 
 (* ======================================================================== *)

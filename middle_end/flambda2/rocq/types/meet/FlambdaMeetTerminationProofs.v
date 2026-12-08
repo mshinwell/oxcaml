@@ -141,6 +141,93 @@ Section Meet_env.
 Variable mh mh' : meet_expanded_head.
 Hypothesis Hle : meet_head_le mh mh'.
 
+Lemma adding_equation_for_name_mono (env : Meet_env.t) (n : name)
+    (f f' : Meet_env.t -> option (Or_bottom.t Meet_env.t)) :
+  (∀ env : Meet_env.t, option_le (f env) (f' env)) ->
+  option_le (Meet_env.adding_equation_for_name env n f)
+    (Meet_env.adding_equation_for_name env n f').
+Proof. intros Hf. unfold Meet_env.adding_equation_for_name. mono. Qed.
+
+Lemma add_concrete_equation_on_const_mono (raise_on_bottom : bool)
+    (env : Meet_env.t) (c : const) (ty : Expanded_type.t) :
+  option_le
+    (Meet_env.add_concrete_equation_on_const raise_on_bottom env c ty mh)
+    (Meet_env.add_concrete_equation_on_const raise_on_bottom env c ty mh').
+Proof. unfold Meet_env.add_concrete_equation_on_const. mono. Qed.
+
+(* The second function that adds to a canonical element answers what the
+   first answers. *)
+Definition add_to_canonical_le (add add' : Meet_env.add_to_canonical)
+    : Prop :=
+  ∀ (env : Meet_env.t) (s : simple) (ty : Expanded_type.t),
+    option_le (add env s ty) (add' env s ty).
+
+Lemma record_result_mono (add add' : Meet_env.add_to_canonical)
+    (env : Meet_env.t) (n : name) (ty : Expanded_type.t) :
+  add_to_canonical_le add add' ->
+  option_le (Meet_env.record_result add env n ty)
+    (Meet_env.record_result add' env n ty).
+Proof.
+  intros Hadd. unfold Meet_env.record_result. cbv zeta.
+  destruct (simple_equal
+              (Typing_env.get_canonical_simple_ignoring_name_mode
+                 (Meet_env.typing_env env) (simple_of_name n))
+              (simple_of_name n));
+    [ apply option_le_refl | apply Hadd ].
+Qed.
+
+Lemma add_concrete_equation_on_canonical_name_with_mono
+    (add add' : Meet_env.add_to_canonical) (raise_on_bottom : bool)
+    (env : Meet_env.t) (n : name) (ty : Expanded_type.t) :
+  add_to_canonical_le add add' ->
+  option_le
+    (Meet_env.add_concrete_equation_on_canonical_name_with add
+       raise_on_bottom env n ty mh)
+    (Meet_env.add_concrete_equation_on_canonical_name_with add'
+       raise_on_bottom env n ty mh').
+Proof.
+  intros Hadd. unfold Meet_env.add_concrete_equation_on_canonical_name_with.
+  mono; apply record_result_mono; exact Hadd.
+Qed.
+
+Lemma add_or_delay_concrete_equation_on_canonical_name_with_mono
+    (add add' : Meet_env.add_to_canonical) (raise_on_bottom : bool)
+    (env : Meet_env.t) (n : name) (ty : Expanded_type.t) :
+  add_to_canonical_le add add' ->
+  option_le
+    (Meet_env.add_or_delay_concrete_equation_on_canonical_name_with add
+       raise_on_bottom env n ty mh)
+    (Meet_env.add_or_delay_concrete_equation_on_canonical_name_with add'
+       raise_on_bottom env n ty mh').
+Proof.
+  intros Hadd.
+  unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name_with. mono.
+  apply adding_equation_for_name_mono. intros env'.
+  apply add_concrete_equation_on_canonical_name_with_mono. exact Hadd.
+Qed.
+
+(* The recursive group, with any number of turns. *)
+Lemma add_or_delay_concrete_equation_on_canonical_fuel_mono (fuel : nat)
+    (raise_on_bottom : bool) :
+  add_to_canonical_le
+    (fun env s ty =>
+       Meet_env.add_or_delay_concrete_equation_on_canonical_fuel fuel
+         raise_on_bottom env s ty mh)
+    (fun env s ty =>
+       Meet_env.add_or_delay_concrete_equation_on_canonical_fuel fuel
+         raise_on_bottom env s ty mh').
+Proof.
+  induction fuel as [ | fuel IH ]; intros env s ty;
+    [ apply option_le_refl | ].
+  cbn [Meet_env.add_or_delay_concrete_equation_on_canonical_fuel].
+  destruct s as [ x | sym | c ].
+  - apply add_or_delay_concrete_equation_on_canonical_name_with_mono.
+    exact IH.
+  - apply add_or_delay_concrete_equation_on_canonical_name_with_mono.
+    exact IH.
+  - apply add_concrete_equation_on_const_mono.
+Qed.
+
 Lemma add_concrete_equation_on_canonical_name_mono (raise_on_bottom : bool)
     (env : Meet_env.t) (n : name) (ty : Expanded_type.t) :
   option_le
@@ -148,14 +235,10 @@ Lemma add_concrete_equation_on_canonical_name_mono (raise_on_bottom : bool)
        mh)
     (Meet_env.add_concrete_equation_on_canonical_name raise_on_bottom env n ty
        mh').
-Proof. unfold Meet_env.add_concrete_equation_on_canonical_name. mono. Qed.
-
-Lemma adding_equation_for_name_mono (env : Meet_env.t) (n : name)
-    (f f' : Meet_env.t -> option (Or_bottom.t Meet_env.t)) :
-  (∀ env : Meet_env.t, option_le (f env) (f' env)) ->
-  option_le (Meet_env.adding_equation_for_name env n f)
-    (Meet_env.adding_equation_for_name env n f').
-Proof. intros Hf. unfold Meet_env.adding_equation_for_name. mono. Qed.
+Proof.
+  apply add_concrete_equation_on_canonical_name_with_mono.
+  apply add_or_delay_concrete_equation_on_canonical_fuel_mono.
+Qed.
 
 Lemma add_or_delay_concrete_equation_on_canonical_name_mono
     (raise_on_bottom : bool) (env : Meet_env.t) (n : name)
@@ -166,17 +249,9 @@ Lemma add_or_delay_concrete_equation_on_canonical_name_mono
     (Meet_env.add_or_delay_concrete_equation_on_canonical_name raise_on_bottom
        env n ty mh').
 Proof.
-  unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name. mono.
-  apply adding_equation_for_name_mono. intros env'.
-  apply add_concrete_equation_on_canonical_name_mono.
+  apply add_or_delay_concrete_equation_on_canonical_name_with_mono.
+  apply add_or_delay_concrete_equation_on_canonical_fuel_mono.
 Qed.
-
-Lemma add_concrete_equation_on_const_mono (raise_on_bottom : bool)
-    (env : Meet_env.t) (c : const) (ty : Expanded_type.t) :
-  option_le
-    (Meet_env.add_concrete_equation_on_const raise_on_bottom env c ty mh)
-    (Meet_env.add_concrete_equation_on_const raise_on_bottom env c ty mh').
-Proof. unfold Meet_env.add_concrete_equation_on_const. mono. Qed.
 
 Hint Resolve add_or_delay_concrete_equation_on_canonical_name_mono
   add_concrete_equation_on_const_mono : mono.
@@ -189,7 +264,10 @@ Lemma add_or_delay_concrete_equation_on_canonical_mono
        s ty mh)
     (Meet_env.add_or_delay_concrete_equation_on_canonical raise_on_bottom env
        s ty mh').
-Proof. unfold Meet_env.add_or_delay_concrete_equation_on_canonical. mono. Qed.
+Proof.
+  apply (add_or_delay_concrete_equation_on_canonical_fuel_mono
+           (S (Meet_env.demotion_turns env)) raise_on_bottom env s ty).
+Qed.
 
 Hint Resolve add_or_delay_concrete_equation_on_canonical_mono : mono.
 
@@ -1286,7 +1364,9 @@ Proof.
   cbn beta iota.
   unfold expand_head0.
   rewrite (of_non_alias_type_not_alias ty e He), He.
-  cbn beta iota delta [Meet_env.add_or_delay_concrete_equation_on_canonical].
+  cbn beta iota zeta delta
+    [Meet_env.add_or_delay_concrete_equation_on_canonical
+     Meet_env.add_or_delay_concrete_equation_on_canonical_fuel].
   unfold Meet_env.add_concrete_equation_on_const.
   rewrite Hagree.
   reflexivity.

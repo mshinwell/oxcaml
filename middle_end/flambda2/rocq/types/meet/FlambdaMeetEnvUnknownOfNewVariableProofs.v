@@ -98,10 +98,11 @@ Proof.
   unfold Meet_env.add_concrete_equation_on_simple.
   cbn [Meet_env.typing_env Meet_env.create].
   rewrite add_variable_definition_canonical, Hcanonical.
-  cbn [Meet_env.add_or_delay_concrete_equation_on_canonical].
-  unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name,
+  unfold Meet_env.add_or_delay_concrete_equation_on_canonical.
+  cbn [Meet_env.add_or_delay_concrete_equation_on_canonical_fuel].
+  unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name_with,
     Meet_env.adding_equation_for_name,
-    Meet_env.add_concrete_equation_on_canonical_name.
+    Meet_env.add_concrete_equation_on_canonical_name_with.
   cbn [Meet_env.adding_equations_for_names Meet_env.create Keyed.among
     existsb Meet_env.typing_env Expanded_type.kind
     Expanded_type.create_unknown].

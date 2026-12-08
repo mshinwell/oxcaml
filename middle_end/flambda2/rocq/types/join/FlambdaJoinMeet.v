@@ -67,10 +67,9 @@
      functions of the join of environments, for the depth of the join
      of types, and for the meet.
    An answer [None] is a fatal error of the compiler, or too little
-   fuel, or the one state at which the model's meet stops and the
-   compiler does not: an equation is being added to a name that the
-   meet in between has made an alias of another (FlambdaMeetEnv.v,
-   "A name that is no longer canonical"; discrepancy T4-10). The
+   fuel, or too few turns for the recursion that adds a type to the
+   canonical element of a name that a meet has made an alias
+   (FlambdaMeetEnv.v, "A name that is no longer canonical"). The
    functions put together here are the transcriptions, each with the
    differences from the compiler that its file says: that nothing is
    stood in for does not make the whole the compiler's function on

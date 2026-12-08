@@ -3835,11 +3835,12 @@ Proof.
               | Or_bottom.Bottom => Meet_result.Bottom (New_result tt)
               end))).
   { intros name.
-    unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name.
+    unfold Meet_env.add_or_delay_concrete_equation_on_canonical_name,
+      Meet_env.add_or_delay_concrete_equation_on_canonical_name_with.
     destruct (Keyed.among name_eqb name _);
       [ apply same_kept_map, same_kept_ok | ].
     unfold Meet_env.adding_equation_for_name,
-      Meet_env.add_concrete_equation_on_canonical_name.
+      Meet_env.add_concrete_equation_on_canonical_name_with.
     cbn [Meet_env.typing_env].
     destruct (Typing_env.find _ name _) as [existing | ];
       [ | apply same_kept_none ].
@@ -3857,7 +3858,9 @@ Proof.
       first [ apply same_kept_map, same_kept_ok_at; reflexivity
             | apply same_kept_bottom ]. }
   unfold Meet_env.add_or_delay_concrete_equation_on_canonical.
-  destruct canonical as [x | sym | c]; [ apply Hname | apply Hname | ].
+  destruct canonical as [x | sym | c];
+    cbn [Meet_env.add_or_delay_concrete_equation_on_canonical_fuel];
+    [ exact (Hname (Name_var x)) | exact (Hname (Name_symbol sym)) | ].
   unfold Meet_env.add_concrete_equation_on_const.
   destruct
     (step_of_nothing_left join choices m m' env e

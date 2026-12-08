@@ -1,3 +1,4 @@
+open BinInt
 open Datatypes
 open FlambdaBindingTime
 open FlambdaCodeAgeRelation
@@ -9,6 +10,7 @@ open FlambdaKind
 open FlambdaMeetGrammar
 open FlambdaTypeGrammar
 open FlambdaTypingEnv
+open Nat
 
 type 'a meet_return_value =
   | Left_input
@@ -72,7 +74,13 @@ module Meet_env : sig
   val replace_concrete_equation :
     Typing_env.t -> name -> flambda_type -> Typing_env.t option
 
-  val add_concrete_equation_on_canonical_name :
+  type add_to_canonical = t -> simple -> Expanded_type.t -> t Or_bottom.t option
+
+  val record_result :
+    add_to_canonical -> t -> name -> Expanded_type.t -> t Or_bottom.t option
+
+  val add_concrete_equation_on_canonical_name_with :
+    add_to_canonical ->
     bool ->
     t ->
     name ->
@@ -83,7 +91,8 @@ module Meet_env : sig
   val adding_equation_for_name :
     t -> name -> (t -> t Or_bottom.t option) -> t Or_bottom.t option
 
-  val add_or_delay_concrete_equation_on_canonical_name :
+  val add_or_delay_concrete_equation_on_canonical_name_with :
+    add_to_canonical ->
     bool ->
     t ->
     name ->
@@ -98,6 +107,17 @@ module Meet_env : sig
     Expanded_type.t ->
     meet_expanded_head ->
     t Or_bottom.t option
+
+  val add_or_delay_concrete_equation_on_canonical_fuel :
+    nat ->
+    bool ->
+    t ->
+    simple ->
+    Expanded_type.t ->
+    meet_expanded_head ->
+    t Or_bottom.t option
+
+  val demotion_turns : t -> nat
 
   val add_or_delay_concrete_equation_on_canonical :
     bool ->

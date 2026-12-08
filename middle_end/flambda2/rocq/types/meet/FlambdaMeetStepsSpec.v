@@ -147,7 +147,7 @@ Definition meet_call_ok (menv : Meet_env.t) (a1 a2 : A)
 
 (* [meet_call_ok] holds of every call that answers, on an environment and
    inputs that fit. [None] is a fatal error of the compiler, a lack of
-   fuel, or the state of discrepancy T4-10 (FlambdaMeetEnv.v). *)
+   fuel, or a recursion of [Meet_env] out of turns (FlambdaMeetEnv.v). *)
 Definition part_meet_ok
     (meet : Meet_env.t -> A -> A -> option (Meet_result.t A)) : Prop :=
   ∀ (menv : Meet_env.t) (a1 a2 : A) (result : Meet_result.t A),

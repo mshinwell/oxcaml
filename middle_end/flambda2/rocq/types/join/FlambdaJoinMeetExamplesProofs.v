@@ -112,3 +112,6 @@ Proof. vm_compute. reflexivity. Qed.
 
 Theorem example_nested_join_avoids : example_nested_join_avoids_statement.
 Proof. vm_compute. reflexivity. Qed.
+
+Theorem example_alias_during_meet : example_alias_during_meet_statement.
+Proof. vm_compute. reflexivity. Qed.
