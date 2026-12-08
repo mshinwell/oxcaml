@@ -418,6 +418,63 @@ see below).
   of any folder: the machine of `semantics/` requires
   `semantics/FlambdaHeapSpec.v`.
 
+## The ports of Simplify
+
+Two folders beside the tree above are each for a port of the compiler's
+Simplify (`middle_end/flambda2/simplify/`) to Rocq: `simplify/` and
+`port/`. `rocq/Makefile` does not build them and its checks do not look
+inside them; each has its own `Makefile`, and its `README.md` says what
+it holds.
+
+- `simplify/`: the first port. Its Rocq files follow the files of
+  Simplify, most of them written by hand, and `against_model/` there has
+  theorems about the ported functions.
+- `port/`: for the port that a program writes. It has no Rocq file yet.
+
+## The first port of Simplify is parked
+
+The folder `simplify/` of `middle_end/flambda2/rocq/` holds the first port
+of Simplify to Rocq, with its theorems about the ported functions, which
+are stated from the Spec files of the model. It is parked:
+
+- no file of it changes: each file has the bytes that it has on the
+  branch `flambda2-rocq-semantics` at 7b28bc2157;
+- its tools are not run, and it is not checked against the compiler;
+- no gate builds it.
+
+**What is parked.** 1326 files. Among them are the 78 Rocq files that
+follow the files of Simplify, 222 Rocq files of declarations (`decl/`),
+38 Rocq files of abbreviations (`abbrev/`), the 78 OCaml files that Rocq
+extracts (`extracted/`), and the 782 Rocq files of `against_model/`, with
+1393 theorems.
+
+**Why.** The compiler has the fixes of the branch
+`flambda2-compiler-fixes`, and they change files that the first port
+follows. With the fixes up to 9181b0afd2, the two programs that write
+files of the first port (`tools/declgen` and `tools/portgen`) stop, 3 of
+the 78 Rocq files do not compile over the declarations made again, and 7
+of the port's checks fail. 17 of the 78 are written by hand and follow
+files of the compiler that the fixes change. The files that follow the
+compiler are written again by a program, in the folder `port/`, over Rocq
+modules that have definitions.
+
+**Where it builds.** At 7b28bc2157 the first port builds, its checks
+pass, and the 1393 theorems compile against the model.
+
+**What can be run.** The Rocq files of `simplify/` require only one
+another and the model, which the fixes do not change. So a run that
+compiles them and their theorems, and does not run the port's tools, does
+not depend on the fixes. No gate makes that run.
+
+**How a statement comes back.** It is stated again in `port/`, over a
+Rocq file that the program wrote, with a line that names the parked file.
+
+**The check of this notice.** The command
+
+    git diff --quiet 7b28bc2157 HEAD -- middle_end/flambda2/rocq/simplify
+
+answers 0.
+
 ## The folders are not libraries
 
 The name of a file is its name to Rocq: `FlambdaCseSpec.v` is

@@ -1206,16 +1206,16 @@ FLAMBDA2_LISTED := $(patsubst $(FLAMBDA2_DIR)/%,%,$(FLAMBDA2) \
   $(FLAMBDA2_EXTRACT))
 FLAMBDA2_TYPES_LISTED := $(patsubst $(FLAMBDA2_DIR)/%,%,$(FLAMBDA2_TYPES))
 
-# One folder under middle_end/flambda2/rocq/ is not looked at by this recipe:
-# simplify/, the port of Simplify to Rocq (README.md there). Its .v
-# files are in no list of this file and are not compiled by it: the folder
-# has its own Makefile, which compiles and checks them, and its own rules
-# for the names and the heads of its files (most of them follow a file of
-# the compiler and begin with that file's header). So the recipe does not
-# walk that folder when it finds the .v files: none of its checks sees a
-# file there. Nothing else is left out: every other folder is walked as
-# before, and so is a folder of that name that is not directly under
-# middle_end/flambda2/rocq/.
+# Two folders under middle_end/flambda2/rocq/ are not looked at by this
+# recipe: simplify/ and port/, each for a port of Simplify to Rocq
+# (README.md in each). Their .v files are in no list of this file and are
+# not compiled by it. Each folder has its own Makefile, and the names and
+# the heads of its files do not follow the rules that this recipe checks:
+# a file there that follows a file of the compiler begins with that file's
+# header. So the recipe does not walk these two folders when it finds the
+# .v files: none of its checks sees a file there. Nothing else is left
+# out: every other folder is walked, and so is a folder of either name
+# that is not directly under middle_end/flambda2/rocq/.
 layout:
 	@set -eu; \
 	  layout_dir=$$(mktemp -d); \
@@ -1254,7 +1254,8 @@ layout:
 	  done; \
 	  printf '%s\n' $(FLAMBDA2_LISTED) $(FLAMBDA2_TYPES_LISTED) \
 	    | LC_ALL=C sort > "$$layout_dir/listed"; \
-	  find . -path ./simplify -prune -o -name '*.v' -print \
+	  find . \( -path ./simplify -o -path ./port \) -prune \
+	      -o -name '*.v' -print \
 	    | sed 's,^\./,,' | LC_ALL=C sort > "$$layout_dir/found"; \
 	  LC_ALL=C comm -13 "$$layout_dir/listed" "$$layout_dir/found" \
 	    > "$$layout_dir/unlisted"; \
