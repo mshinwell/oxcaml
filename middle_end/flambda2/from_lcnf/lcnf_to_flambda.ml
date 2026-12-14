@@ -263,16 +263,6 @@ let bind_unboxed t (ty : L.ty) simple ~body =
   | Float -> unbox Naked_float
   | Float32 -> unbox Naked_float32
 
-let block_load t ~field block : P.t =
-  Unary
-    ( Block_load
-        { kind =
-            Values { tag = Unknown; size = Unknown; field_kind = Any_value };
-          mut = Immutable;
-          field = target_int t field
-        },
-      block )
-
 let ctor_is_block (ctor : L.ctor) =
   ctor.size > 0 || ctor.usize > 0 || ctor.ssize > 0
 
@@ -281,14 +271,83 @@ let sorted_scalars (ctor : L.ctor) =
     (fun (offset1, _) (offset2, _) -> Int.compare offset1 offset2)
     ctor.scalars
 
+(** The unboxed fields of a constructor in the order they are stored, which is
+    after the pointer fields: the word-sized ones, then the others by byte
+    offset in Lean's layout. *)
+let unboxed_field_types (ctor : L.ctor) : L.ty list =
+  List.init ctor.usize (fun _ : L.ty -> Usize)
+  @ List.map snd (sorted_scalars ctor)
+
+let flat_suffix_element (ty : L.ty) : K.Flat_suffix_element.t =
+  match ty with
+  | Uint8 | Uint16 | Uint32 -> Naked_immediate
+  | Uint64 -> Naked_int64
+  | Usize -> Naked_nativeint
+  | Float -> Naked_float
+  | Float32 -> Naked_float32
+  | Object | Tobject | Tagged | Erased | Void ->
+    Misc.fatal_error "LCNF: boxed type for an unboxed constructor field"
+
+(** A constructor with unboxed fields is a mixed block. *)
+let mixed_shape (ctor : L.ctor) =
+  match unboxed_field_types ctor with
+  | [] -> None
+  | _ :: _ as types ->
+    Some
+      (K.Mixed_block_shape.from_prefix_size_and_suffix_elements ctor.size
+         (List.map flat_suffix_element types))
+
 (** The field holding the scalar at byte [offset] of the scalar area. *)
 let scalar_field (ctor : L.ctor) ~offset =
   let rec find index = function
     | [] -> None
-    | (offset', _) :: rest ->
-      if Int.equal offset offset' then Some index else find (index + 1) rest
+    | (offset', ty) :: rest ->
+      if Int.equal offset offset'
+      then Some (index, ty)
+      else find (index + 1) rest
   in
   find (ctor.size + ctor.usize) (sorted_scalars ctor)
+
+(** Loads a pointer field. [ctor] is the constructor of the block, if known; it
+    is always known for blocks with unboxed fields. *)
+let block_load t ?(ctor : L.ctor option) ~field block : P.t =
+  let values : P.Block_access_kind.t =
+    Values { tag = Unknown; size = Unknown; field_kind = Any_value }
+  in
+  let kind : P.Block_access_kind.t =
+    match
+      Option.bind ctor (fun ctor ->
+          Option.map (fun s -> ctor, s) (mixed_shape ctor))
+    with
+    | None -> values
+    | Some (ctor, shape) ->
+      Mixed
+        { tag = Known (Tag.Scannable.create_exn ctor.tag);
+          size = Unknown;
+          field_kind = Value_prefix Any_value;
+          shape
+        }
+  in
+  Unary (Block_load { kind; mut = Immutable; field = target_int t field }, block)
+
+(** Loads an unboxed field of a constructor. *)
+let unboxed_load t (ctor : L.ctor) ~field ~(ty : L.ty) block : P.t option =
+  Option.map
+    (fun shape : P.t ->
+      Unary
+        ( Block_load
+            { kind =
+                Mixed
+                  { tag = Known (Tag.Scannable.create_exn ctor.tag);
+                    size = Unknown;
+                    field_kind = Flat_suffix (flat_suffix_element ty);
+                    shape
+                  };
+              mut = Immutable;
+              field = target_int t field
+            },
+          block ))
+    (mixed_shape ctor)
 
 let string_symbol t contents =
   match List.find_opt (fun (_, s) -> String.equal s contents) t.strings with
@@ -464,11 +523,20 @@ let runtime_call t field (decl : L.decl) args =
       result = decl.result
     }
 
+(** Whether a function takes and returns only boxed values. *)
 let is_boxed_only (decl : L.decl) =
   (not (L.ty_is_scalar decl.result))
   && List.for_all
        (fun (param : L.binder) ->
-         is_passed_to_extern param.ty && not (L.ty_is_scalar param.ty))
+         not (L.ty_is_scalar param.ty || is_void param.ty))
+       decl.params
+
+(** Whether a runtime function can be used as a closure by Lean code, which
+    passes every parameter of the Lean declaration. *)
+let is_closure_compatible (decl : L.decl) =
+  is_boxed_only decl
+  && List.for_all
+       (fun (param : L.binder) -> is_passed_to_extern param.ty)
        decl.params
 
 let full_application t env name args =
@@ -502,7 +570,7 @@ let partial_application t env name args =
   match String_map.find_opt name t.globals with
   | Some (Function { closure_symbol; _ }) ->
     apply (Closure (closure_reference env name closure_symbol))
-  | Some (Runtime { decl; field }) when is_boxed_only decl ->
+  | Some (Runtime { decl; field }) when is_closure_compatible decl ->
     apply (Runtime_field field)
   | Some (Runtime _ | Constant _ | External _ | Unsupported_global _) | None ->
     Unsupported_application ("partial application of " ^ name)
@@ -649,17 +717,9 @@ let field_value t fields key ~(ty : L.ty) =
   | Some value -> ty, value
   | None -> ty, zero_of_ty t ty
 
-(** Boxes each of the given scalars in turn. *)
-let rec bind_all_boxed t env fields ~body =
-  match fields with
-  | [] -> body []
-  | (ty, value) :: fields ->
-    bind_boxed t env ty value ~body:(fun boxed ->
-        bind_all_boxed t env fields ~body:(fun rest -> body (boxed :: rest)))
-
 (** Allocates a block for [ctor]: the pointer fields, then the word-sized
     scalars given by [usets] (indexed by field), then the other scalars given by
-    [ssets] (indexed by byte offset), each boxed. *)
+    [ssets] (indexed by byte offset). *)
 let make_block t env (ctor : L.ctor) obj_args ~usets ~ssets ~body =
   let usize_fields =
     List.init ctor.usize (fun i ->
@@ -673,16 +733,16 @@ let make_block t env (ctor : L.ctor) obj_args ~usets ~ssets ~body =
   if List.compare_length_with obj_args ctor.size <> 0
   then unsupported t "constructor %s: wrong number of fields" ctor.ctor_name
   else
-    bind_all_boxed t env (usize_fields @ scalar_fields) ~body:(fun scalars ->
-        let fields = obj_args @ scalars in
-        let block_kind : P.Block_kind.t =
-          Values
-            ( Tag.Scannable.create_exn ctor.tag,
-              List.map (fun _ -> KS.any_value) fields )
-        in
-        bind_prim t "block"
-          (Variadic (Make_block (block_kind, Immutable, heap env), fields))
-          ~body)
+    let tag = Tag.Scannable.create_exn ctor.tag in
+    let block_kind : P.Block_kind.t =
+      match mixed_shape ctor with
+      | Some shape -> Mixed (tag, shape)
+      | None -> Values (tag, List.map (fun _ -> KS.any_value) obj_args)
+    in
+    let fields = obj_args @ List.map snd (usize_fields @ scalar_fields) in
+    bind_prim t "block"
+      (Variadic (Make_block (block_kind, Immutable, heap env), fields))
+      ~body
 
 (** Binds [binder] to a new block for [ctor]. *)
 let bind_block t env (binder : L.binder) (ctor : L.ctor) args ~usets ~ssets
@@ -786,9 +846,17 @@ and let_block_with_scalars t env (binder : L.binder) ctor args k =
 and bind_value t env (binder : L.binder) (value : L.value) ~(body : env -> RE.t)
     : RE.t =
   let define simple = body (add_var env binder simple) in
-  let load ~field block ~ty =
-    bind_prim t binder.hint (block_load t ~field block) ~body:(fun boxed ->
-        bind_unboxed t ty boxed ~body:define)
+  let known_ctor block (ctor : L.ctor option) : L.ctor option =
+    match ctor with Some _ -> ctor | None -> Int.Map.find_opt block env.ctors
+  in
+  let load_unboxed ~field block ctor ~ty =
+    match known_ctor block ctor with
+    | None -> unsupported t "scalar projection from an unknown constructor"
+    | Some (ctor : L.ctor) -> (
+      match unboxed_load t ctor ~field ~ty (simple_of_var env block) with
+      | None ->
+        unsupported t "constructor %s has no unboxed fields" ctor.ctor_name
+      | Some prim -> bind_prim t binder.hint prim ~body:define)
   in
   let bind_application (application : application) =
     match application with
@@ -799,7 +867,10 @@ and bind_value t env (binder : L.binder) (value : L.value) ~(body : env -> RE.t)
         ~handler:(define (Simple.var var))
         ~body:(create_apply t env call ~continuation:cont)
     | Closure_value callee -> bind_callee t callee ~body:define
-    | Load_constant { symbol; ty } -> load ~field:0 (Simple.symbol symbol) ~ty
+    | Load_constant { symbol; ty } ->
+      bind_prim t binder.hint
+        (block_load t ~field:0 (Simple.symbol symbol))
+        ~body:(fun boxed -> bind_unboxed t ty boxed ~body:define)
     | Unsupported_application reason -> unsupported t "%s" reason
   in
   match value with
@@ -820,17 +891,21 @@ and bind_value t env (binder : L.binder) (value : L.value) ~(body : env -> RE.t)
     if ctor_is_block ctor
     then bind_block t env binder ctor args ~usets:[] ~ssets:[] ~body
     else define (tagged_int t ctor.tag)
-  | Oproj (field, block) -> load ~field (simple_of_var env block) ~ty:Tobject
-  | Uproj (field, block) -> load ~field (simple_of_var env block) ~ty:Usize
-  | Sproj (_, offset, block) -> (
-    match Int.Map.find_opt block env.ctors with
+  | Oproj (field, block, ctor) ->
+    bind_prim t binder.hint
+      (block_load t ?ctor:(known_ctor block ctor) ~field
+         (simple_of_var env block))
+      ~body:define
+  | Uproj (field, block, ctor) -> load_unboxed ~field block ctor ~ty:Usize
+  | Sproj (_, offset, block, ctor) -> (
+    match known_ctor block ctor with
     | None -> unsupported t "scalar projection from an unknown constructor"
     | Some ctor -> (
       match scalar_field ctor ~offset with
       | None ->
         unsupported t "constructor %s has no scalar at offset %d" ctor.ctor_name
           offset
-      | Some field -> load ~field (simple_of_var env block) ~ty:binder.ty))
+      | Some (field, ty) -> load_unboxed ~field block (Some ctor) ~ty))
   | Box (ty, var) -> bind_boxed t env ty (simple_of_var env var) ~body:define
   | Unbox var -> bind_unboxed t binder.ty (simple_of_var env var) ~body:define
   | Unsupported_value reason -> unsupported t "%s" reason
@@ -1176,23 +1251,28 @@ let define_constant t env (decl : L.decl) symbol constant_body
 (** The module block has one field for each root declaration. *)
 let define_module_block t ~module_symbol (roots : L.decl list) ~constant_values
     ~body =
+  let closure name =
+    match String_map.find_opt name t.globals with
+    | Some (Function { closure_symbol; _ }) ->
+      Some (Simple.symbol closure_symbol)
+    | Some (Constant _ | Runtime _ | External _ | Unsupported_global _) | None
+      ->
+      None
+  in
   let field (decl : L.decl) =
-    (* Functions taking or returning unboxed scalars are exported in their boxed
-       version, if Lean has provided one. *)
-    match
-      ( String_map.find_opt (decl.name ^ "._boxed") t.globals,
-        String_map.find decl.name t.globals )
-    with
-    | Some (Function { closure_symbol; _ }), _
-    | ( ( Some (Constant _ | Runtime _ | External _ | Unsupported_global _)
-        | None ),
-        Function { closure_symbol; _ } ) ->
-      Simple.symbol closure_symbol
-    | _, Constant _ -> (
+    match String_map.find decl.name t.globals with
+    | Function { closure_symbol; _ } -> (
+      (* OxCaml code calls functions with boxed arguments only. *)
+      match
+        if is_boxed_only decl then None else closure (decl.name ^ "._boxed")
+      with
+      | Some boxed -> boxed
+      | None -> Simple.symbol closure_symbol)
+    | Constant _ -> (
       match String_map.find_opt decl.name constant_values with
       | Some value -> value
       | None -> tagged_int t 0)
-    | _, (Runtime _ | External _ | Unsupported_global _) -> tagged_int t 0
+    | Runtime _ | External _ | Unsupported_global _ -> tagged_int t 0
   in
   create_static_let t
     [Bound_static.Pattern.block_like module_symbol]

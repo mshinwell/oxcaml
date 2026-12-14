@@ -76,9 +76,9 @@ type value =
   | Erased_value
   | Ap of var * arg list
   | Mk of ctor * arg list
-  | Oproj of int * var
-  | Uproj of int * var
-  | Sproj of int * int * var
+  | Oproj of int * var * ctor option
+  | Uproj of int * var * ctor option
+  | Sproj of int * int * var * ctor option
   | Fap of string * arg list
   | Pap of string * arg list
   | Box of ty * var
@@ -311,9 +311,13 @@ let value = function
   | List [Atom "erased"] -> Erased_value
   | List (Atom "ap" :: f :: args) -> Ap (int f, List.map arg args)
   | List (Atom "mk" :: c :: args) -> Mk (ctor c, List.map arg args)
-  | List [Atom "oproj"; i; x] -> Oproj (int i, int x)
-  | List [Atom "uproj"; i; x] -> Uproj (int i, int x)
-  | List [Atom "sproj"; n; offset; x] -> Sproj (int n, int offset, int x)
+  | List [Atom "oproj"; i; x] -> Oproj (int i, int x, None)
+  | List [Atom "oproj"; i; x; c] -> Oproj (int i, int x, Some (ctor c))
+  | List [Atom "uproj"; i; x] -> Uproj (int i, int x, None)
+  | List [Atom "uproj"; i; x; c] -> Uproj (int i, int x, Some (ctor c))
+  | List [Atom "sproj"; n; offset; x] -> Sproj (int n, int offset, int x, None)
+  | List [Atom "sproj"; n; offset; x; c] ->
+    Sproj (int n, int offset, int x, Some (ctor c))
   | List (Atom "fap" :: f :: args) -> Fap (string f, List.map arg args)
   | List (Atom "pap" :: f :: args) -> Pap (string f, List.map arg args)
   | List [Atom "box"; t; x] -> Box (ty t, int x)

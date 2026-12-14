@@ -62,6 +62,8 @@ structure P where
 
 def P.f (p : P) : Float := p.b + p.a.toFloat
 
+def mkP (a : UInt8) (b : Float) (c : Nat) : P := { a, b, c }
+
 
 def greeting : String := "hello from Lean"
 

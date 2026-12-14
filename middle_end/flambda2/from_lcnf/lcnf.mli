@@ -92,9 +92,11 @@ type value =
   | Erased_value
   | Ap of var * arg list  (** Application of a closure. *)
   | Mk of ctor * arg list
-  | Oproj of int * var
-  | Uproj of int * var
-  | Sproj of int * int * var
+  | Oproj of int * var * ctor option
+      (** Projections give the constructor of the block when it is known from
+          the type. *)
+  | Uproj of int * var * ctor option
+  | Sproj of int * int * var * ctor option
   | Fap of string * arg list  (** Full application of a declaration. *)
   | Pap of string * arg list  (** Partial application of a declaration. *)
   | Box of ty * var

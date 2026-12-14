@@ -1,4 +1,4 @@
-/******************************************************************************
+(******************************************************************************
  *                                  OxCaml                                    *
  *                                Jane Street                                 *
  * -------------------------------------------------------------------------- *
@@ -24,14 +24,69 @@
  * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING    *
  * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER        *
  * DEALINGS IN THE SOFTWARE.                                                  *
- ******************************************************************************/
+ ******************************************************************************)
 
-/* Stand-ins for the few Lean runtime functions the demo needs, operating on
-   OxCaml values (natural numbers as tagged integers, no bignums). */
-#include <caml/mlvalues.h>
+(** Types of Lean values, for OxCaml code that uses modules compiled from
+    Lean. *)
 
-value lean_nat_add(value a, value b) { return Val_long(Long_val(a) + Long_val(b)); }
-intnat lean_nat_dec_lt(value a, value b) { return Long_val(a) < Long_val(b); }
-double lean_float_add(double a, double b) { return a + b; }
-double lean_uint8_to_float(intnat a) { return (double) a; }
-value lean_obj_tag_nat(value v) { return Is_long(v) ? v : Val_long(Tag_val(v)); }
+(** Natural numbers. *)
+module Nat : sig
+  type t
+
+  (** Raises [Invalid_argument] on a negative number. *)
+  val of_int : int -> t
+
+  (** [None] if the number does not fit. *)
+  val to_int_opt : t -> int option
+
+  (** Raises [Failure] if the number does not fit. *)
+  val to_int : t -> int
+end
+
+(** Integers. *)
+module Int : sig
+  type t
+
+  val of_int : int -> t
+
+  (** [None] if the number does not fit. *)
+  val to_int_opt : t -> int option
+
+  (** Raises [Failure] if the number does not fit. *)
+  val to_int : t -> int
+end
+
+(** Unicode scalar values. *)
+module Char : sig
+  type t = Uchar.t
+end
+
+(** Immutable arrays. *)
+module Array : sig
+  type 'a t
+
+  val length : 'a t -> int
+
+  (** Raises [Invalid_argument] if the index is out of bounds. *)
+  val get : 'a t -> int -> 'a
+
+  val of_list : 'a list -> 'a t
+
+  val to_list : 'a t -> 'a list
+end
+
+module Byte_array : sig
+  type t
+end
+
+module Float_array : sig
+  type t
+end
+
+module Thunk : sig
+  type 'a t
+end
+
+module Task : sig
+  type 'a t
+end
