@@ -57,7 +57,8 @@ LEAN_PATH=.
 export PATH LEAN_PATH
 
 if [ $# -eq 0 ]; then
-  set -- $(cd "$here" && ls *.lean | sed 's/\.lean$//')
+  # Every module that defines [results] is a test.
+  set -- $(cd "$here" && grep -l '^def results ' *.lean | sed 's/\.lean$//')
 fi
 
 mkdir -p "$work"
@@ -70,28 +71,50 @@ for f in lean_nat.ml lean_io.ml lean_runtime.ml lean.mli lean.ml; do
 done
 
 failed=0
+lower() {
+  echo "$1" | tr '[:upper:]' '[:lower:]'
+}
+
+# Compiles a Lean module, and the modules of this directory that it imports,
+# with Lean and then with OxCaml.
+build() {
+  if [ -f "$(lower "$1").cmx" ]; then return; fi
+  for module in $(sed -n 's/^import \([A-Za-z]*\)$/\1/p' "$here/$1.lean"); do
+    if [ -f "$here/$module.lean" ]; then build "$module"; fi
+  done
+  cp "$here/$1.lean" .
+  lean -o "$1.olean" "$1.lean" > "$1.lean.log" 2>&1
+  lean --run "$export_script" "$1" "$(lower "$1").lcnf"
+  $ocamlopt -c "$(lower "$1").mli"
+  $ocamlopt -c -O3 -dflambda-invariants -flambda2-kind-checks \
+    "$(lower "$1").lcnf" 2> "$(lower "$1").lcnf.log"
+}
+
 for test in "$@"; do
-  unit=$(echo "$test" | tr '[:upper:]' '[:lower:]')
+  unit=$(lower "$test")
   if (
     set -e
-    cp "$here/$test.lean" .
-    lean -o "$test.olean" "$test.lean" > "$test.lean.log" 2>&1
+    build "$test"
+    # Modules of this directory that the test imports are separate units.
+    imports=$(sed -n 's/^import \([A-Za-z]*\)$/\1/p' "$here/$test.lean")
+    imported=
+    for module in $imports; do
+      if [ -f "$here/$module.lean" ]; then
+        imported="$imported $(lower "$module").cmx"
+      fi
+    done
     cat > "Run$test.lean" <<END
 import $test
 def main : IO Unit := do
   for s in results do IO.println s
 END
     lean --run "Run$test.lean" > "$test.expected"
-    lean --run "$export_script" "$test" "$unit.lcnf"
     echo "let () = List.iter print_endline $test.results" \
       > "${unit}_main.ml"
-    $ocamlopt -c "$unit.mli"
-    $ocamlopt -c -O3 -dflambda-invariants -flambda2-kind-checks "$unit.lcnf" \
-      2> "$unit.lcnf.log"
     $ocamlopt -c "${unit}_main.ml"
-    $ocamlopt -o "$unit.exe" stdlib.cmxa lean_nat.cmx lean_io.cmx lean_runtime.cmx lean.cmx \
-      "$unit.cmx" \
-      "${unit}_main.cmx" 2> "$unit.link.log"
+    $ocamlopt -o "$unit.exe" stdlib.cmxa lean_nat.cmx lean_io.cmx \
+      lean_runtime.cmx lean.cmx $imported "$unit.cmx" "${unit}_main.cmx" \
+      2> "$unit.link.log"
     "./$unit.exe" > "$test.actual" 2> "$test.stderr"
     diff "$test.expected" "$test.actual" > "$test.diff"
   ); then
