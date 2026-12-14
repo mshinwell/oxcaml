@@ -27,30 +27,38 @@
  ******************************************************************************)
 
 module Nat = struct
-  type t = Obj.t
+  type t = Lean_nat.nat
 
   let of_int n =
-    if n < 0 then invalid_arg "Lean.Nat.of_int" else Obj.repr n
+    if n < 0 then invalid_arg "Lean.Nat.of_int" else Lean_nat.nat_of_int n
 
-  let to_int_opt (n : t) = if Obj.is_int n then Some (Obj.obj n : int) else None
+  let to_int_opt = Lean_nat.to_int_opt
 
   let to_int n =
     match to_int_opt n with
     | Some n -> n
     | None -> failwith "Lean.Nat.to_int"
+
+  let to_string = Lean_nat.nat_to_decimal
+
+  let of_string = Lean_nat.nat_of_decimal
 end
 
 module Int = struct
-  type t = Obj.t
+  type t = Lean_nat.lean_int
 
-  let of_int (n : int) = Obj.repr n
+  let of_int = Lean_nat.int_of_int
 
-  let to_int_opt (n : t) = if Obj.is_int n then Some (Obj.obj n : int) else None
+  let to_int_opt = Lean_nat.to_int_opt
 
   let to_int n =
     match to_int_opt n with
     | Some n -> n
     | None -> failwith "Lean.Int.to_int"
+
+  let to_string = Lean_nat.int_to_decimal
+
+  let of_string = Lean_nat.int_of_decimal
 end
 
 module Char = struct
