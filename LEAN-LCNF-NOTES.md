@@ -1,0 +1,91 @@
+# Lean to OxCaml via Flambda 2: notes
+
+Background notes kept for later. See `LEAN-LCNF-PLAN.md` for the plan itself.
+
+## In-place updates
+
+### How Lean does it
+
+Lean never knows statically that a value is unique. Uniqueness is decided at
+run time: `lean_is_exclusive` is "reference count equals 1". The compiler only
+knows where a value is dead and which arguments a function consumes.
+
+- **Arrays and similar library types.** The check is inside the runtime
+  functions. `lean_array_fset`, `lean_array_push`, `lean_array_pop`, etc. start
+  with `lean_ensure_exclusive_array`: mutate in place if the count is 1, copy
+  otherwise. Compiled code does nothing special for these calls.
+- **Constructor cells.** `insertResetReuse` ("Counting Immutable Beans") pairs
+  a point where a matched-on value is dead with a later allocation of the same
+  size, as `reset x` / `reuse`. `expandResetReuse` turns that into a branch on
+  `isShared x`.
+
+What Lean can tell us statically:
+
+- last uses of every variable (the reference-counting pass);
+- owned versus borrowed parameters (`inferBorrow`; stored in signatures, and
+  already read by the exporter);
+- reuse candidates (the `reset`/`reuse` pairs).
+
+What it cannot tell us: that no other reference to a value exists. It never
+computes that, because the count makes it unnecessary.
+
+Recent Lean has a debugging "linear mark" on arrays (`lean_array_mark_linear`)
+which panics if a marked array is copied. That is a run-time assertion, but it
+is a ready-made oracle for testing whatever scheme is chosen here.
+
+### Consequences for OxCaml
+
+- Constructor reuse is not worth reproducing: it is an allocator optimisation,
+  and a generational collector handles the garbage cheaply.
+- Arrays are the problem: without a count, `Array.set` and `push` copy every
+  time, and linear loops become quadratic.
+
+Options for arrays:
+
+1. A static uniqueness analysis (see below).
+2. Persistent arrays with rerooting: linear use is O(1) with no analysis, at
+   the cost of an indirection on every access.
+3. A real reference count on arrays only, maintained using Lean's `inc`/`dec`
+   placement (code taken after `explicitRC` for array-typed values). Exactly
+   Lean's behaviour, but unsound if OxCaml code copies such a pointer.
+
+### Whole-program analysis (LTO)
+
+An in-place update of `a` is safe when no other live reference to the object
+exists. That is three questions:
+
+1. Is this the last use of `a`? Local and flow-sensitive; Lean computes it and
+   it is easy to recompute on Flambda.
+2. Is the object reachable from the heap (stored in a block, closure or
+   global)? A points-to question, which the reaper answers.
+3. Does a caller further up the stack still hold it? Answered by the
+   owned/borrowed discipline, provided every caller is checked.
+
+A per-unit analysis fails on 2 and 3 for anything exported. The closed-world
+LTO solve (oxcaml#7156, #7144, #7268) removes that, including for OxCaml
+clients holding Lean arrays. Calling-convention changes at solve time (#7142)
+suggest compiling "may update in place" and "must copy" variants and choosing
+per call site. The reaper escape analysis (#8307) is the closest existing
+query over the same points-to tables.
+
+Limits:
+
+- Points-to is flow-insensitive and merges all objects of an allocation site.
+  The usable rule is conservative: objects of this site are never stored
+  anywhere, and every use is a borrow or a last-use hand-over.
+- Arrays held inside other data (a structure field, hash map buckets, a state
+  record in a monad) count as reachable from the heap. Simplify removes some
+  containers by unboxing; the rest need field-sensitive uniqueness of the
+  container too.
+- A fallback (copying or persistent arrays) is always needed, and builds
+  without LTO must be correct, so copying is the baseline.
+- When the proof fails a linear loop silently becomes quadratic.
+
+Suggested shape: translate array updates as copying calls; add a reaper
+uniqueness query; rewrite proven calls to in-place variants. Lean's ownership
+flags are then only a hint.
+
+Open question, measurable before building anything: what fraction of array
+updates in realistic Lean code the conservative rule would prove. Instrument
+Lean's runtime to log, per update, whether it was in place and whether the
+array had ever been stored in an object.
