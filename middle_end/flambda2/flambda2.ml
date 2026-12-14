@@ -435,6 +435,29 @@ let lambda_to_cmm ~ppf_dump ~prefixname ~machine_width ~keep_symbol_tables
   in
   Profile.record_call "flambda2" run
 
+let lcnf_to_cmm ~ppf_dump ~prefixname ~machine_width ~keep_symbol_tables
+    ~compilation_unit ~source_file =
+  let run () =
+    let { Lcnf_to_flambda.unit; code_slot_offsets; module_block_size } =
+      Profile.record_call "lcnf_to_flambda" (fun () ->
+          Lcnf_to_flambda.convert ~machine_width ~compilation_unit
+            (Lcnf.read_file source_file))
+    in
+    let { flambda; all_code; offsets; reachable_names } =
+      flambda_to_flambda ~ppf_dump ~prefixname ~machine_width ~code_slot_offsets
+        unit
+    in
+    let cmm =
+      Flambda2_to_cmm.To_cmm.unit flambda ~machine_width ~all_code ~offsets
+        ~reachable_names
+    in
+    if not keep_symbol_tables then reset_symbol_tables ();
+    ( cmm,
+      Lambda.Mb_struct
+        { mb_repr = Module_value_only { field_count = module_block_size } } )
+  in
+  Profile.record_call "flambda2" run
+
 let lambda_to_jsir ~ppf_dump ~prefixname ~keep_symbol_tables
     (program : Lambda.program) : Optcomp_intf.jsir_program =
   let run () =
