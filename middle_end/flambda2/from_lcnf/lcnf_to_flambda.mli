@@ -36,9 +36,11 @@
 type result =
   { unit : Flambda_unit.t;
     code_slot_offsets : Slot_offsets.t Code_id.Map.t;
-    module_block_size : int
-        (** The module block has one field per root declaration, in the order of
-            the input file. *)
+    module_block_size : int;
+        (** The module block starts with one field per root declaration, in the
+            order of the input file. *)
+    required_globals : Compilation_unit.t list
+        (** The other units that this one refers to. *)
   }
 
 val convert :

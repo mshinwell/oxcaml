@@ -130,6 +130,9 @@ type body =
   | Init of string
       (** A constant whose value is the result of running the named [IO] action
           when the module is initialised. *)
+  | Import of string
+      (** Defined by the named OxCaml compilation unit, which was compiled from
+          another Lean module. *)
   | Extern_unsupported of string
 
 type decl =

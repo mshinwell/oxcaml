@@ -374,6 +374,46 @@ def lower (d : Decl .pure) : M (Array (Decl .impure)) := do
     withPhase .impure (explicitBoxing.run ds)
   act.run (phase := .mono)
 
+/-- The name of the OxCaml compilation unit for a Lean module. -/
+def unitName (modName : Name) : String :=
+  "_".intercalate (modName.components.map fun c => (c.toString (escape := false)).capitalize)
+
+/-- Modules of Lean's own libraries are not compiled as units of their own:
+the code that a module uses from them is compiled with it. -/
+def isLibraryModule (modName : Name) : Bool :=
+  [`Init, `Std, `Lean, `Lake].contains modName.getRoot
+
+/-- The unit that provides a declaration, when it is not compiled with the
+current module. -/
+def importedFrom? (current : ModuleIdx) (n : Name) : CoreM (Option String) := do
+  let env ← getEnv
+  let some idx := env.getModuleIdxFor? n | return none
+  if idx == current then return none
+  let some modName := env.header.moduleNames[idx]? | return none
+  return if isLibraryModule modName then none else some (unitName modName)
+
+/-- A reference to a declaration compiled in another unit. -/
+def importDecl (n : Name) (unit : String) : M (Option String) := do
+  let (base, boxed) :=
+    match n with
+    | .str p "_boxed" => (p, true)
+    | _ => (n, false)
+  let some sig ← getImpureSignature? base | return none
+  -- As Lean does for boxed versions: scalars become objects.
+  let boxedType (type : Expr) :=
+    match boxed, type with
+    | false, _ => type
+    | true, .const n _ =>
+      if [`obj, `tobj, `tagged, `lcErased].contains n then type
+      else if n == `lcVoid then .const `tagged []
+      else .const `tobj []
+    | true, _ => type
+  let mut ps := ""
+  for p in sig.params do
+    ps := ps ++ s!"({← binder p.fvarId p.binderName (boxedType p.type)})"
+  return some s!"(decl {qname n} dep ({ps}) {tyStr (boxedType sig.type)}\n\
+    (import {quote unit}))\n"
+
 def baseName (n : Name) : Name :=
   match n with
   | .str p "_boxed" => p
@@ -875,12 +915,24 @@ def exportModule (modName : Name) (out : System.FilePath) : CoreM Unit := do
   let initialisers := located.qsort (fun a b => a.1 < b.1 || (a.1 == b.1 && Name.lt a.2.1 b.2.1))
     |>.map (·.2)
   let actions := initialisers.filterMap fun (n, isAction) => if isAction then some n else none
+  -- Every declaration of the module is compiled, since other modules may
+  -- refer to any of them.
+  let own := (monoExt.getModuleIREntries env modIdx ++ monoExt.getModuleEntries env modIdx).map
+    (·.name)
   let mut vals := #[]
-  let mut todo := actions.reverse ++ roots.reverse
+  let mut todo := own.reverse ++ actions.reverse ++ roots.reverse
   let mut done : NameSet := {}
   while !todo.isEmpty do
-    let n := baseName todo.back!
+    let n := todo.back!
     todo := todo.pop
+    if done.contains n then continue
+    if let some unit ← importedFrom? modIdx n then
+      done := done.insert n
+      match ← (importDecl n unit).run' {} with
+      | some s => h.putStr s
+      | none => h.putStrLn s!"(missing {qname n})"
+      continue
+    let n := baseName n
     if done.contains n then continue
     done := done.insert n
     match ← getMonoDecl? n with

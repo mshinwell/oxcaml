@@ -38,7 +38,8 @@ module SCC = Strongly_connected_components.Make (Int)
 type result =
   { unit : Flambda_unit.t;
     code_slot_offsets : Slot_offsets.t Code_id.Map.t;
-    module_block_size : int
+    module_block_size : int;
+    required_globals : Compilation_unit.t list
   }
 
 let are_rebuilding = Are_rebuilding_terms.are_rebuilding
@@ -54,6 +55,10 @@ type global =
       { decl : L.decl;
         symbol : Symbol.t
       }
+  | Imported of
+      { decl : L.decl;
+        closure_symbol : Symbol.t
+      }  (** A function compiled from another Lean module. *)
   | Runtime of
       { decl : L.decl;
         field : int
@@ -484,6 +489,17 @@ let closure_call' ~callee args =
 
 let closure_call ~callee args = Call (closure_call' ~callee args)
 
+(** A call to a function of another unit. Simplify makes it a direct call when
+    that unit's .cmx file is available. *)
+let imported_call closure_symbol (decl : L.decl) args =
+  Call
+    { callee = Closure (Simple.symbol closure_symbol);
+      call_kind = Call_kind.indirect_function_call_known_arity ~code_ids:Unknown;
+      args = non_void_args decl.params args;
+      args_arity = param_arity decl.params;
+      result = decl.result
+    }
+
 let direct_call ~callee code_id (decl : L.decl) args =
   Call
     { callee = Closure callee;
@@ -554,6 +570,8 @@ let full_application t env name args =
         direct_call ~callee code_id decl args)
   | Some (Constant { decl; symbol }) ->
     check_arity decl (fun () -> Load_constant { symbol; ty = decl.result })
+  | Some (Imported { decl; closure_symbol }) ->
+    check_arity decl (fun () -> imported_call closure_symbol decl args)
   | Some (Runtime { decl; field }) ->
     check_arity decl (fun () -> runtime_call t field decl args)
   | Some (External { decl; symbol }) ->
@@ -571,9 +589,13 @@ let partial_application t env name args =
   match String_map.find_opt name t.globals with
   | Some (Function { closure_symbol; _ }) ->
     apply (Closure (closure_reference env name closure_symbol))
+  | Some (Imported { decl; closure_symbol }) when is_boxed_only decl ->
+    apply (Closure (Simple.symbol closure_symbol))
   | Some (Runtime { decl; field }) when is_closure_compatible decl ->
     apply (Runtime_field field)
-  | Some (Runtime _ | Constant _ | External _ | Unsupported_global _) | None ->
+  | Some
+      (Imported _ | Runtime _ | Constant _ | External _ | Unsupported_global _)
+  | None ->
     Unsupported_application ("partial application of " ^ name)
 
 let closure_application t env closure args =
@@ -1045,12 +1067,21 @@ let make_code t ~(recursive_group : string list option) (decl : L.decl) code_id
     ~my_depth
   |> create_code t decl code_id ~recursive
 
+let unit_of_name name =
+  Compilation_unit.create Compilation_unit.Prefix.empty
+    (Compilation_unit.Name.of_string name)
+
 let make_global compilation_unit (decl : L.decl) =
-  let symbol suffix =
-    Symbol.create compilation_unit
+  let symbol_in unit suffix =
+    Symbol.create unit
       (Linkage_name.of_string ("lean_" ^ mangle decl.name ^ suffix))
   in
+  let symbol = symbol_in compilation_unit in
   match decl.params, decl.body with
+  | [], Import unit ->
+    Constant { decl; symbol = symbol_in (unit_of_name unit) "_value" }
+  | _ :: _, Import unit ->
+    Imported { decl; closure_symbol = symbol_in (unit_of_name unit) "" }
   | [], (Code _ | Init _) -> Constant { decl; symbol = symbol "_value" }
   | _ :: _, Init _ -> Unsupported_global "initialised function"
   | _ :: _, Code _ ->
@@ -1112,7 +1143,7 @@ let dependencies (decl : L.decl) =
   match decl.body with
   | Code c -> code_dependencies c []
   | Init action -> [action]
-  | Extern _ | Extern_unsupported _ -> []
+  | Import _ | Extern _ | Extern_unsupported _ -> []
 
 type component =
   { recursive : bool;
@@ -1199,8 +1230,9 @@ let function_definition t (decl : L.decl) =
   match String_map.find decl.name t.globals, decl.body with
   | Function { code_id; function_slot; closure_symbol; decl = _ }, Code body ->
     Some { decl; code_id; function_slot; closure_symbol; body }
-  | ( (Function _ | Constant _ | Runtime _ | External _ | Unsupported_global _),
-      (Code _ | Init _ | Extern _ | Extern_unsupported _) ) ->
+  | ( ( Function _ | Imported _ | Constant _ | Runtime _ | External _
+      | Unsupported_global _ ),
+      (Code _ | Init _ | Import _ | Extern _ | Extern_unsupported _) ) ->
     None
 
 let constant_definition t (decl : L.decl) =
@@ -1209,8 +1241,9 @@ let constant_definition t (decl : L.decl) =
     Constant_definition { decl; symbol; body = Compute body }
   | Constant { symbol; decl = _ }, Init action ->
     Constant_definition { decl; symbol; body = Initialise action }
-  | ( (Function _ | Constant _ | Runtime _ | External _ | Unsupported_global _),
-      (Code _ | Init _ | Extern _ | Extern_unsupported _) ) ->
+  | ( ( Function _ | Imported _ | Constant _ | Runtime _ | External _
+      | Unsupported_global _ ),
+      (Code _ | Init _ | Import _ | Extern _ | Extern_unsupported _) ) ->
     No_definition
 
 let definition t ({ recursive; decls } : component) =
@@ -1298,15 +1331,31 @@ let define_constant t env (decl : L.decl) symbol constant_body
       ~handler:(bind_boxed t env decl.result (Simple.var var) ~body:store)
       ~body:(code t { env with return_continuation = cont } constant_code)
 
-(** The module block has one field for each root declaration. *)
-let define_module_block t ~module_symbol (roots : L.decl list) ~constant_values
-    ~body =
+(** The things defined by this unit, which stay available to units compiled from
+    other Lean modules by being fields of the module block. *)
+let defined_symbols t (decls : L.decl list) =
+  List.filter_map
+    (fun (decl : L.decl) ->
+      match String_map.find decl.name t.globals, decl.body with
+      | Function { closure_symbol; _ }, (Code _ | Init _) -> Some closure_symbol
+      | Constant { symbol; _ }, (Code _ | Init _) -> Some symbol
+      | ( ( Function _ | Imported _ | Constant _ | Runtime _ | External _
+          | Unsupported_global _ ),
+          (Code _ | Init _ | Import _ | Extern _ | Extern_unsupported _) ) ->
+        None)
+    decls
+
+(** The module block has one field for each root declaration, as the unit's
+    interface says, followed by [hidden] fields. *)
+let define_module_block t ~module_symbol (roots : L.decl list) ~hidden
+    ~constant_values ~body =
   let closure name =
     match String_map.find_opt name t.globals with
     | Some (Function { closure_symbol; _ }) ->
       Some (Simple.symbol closure_symbol)
-    | Some (Constant _ | Runtime _ | External _ | Unsupported_global _) | None
-      ->
+    | Some
+        (Imported _ | Constant _ | Runtime _ | External _ | Unsupported_global _)
+    | None ->
       None
   in
   let field (decl : L.decl) =
@@ -1322,11 +1371,12 @@ let define_module_block t ~module_symbol (roots : L.decl list) ~constant_values
       match String_map.find_opt decl.name constant_values with
       | Some value -> value
       | None -> tagged_int t 0)
-    | Runtime _ | External _ | Unsupported_global _ -> tagged_int t 0
+    | Imported _ | Runtime _ | External _ | Unsupported_global _ ->
+      tagged_int t 0
   in
   create_static_let t
     [Bound_static.Pattern.block_like module_symbol]
-    [static_block (List.map field roots)]
+    [static_block (List.map field roots @ List.map Simple.symbol hidden)]
     ~body
 
 (** Defines everything in the given components, in order; [body] receives the
@@ -1375,6 +1425,19 @@ let report_problems t (program : L.t) =
     (fun reason -> Format.eprintf "LCNF: unsupported: %s@." reason)
     (List.rev t.unsupported)
 
+(** The other units that this one refers to. *)
+let required_globals t =
+  String_map.fold
+    (fun _ global units ->
+      match global with
+      | Imported { closure_symbol = symbol; _ } | Constant { symbol; _ } ->
+        Compilation_unit.Set.add (Symbol.compilation_unit symbol) units
+      | Runtime _ -> Compilation_unit.Set.add runtime_unit units
+      | Function _ | External _ | Unsupported_global _ -> units)
+    t.globals Compilation_unit.Set.empty
+  |> Compilation_unit.Set.remove t.compilation_unit
+  |> Compilation_unit.Set.elements
+
 (** No code allocates closures, so no code has any slots of its own. *)
 let code_slot_offsets t =
   String_map.fold
@@ -1382,7 +1445,9 @@ let code_slot_offsets t =
       match global with
       | Function { code_id; _ } ->
         Code_id.Map.add code_id Slot_offsets.empty offsets
-      | Constant _ | Runtime _ | External _ | Unsupported_global _ -> offsets)
+      | Imported _ | Constant _ | Runtime _ | External _ | Unsupported_global _
+        ->
+        offsets)
     t.globals Code_id.Map.empty
 
 let convert ~machine_width ~compilation_unit (program : L.t) : result =
@@ -1410,11 +1475,12 @@ let convert ~machine_width ~compilation_unit (program : L.t) : result =
     |> Symbol.create_wrapped
   in
   let roots = List.filter (fun (decl : L.decl) -> decl.is_root) program.decls in
+  let hidden = defined_symbols t program.decls in
   let body =
     define_components t env
       (components program.decls ~init_order:program.init_order)
       ~constant_values:String_map.empty ~body:(fun ~constant_values ->
-        define_module_block t ~module_symbol roots ~constant_values
+        define_module_block t ~module_symbol roots ~hidden ~constant_values
           ~body:(apply_cont return_continuation [Simple.symbol module_symbol]))
   in
   (* This must come after the translation of all code. *)
@@ -1428,5 +1494,6 @@ let convert ~machine_width ~compilation_unit (program : L.t) : result =
   in
   { unit;
     code_slot_offsets = code_slot_offsets t;
-    module_block_size = List.length roots
+    module_block_size = List.length roots + List.length hidden;
+    required_globals = required_globals t
   }

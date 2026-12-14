@@ -316,21 +316,12 @@ let native ?lcnf_to_cmm unix
              ~compilation_unit ->
           let machine_width = Target_system.Machine_width.Sixty_four in
           let main_module_block_format = ref None in
-          (* The Lean runtime, when it is available, is always linked. *)
-          let required_globals =
-            match Load_path.find_normalized "lean_runtime.cmi" with
-            | (_ : string) ->
-              Compilation_unit.Set.singleton
-                (Compilation_unit.create Compilation_unit.Prefix.empty
-                   (Compilation_unit.Name.of_string "Lean_runtime"))
-            | exception Not_found -> Compilation_unit.Set.empty
-          in
           (* There is no Lambda code: the Cmm comes straight from the file. *)
           let program : Lambda.program =
             { compilation_unit;
               main_module_block_format =
                 Mb_struct { mb_repr = Module_value_only { field_count = 0 } };
-              required_globals;
+              required_globals = Compilation_unit.Set.empty;
               code = Lambda.lambda_unit
             }
           in
