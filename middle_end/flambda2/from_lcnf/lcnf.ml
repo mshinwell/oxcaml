@@ -107,6 +107,7 @@ and alt =
 type body =
   | Code of code
   | Extern of string
+  | Init of string
   | Extern_unsupported of string
 
 type decl =
@@ -120,6 +121,7 @@ type decl =
 type t =
   { module_name : string;
     decls : decl list;
+    init_order : string list;
     missing : string list
   }
 
@@ -358,6 +360,7 @@ and alt = function
 let body = function
   | List [Atom "code"; c] -> Code (code c)
   | List [Atom "extern"; name] -> Extern (string name)
+  | List [Atom "init"; name] -> Init (string name)
   | List [Atom "extern-inline"; pattern] ->
     Extern_unsupported ("inline extern " ^ string pattern)
   | List [Atom "extern-opaque"] -> Extern_unsupported "opaque extern"
@@ -368,9 +371,9 @@ let read_file filename =
   let contents = In_channel.with_open_bin filename In_channel.input_all in
   match parse_sexps contents with
   | List [Atom "lcnf"; Atom "2"; module_name] :: items ->
-    let decls, missing =
+    let decls, initialisers, missing =
       List.fold_left
-        (fun (decls, missing) item ->
+        (fun (decls, initialisers, missing) item ->
           match item with
           | List [Atom "decl"; name; Atom root; List params; result; b] ->
             let decl =
@@ -381,14 +384,18 @@ let read_file filename =
                 body = body b
               }
             in
-            decl :: decls, missing
-          | List [Atom "missing"; name] -> decls, string name :: missing
+            decl :: decls, initialisers, missing
+          | List (Atom "init-order" :: names) ->
+            decls, initialisers @ List.map string names, missing
+          | List [Atom "missing"; name] ->
+            decls, initialisers, string name :: missing
           | (Atom _ | String _ | List _) as sexp ->
             fail "bad item %a" print_sexp sexp)
-        ([], []) items
+        ([], [], []) items
     in
     { module_name = string module_name;
       decls = List.rev decls;
+      init_order = initialisers;
       missing = List.rev missing
     }
   | (Atom _ | String _ | List _) :: _ | [] -> fail "missing (lcnf 2 ...) header"

@@ -52,12 +52,12 @@ PATH="$lean_bin:$PATH" lean -o Demo.olean Demo.lean
 PATH="$lean_bin:$PATH" LEAN_PATH=. \
   lean --run "$here/../export/LcnfExport.lean" Demo demo.lcnf
 
-for f in lean_nat.ml lean_runtime.ml lean.mli lean.ml; do
+for f in lean_nat.ml lean_io.ml lean_runtime.ml lean.mli lean.ml; do
   $ocamlopt -c -O3 "$f"
 done
 $ocamlopt -c demo.mli
 $ocamlopt -c -O3 demo.lcnf
 $ocamlopt -c -O3 main.ml
-$ocamlopt -o demo.exe stdlib.cmxa lean_nat.cmx lean_runtime.cmx lean.cmx \
+$ocamlopt -o demo.exe stdlib.cmxa lean_nat.cmx lean_io.cmx lean_runtime.cmx lean.cmx \
   demo.cmx main.cmx
 ./demo.exe
