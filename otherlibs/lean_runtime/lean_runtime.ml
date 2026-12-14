@@ -74,7 +74,7 @@ external box_float32 : float32_u -> float32 = "%box_float32"
 
 external unbox_float32 : float32 -> float32_u = "%unbox_float32"
 
-type 'a lean_array = Obj.t
+type 'a lean_array = Lean_array.t
 
 (* Helpers *)
 
@@ -1224,54 +1224,38 @@ let lean_substring_beq ss1 ss2 =
 
 (* Arrays *)
 
-let empty_array : Obj.t = Obj.repr [||]
-
-(** A fresh array of [len] elements, starting with the first [len] elements
-    of [a] (fewer if [a] is shorter). *)
-let array_copy (a : Obj.t) len : Obj.t =
-  if len = 0 then empty_array
-  else
-    let r = Obj.new_block 0 len in
-    for i = 0 to min len (Obj.size a) - 1 do
-      Obj.set_field r i (Obj.field a i)
-    done;
-    r
-
-let[@inline] array_set a i v =
-  let r = array_copy a (Obj.size a) in
-  Obj.set_field r i (Obj.repr v);
-  r
-
-let[@inline] lean_array_get_size (a : 'a lean_array) = nat_of_int (Obj.size a)
+let[@inline] lean_array_get_size (a : 'a lean_array) =
+  nat_of_int (Lean_array.size a)
 
 let[@inline] lean_array_size (a : 'a lean_array) =
-  nativeint_u_of_int (Obj.size a)
+  nativeint_u_of_int (Lean_array.size a)
 
 (* Lean hoists closed terms out of the conditionals that guard them, so even
    the unchecked accesses must survive being out of bounds; they then read a
    [box(0)] and change nothing. *)
 
-let[@inline] array_get (a : Obj.t) i =
-  if i < Obj.size a then Obj.field a i else Obj.repr 0
+let[@inline] array_get (a : 'a lean_array) i : 'a =
+  if i < Lean_array.size a then Obj.obj (Lean_array.get a i) else Obj.magic 0
 
-let[@inline] lean_array_fget (a : 'a lean_array) i : 'a =
-  Obj.obj (array_get a (index i))
+let[@inline] lean_array_fget (a : 'a lean_array) i : 'a = array_get a (index i)
 
 let[@inline] lean_array_fget_borrowed a i = lean_array_fget a i
 
 let[@inline] lean_array_uget (a : 'a lean_array) i : 'a =
-  Obj.obj (array_get a (usize_to_int i))
+  array_get a (usize_to_int i)
 
 let[@inline] lean_array_uget_borrowed a i = lean_array_uget a i
 
 let[@inline] lean_array_get (default : 'a) (a : 'a lean_array) i : 'a =
   let i = index i in
-  if i < Obj.size a then Obj.obj (Obj.field a i) else index_panic default
+  if i < Lean_array.size a
+  then Obj.obj (Lean_array.get a i)
+  else index_panic default
 
 let[@inline] lean_array_get_borrowed default a i = lean_array_get default a i
 
-let[@inline] array_update a i v =
-  if i < Obj.size a then array_set a i v else a
+let[@inline] array_update (a : 'a lean_array) i (v : 'a) : 'a lean_array =
+  if i < Lean_array.size a then Lean_array.set a i (Obj.repr v) else a
 
 let lean_array_fset (a : 'a lean_array) i (v : 'a) : 'a lean_array =
   array_update a (index i) v
@@ -1281,52 +1265,37 @@ let lean_array_uset (a : 'a lean_array) i (v : 'a) : 'a lean_array =
 
 let lean_array_set (a : 'a lean_array) i (v : 'a) : 'a lean_array =
   let i = index i in
-  if i < Obj.size a then array_set a i v else index_panic a
+  if i < Lean_array.size a
+  then Lean_array.set a i (Obj.repr v)
+  else index_panic a
 
 let lean_array_push (a : 'a lean_array) (v : 'a) : 'a lean_array =
-  let n = Obj.size a in
-  let r = array_copy a (n + 1) in
-  Obj.set_field r n (Obj.repr v);
-  r
+  Lean_array.push a (Obj.repr v)
 
 let lean_array_pop (a : 'a lean_array) : 'a lean_array =
-  let n = Obj.size a in
-  if n = 0 then a else array_copy a (n - 1)
-
-let array_swap (a : Obj.t) i j =
-  let r = array_copy a (Obj.size a) in
-  Obj.set_field r i (Obj.field a j);
-  Obj.set_field r j (Obj.field a i);
-  r
+  if Lean_array.size a = 0 then a else Lean_array.pop a
 
 let lean_array_swap (a : 'a lean_array) i j : 'a lean_array =
-  let i = index i and j = index j and n = Obj.size a in
-  if i < n && j < n then array_swap a i j else a
+  let i = index i and j = index j and n = Lean_array.size a in
+  if i < n && j < n
+  then
+    let x = Lean_array.get a i and y = Lean_array.get a j in
+    Lean_array.set (Lean_array.set a i y) j x
+  else a
 
 let lean_array_fswap a i j = lean_array_swap a i j
 
-let lean_mk_empty_array_with_capacity (_ : nat) : 'a lean_array = empty_array
+let lean_mk_empty_array_with_capacity (n : nat) : 'a lean_array =
+  Lean_array.create ~capacity:(if is_small n then small_nat_to_int n else 0)
 
 let lean_mk_array n (v : 'a) : 'a lean_array =
-  let n = count n in
-  if n = 0 then empty_array
-  else
-    let r = Obj.new_block 0 n in
-    for i = 0 to n - 1 do
-      Obj.set_field r i (Obj.repr v)
-    done;
-    r
+  Lean_array.make (count n) (Obj.repr v)
 
 let lean_array_mk (l : 'a list) : 'a lean_array =
-  let r = array_copy empty_array (List.length l) in
-  List.iteri (fun i x -> Obj.set_field r i (Obj.repr x)) l;
-  r
+  Lean_array.of_list (Obj.magic l : Obj.t list)
 
 let lean_array_to_list (a : 'a lean_array) : 'a list =
-  let rec go i acc =
-    if i < 0 then acc else go (i - 1) (Obj.obj (Obj.field a i) :: acc)
-  in
-  go (Obj.size a - 1) []
+  (Obj.magic (Lean_array.to_list a : Obj.t list) : 'a list)
 
 let[@inline] lean_array_mark_linear (a : 'a lean_array) = a
 
@@ -1344,12 +1313,12 @@ let[@inline] bytes_set b i v =
 let lean_mk_empty_byte_array (_ : nat) = Bytes.empty
 
 let lean_byte_array_mk (a : int lean_array) =
-  Bytes.init (Obj.size a) (fun i -> Char.unsafe_chr (Obj.obj (Obj.field a i)))
+  Bytes.init (Lean_array.size a) (fun i ->
+      Char.unsafe_chr (Obj.obj (Lean_array.get a i)))
 
 let lean_byte_array_data b : int lean_array =
-  let r = array_copy empty_array (Bytes.length b) in
-  Bytes.iteri (fun i c -> Obj.set_field r i (Obj.repr (Char.code c))) b;
-  r
+  Lean_array.init (Bytes.length b) (fun i ->
+      Obj.repr (Char.code (Bytes.unsafe_get b i)))
 
 let[@inline] lean_byte_array_size b = nat_of_int (Bytes.length b)
 
@@ -1442,12 +1411,11 @@ let lean_byte_array_uset_uint64_le b i v =
 let lean_mk_empty_float_array (_ : nat) = Float.Array.create 0
 
 let lean_float_array_mk (a : float lean_array) =
-  Float.Array.init (Obj.size a) (fun i -> Obj.obj (Obj.field a i))
+  Float.Array.init (Lean_array.size a) (fun i -> Obj.obj (Lean_array.get a i))
 
 let lean_float_array_data a : float lean_array =
-  let r = array_copy empty_array (Float.Array.length a) in
-  Float.Array.iteri (fun i x -> Obj.set_field r i (Obj.repr x)) a;
-  r
+  Lean_array.init (Float.Array.length a) (fun i ->
+      Obj.repr (Float.Array.unsafe_get a i))
 
 let[@inline] lean_float_array_size a = nat_of_int (Float.Array.length a)
 
@@ -1726,3 +1694,8 @@ let[@inline] fabsf x = unbox_float32 (f32_abs (g x))
 let[@inline] atan2f y x = c_atan2f y x
 let[@inline] powf x y = c_powf x y
 let[@inline] fmaf x y z = c_fmaf x y z
+
+(* Input and output that needs arrays: see [lean_io.ml]. *)
+
+let lean_io_read_dir path =
+  Result.map lean_array_mk (read_dir_entries path)

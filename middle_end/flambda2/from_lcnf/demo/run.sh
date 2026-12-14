@@ -45,19 +45,22 @@ ocamlopt="$root/_build/_bootinstall/bin/ocamlopt -nostdlib \
   -I $root/_build/default/stdlib/build -I $root/_build/default/runtime"
 
 cp "$here/Demo.lean" "$here/main.ml" "$work"
-cp "$root"/otherlibs/lean_runtime/*.ml "$root"/otherlibs/lean_runtime/*.mli "$work"
+runtime=$root/otherlibs/lean_runtime
+cp "$runtime"/*.ml "$runtime"/*.mli "$work"
 cd "$work"
 
 PATH="$lean_bin:$PATH" lean -o Demo.olean Demo.lean
 PATH="$lean_bin:$PATH" LEAN_PATH=. \
   lean --run "$here/../export/LcnfExport.lean" Demo demo.lcnf
 
-for f in lean_nat.ml lean_io.ml lean_runtime.ml lean.mli lean.ml; do
+for f in lean_nat.ml lean_io.ml lean_array.ml lean_runtime.ml lean.mli \
+  lean.ml; do
   $ocamlopt -c -O3 "$f"
 done
 $ocamlopt -c demo.mli
 $ocamlopt -c -O3 demo.lcnf
 $ocamlopt -c -O3 main.ml
-$ocamlopt -o demo.exe stdlib.cmxa lean_nat.cmx lean_io.cmx lean_runtime.cmx lean.cmx \
+$ocamlopt -o demo.exe stdlib.cmxa lean_nat.cmx lean_io.cmx lean_array.cmx \
+  lean_runtime.cmx lean.cmx \
   demo.cmx main.cmx
 ./demo.exe
