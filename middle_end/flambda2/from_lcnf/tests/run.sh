@@ -29,7 +29,11 @@
 # Compiles each Lean test module with OxCaml and compares what it computes
 # with what Lean itself computes.
 #
-# Each test is a Lean module defining [results : List String].
+# Each test is a Lean module defining either [results : List String], whose
+# elements are printed, or [main : IO Unit], whose standard output is
+# compared. A main-style test reads its standard input from NAME.stdin in
+# this directory if there is one (and from /dev/null otherwise), and runs in
+# WORK_DIR, so it may use relative paths there.
 #
 # Usage: run.sh LEAN_BIN_DIR OXCAML_ROOT WORK_DIR [TEST...]
 # (after "make boot-compiler" in OXCAML_ROOT; WORK_DIR should be empty or
@@ -57,8 +61,9 @@ LEAN_PATH=.
 export PATH LEAN_PATH
 
 if [ $# -eq 0 ]; then
-  # Every module that defines [results] is a test.
-  set -- $(cd "$here" && grep -l '^def results ' *.lean | sed 's/\.lean$//')
+  # Every module that defines [results] or [main] is a test.
+  set -- $(cd "$here" && grep -l -e '^def results ' -e '^def main ' *.lean \
+    | sed 's/\.lean$//')
 fi
 
 mkdir -p "$work"
@@ -66,7 +71,8 @@ cd "$work" || exit 2
 
 runtime=${LEAN_RUNTIME_DIR:-$root/otherlibs/lean_runtime}
 cp "$runtime"/*.ml "$runtime"/*.mli .
-for f in lean_nat.ml lean_io.ml lean_runtime.ml lean.mli lean.ml; do
+for f in lean_nat.ml lean_io.ml lean_array.ml lean_runtime.ml lean.mli \
+  lean.ml; do
   $ocamlopt -c -O3 "$f" || exit 2
 done
 
@@ -103,19 +109,34 @@ for test in "$@"; do
         imported="$imported $(lower "$module").cmx"
       fi
     done
-    cat > "Run$test.lean" <<END
+    input=/dev/null
+    if [ -f "$here/$test.stdin" ]; then input=$here/$test.stdin; fi
+    if grep -q '^def results ' "$here/$test.lean"; then
+      cat > "Run$test.lean" <<END
 import $test
 def main : IO Unit := do
   for s in results do IO.println s
 END
-    lean --run "Run$test.lean" > "$test.expected"
-    echo "let () = List.iter print_endline $test.results" \
-      > "${unit}_main.ml"
+      lean --run "Run$test.lean" > "$test.expected"
+      echo "let () = List.iter print_endline $test.results" \
+        > "${unit}_main.ml"
+    else
+      lean --run "$test.lean" < "$input" > "$test.expected" \
+        2> "$test.lean.stderr" || exit 1
+      cat > "${unit}_main.ml" <<END
+let () =
+  match $test.main () with
+  | Ok () -> ()
+  | Error _ -> prerr_endline "main failed"; exit 1
+END
+    fi
     $ocamlopt -c "${unit}_main.ml"
     $ocamlopt -o "$unit.exe" stdlib.cmxa lean_nat.cmx lean_io.cmx \
+      lean_array.cmx \
       lean_runtime.cmx lean.cmx $imported "$unit.cmx" "${unit}_main.cmx" \
       2> "$unit.link.log"
-    "./$unit.exe" > "$test.actual" 2> "$test.stderr"
+    "./$unit.exe" < "$input" > "$test.actual" 2> "$test.stderr" \
+      || exit 1
     diff "$test.expected" "$test.actual" > "$test.diff"
   ); then
     echo "PASS $test"

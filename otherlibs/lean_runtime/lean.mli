@@ -26,8 +26,8 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(** Types of Lean values, for OxCaml code that uses modules compiled from
-    Lean. *)
+(** Types of Lean values, for OxCaml code that uses modules compiled from Lean.
+*)
 
 (** Natural numbers. *)
 module Nat : sig

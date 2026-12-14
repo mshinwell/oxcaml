@@ -35,9 +35,7 @@ module Nat = struct
   let to_int_opt = Lean_nat.to_int_opt
 
   let to_int n =
-    match to_int_opt n with
-    | Some n -> n
-    | None -> failwith "Lean.Nat.to_int"
+    match to_int_opt n with Some n -> n | None -> failwith "Lean.Nat.to_int"
 
   let to_string = Lean_nat.nat_to_decimal
 
@@ -52,9 +50,7 @@ module Int = struct
   let to_int_opt = Lean_nat.to_int_opt
 
   let to_int n =
-    match to_int_opt n with
-    | Some n -> n
-    | None -> failwith "Lean.Int.to_int"
+    match to_int_opt n with Some n -> n | None -> failwith "Lean.Int.to_int"
 
   let to_string = Lean_nat.int_to_decimal
 
@@ -65,24 +61,21 @@ module Char = struct
   type t = Uchar.t
 end
 
-(* A Lean array is a block with tag zero, whatever its elements are: it is
-   never a flat float array. *)
+(* A Lean array is a block with tag zero, whatever its elements are: it is never
+   a flat float array. *)
 module Array = struct
-  type 'a t = Obj.t
+  type 'a t = Lean_array.t
 
-  let length (a : 'a t) = Obj.size a
+  let length = Lean_array.size
 
   let get (a : 'a t) i : 'a =
-    if i < 0 || i >= Obj.size a
+    if i < 0 || i >= Lean_array.size a
     then invalid_arg "Lean.Array.get"
-    else Obj.obj (Obj.field a i)
+    else Obj.obj (Lean_array.get a i)
 
-  let of_list (l : 'a list) : 'a t =
-    let a = Obj.new_block 0 (List.length l) in
-    List.iteri (fun i x -> Obj.set_field a i (Obj.repr x)) l;
-    a
+  let of_list (l : 'a list) : 'a t = Lean_array.of_list (List.map Obj.repr l)
 
-  let to_list (a : 'a t) : 'a list = List.init (length a) (get a)
+  let to_list (a : 'a t) : 'a list = List.map Obj.obj (Lean_array.to_list a)
 end
 
 module Byte_array = struct
