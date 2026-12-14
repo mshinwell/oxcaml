@@ -189,8 +189,16 @@ partial def code : Code .impure → M String
     return s!"(jp {← fv d.fvarId} ({ps})\n{← code d.value}\n{← code k})"
   | .jmp j xs => return s!"(jmp {← fv j}{← args xs})"
   | .cases c => do
+    -- The type matched on: that of the constructor of any alternative, or
+    -- failing that what the mono code said about the variable.
+    let fromAlts ← c.alts.findSomeM? fun a => do
+      match a with
+      | .ctorAlt i _ _ =>
+        let some (.ctorInfo info) := (← getEnv).find? i.name | return none
+        return some info.induct
+      | _ => return none
     let ctors ←
-      match (← get).casesTypes[c.discr]? with
+      match fromAlts <|> (← get).casesTypes[c.discr]? with
       | some typeName => allCtors typeName
       | none => pure ""
     let mut alts := ""

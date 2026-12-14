@@ -155,7 +155,7 @@ These were made to keep going; each is easy to revisit.
 
 ## 3. What has been shown to work
 
-- `tests/run.sh`: 21 differential tests against Lean itself, all passing
+- `tests/run.sh`: 22 differential tests against Lean itself, all passing
   (section 5), with `-dflambda-invariants -flambda2-kind-checks` on every
   compilation and no "unsupported" reports.
 - The bignum code was also tested against Lean on about 1.27 million random
@@ -267,7 +267,7 @@ All pass (`from_lcnf/tests/run.sh`, arm64 macOS):
 
 | Area | Tests |
 |---|---|
-| Data and control | `Data`, `Closures`, `Programs` |
+| Data and control | `Data`, `Closures`, `Programs`, `Jsons` (Lean's JSON library) |
 | Numbers | `Nats`, `Bignats`, `Ints`, `Scalars`, `Fixedwidth`, `Floats` |
 | Strings and arrays | `Strings`, `Stringops`, `Arrays`, `Sharedarrays`, `Bytearrays` |
 | Runtime odds and ends | `Runtime`, `Misc` |
