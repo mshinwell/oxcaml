@@ -108,6 +108,7 @@ type body =
   | Code of code
   | Extern of string
   | Init of string
+  | Import of string
   | Extern_unsupported of string
 
 type decl =
@@ -361,6 +362,7 @@ let body = function
   | List [Atom "code"; c] -> Code (code c)
   | List [Atom "extern"; name] -> Extern (string name)
   | List [Atom "init"; name] -> Init (string name)
+  | List [Atom "import"; unit_name] -> Import (string unit_name)
   | List [Atom "extern-inline"; pattern] ->
     Extern_unsupported ("inline extern " ^ string pattern)
   | List [Atom "extern-opaque"] -> Extern_unsupported "opaque extern"
