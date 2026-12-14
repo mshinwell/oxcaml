@@ -103,8 +103,24 @@ def scalarFields (ctorName : Name) : CoreM String := do
     return out
   catch _ => return ""
 
+/-- The index of a constructor among the constructors of its type that have
+the same shape (with or without fields), which is how OxCaml numbers
+constructors. -/
+def ctorTag (ctorName : Name) (cidx : Nat) (isRef : Bool) : CoreM Nat := do
+  let some (.ctorInfo cv) := (← getEnv).find? ctorName | return cidx
+  let some (.inductInfo info) := (← getEnv).find? cv.induct | return cidx
+  let mut tag := 0
+  for c in info.ctors do
+    if c == ctorName then return tag
+    try
+      let ⟨i, _⟩ ← getCtorLayout c
+      if i.isRef == isRef then tag := tag + 1
+    catch _ => return cidx
+  return cidx
+
 def ctorInfo (i : CtorInfo) : M String :=
-  return s!"(ctor {qname i.name} {i.cidx} {i.size} {i.usize} {i.ssize} \
+  return s!"(ctor {qname i.name} {i.cidx} {← ctorTag i.name i.cidx i.isRef} \
+    {i.size} {i.usize} {i.ssize} \
     (scalars{← scalarFields i.name}))"
 
 /-- All constructors of an inductive type, as (index, has fields) pairs. -/
@@ -114,7 +130,8 @@ def allCtors (typeName : Name) : CoreM String := do
   for c in info.ctors do
     try
       let ⟨i, _⟩ ← getCtorLayout c
-      out := out ++ s!" ({i.cidx} {if i.isRef then "block" else "imm"})"
+      let tag ← ctorTag c i.cidx i.isRef
+      out := out ++ s!" ({i.cidx} {if i.isRef then "block" else "imm"} {tag})"
     catch _ => return ""
   return out
 
@@ -259,7 +276,7 @@ def exportModule (modName : Name) (out : System.FilePath) : CoreM Unit := do
   roots := roots.qsort Name.lt
   let rootSet : NameSet := roots.foldl (init := {}) NameSet.insert
   let h ← IO.FS.Handle.mk out .write
-  h.putStrLn s!"(lcnf 1 {qname modName})"
+  h.putStrLn s!"(lcnf 2 {qname modName})"
   let mut todo := roots.reverse
   let mut done : NameSet := {}
   while !todo.isEmpty do

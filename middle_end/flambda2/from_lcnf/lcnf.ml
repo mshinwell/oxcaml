@@ -55,6 +55,7 @@ type binder =
 type ctor =
   { ctor_name : string;
     cidx : int;
+    tag : int;
     size : int;
     usize : int;
     ssize : int;
@@ -92,7 +93,7 @@ type code =
   | Let of binder * value * code
   | Jp of var * binder list * code * code
   | Jmp of var * arg list
-  | Cases of var * (int * ctor_shape) list * alt list
+  | Cases of var * (int * ctor_shape * int) list * alt list
   | Ret of var
   | Unreach
   | Uset of var * int * var * code
@@ -275,6 +276,7 @@ let ctor = function
       [ Atom "ctor";
         name;
         cidx;
+        tag;
         size;
         usize;
         ssize;
@@ -289,6 +291,7 @@ let ctor = function
     in
     { ctor_name = string name;
       cidx = int cidx;
+      tag = int tag;
       size = int size;
       usize = int usize;
       ssize = int ssize;
@@ -320,8 +323,8 @@ let value = function
   | (Atom _ | String _ | List _) as sexp -> fail "bad value %a" print_sexp sexp
 
 let ctor_shape = function
-  | List [cidx; Atom "imm"] -> int cidx, Immediate
-  | List [cidx; Atom "block"] -> int cidx, Block
+  | List [cidx; Atom "imm"; tag] -> int cidx, Immediate, int tag
+  | List [cidx; Atom "block"; tag] -> int cidx, Block, int tag
   | (Atom _ | String _ | List _) as sexp ->
     fail "bad constructor shape %a" print_sexp sexp
 
@@ -360,7 +363,7 @@ let body = function
 let read_file filename =
   let contents = In_channel.with_open_bin filename In_channel.input_all in
   match parse_sexps contents with
-  | List [Atom "lcnf"; Atom "1"; module_name] :: items ->
+  | List [Atom "lcnf"; Atom "2"; module_name] :: items ->
     let decls, missing =
       List.fold_left
         (fun (decls, missing) item ->
@@ -384,4 +387,4 @@ let read_file filename =
       decls = List.rev decls;
       missing = List.rev missing
     }
-  | (Atom _ | String _ | List _) :: _ | [] -> fail "missing (lcnf 1 ...) header"
+  | (Atom _ | String _ | List _) :: _ | [] -> fail "missing (lcnf 2 ...) header"

@@ -26,20 +26,11 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Lean's [List Nat] differs from OxCaml's [int list] only in the tag of the
-   cons cell. *)
-let rec to_lean = function
-  | [] -> Obj.repr 0
-  | x :: xs ->
-    let cell = Obj.new_block 1 2 in
-    Obj.set_field cell 0 (Obj.repr (x : int));
-    Obj.set_field cell 1 (to_lean xs);
-    cell
+(* Lean's [List Nat] has the representation of OxCaml's [int list] (for small
+   numbers). *)
+let to_lean (l : int list) = Obj.repr l
 
-let rec of_lean o : int list =
-  if Obj.is_int o
-  then []
-  else Obj.obj (Obj.field o 0) :: of_lean (Obj.field o 1)
+let of_lean o : int list = Obj.obj o
 
 let show l = String.concat "; " (List.map string_of_int l)
 
