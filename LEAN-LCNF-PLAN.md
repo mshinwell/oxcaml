@@ -1,207 +1,229 @@
 # Linking Lean code into OxCaml via Flambda 2: plan
 
-Status as of 2026-12-14.
+Status as of 2026-12-15.
 
 The aim is to compile Lean code to ordinary OxCaml compilation units (`.cmx`,
-`.o`, eventually `.cmi`) by translating Lean's LCNF intermediate language
-straight into Flambda 2, so that Lean code can be linked into, called from and
-inlined into OxCaml programs.
+`.o`, `.cmi`) by translating Lean's LCNF intermediate language straight into
+Flambda 2, so that Lean code can be linked into, called from and inlined into
+OxCaml programs.
 
-## 1. How it works today
+See `LEAN-LCNF-NOTES.md` for background notes (in-place updates).
+
+## 1. How it works
 
 ```
-Demo.lean --lean--> Demo.olean --LcnfExport.lean--> demo.lcnf --ocamlopt -c--> demo.cmx, demo.o
+Foo.lean --lean--> Foo.olean --LcnfExport.lean--> foo.lcnf + foo.mli
+foo.mli --ocamlopt -c--> foo.cmi
+foo.lcnf --ocamlopt -c--> foo.cmx, foo.o      (uses lean_runtime.cmi/.cmx)
 ```
 
 1. **Export (Lean side).** `middle_end/flambda2/from_lcnf/export/LcnfExport.lean`
-   is a Lean script (`lean --run`). For every declaration of the given module,
+   is a Lean script (`lean --run`). For the exported declarations of a module,
    and everything they depend on in Lean's libraries, it takes the code saved
    at the end of the mono phase (after lambda lifting) and runs Lean's own
    `toImpure` and `explicitBoxing` passes on it. Constructor layouts and
    box/unbox operations are therefore decided by Lean; no reference counting
-   has been inserted. The result is written as s-expressions.
+   has been inserted. The code is written as s-expressions (`.lcnf`), and an
+   OxCaml interface for the module is written next to it (`.mli`).
 2. **Translation (OxCaml side).** `from_lcnf/lcnf.ml` reads the file;
    `from_lcnf/lcnf_to_flambda.ml` builds a `Flambda_unit.t` directly.
 3. **Driver.** `ocamlopt -c foo.lcnf` runs the translation, then Simplify,
    To_cmm and the backend as usual, and writes the `.cmx`.
-   (`Flambda2.lcnf_to_cmm`, `Backend.compile_lcnf`,
-   `Optcompile.lcnf_implementation`, and a suffix check in `compenv.ml`.)
+4. **Runtime.** Lean's runtime functions are written in OxCaml, in
+   `otherlibs/lean_runtime/`. The translator looks each `@[extern "c_name"]`
+   up by name in the `Lean_runtime` module (through its `.cmi`) and calls it
+   as an ordinary OxCaml function, so Simplify can inline it through the
+   `.cmx`. Unboxed scalars are passed unboxed. An extern that is not found
+   there is called as a C function of that name.
 
-`from_lcnf/demo/run.sh LEAN_BIN_DIR OXCAML_ROOT` runs the whole pipeline on a
-small example and executes the result.
+Scripts: `from_lcnf/demo/run.sh` (a small OxCaml client of a Lean module) and
+`from_lcnf/tests/run.sh` (differential tests: each Lean test module defines
+`results : List String`; the output of the OxCaml-compiled code is compared
+with what Lean itself prints).
 
-### Representation choices made so far
+### Representation
 
 | Lean | Flambda 2 / OxCaml |
 |---|---|
-| constructor without fields | tagged immediate holding the constructor index |
-| constructor with fields | immutable block, tag = constructor index |
-| scalar fields of a constructor | boxed, stored after the pointer fields |
-| `UInt8`, `UInt16`, `UInt32` (unboxed) | `Naked_immediate`; boxed form is a tagged immediate |
-| `UInt64` / `USize` / `Float` / `Float32` | `Naked_int64` / `Naked_nativeint` / `Naked_float` / `Naked_float32`; boxed forms are the OxCaml boxed numbers |
-| `Nat` | tagged immediate only (no bignums yet) |
-| string literal | OxCaml immutable string |
-| `lcVoid` parameter (e.g. the `IO` world) | nullary unboxed product in the arity; no variable, no argument |
+| constructor without runtime fields | tagged immediate |
+| constructor with fields | immutable block |
+| constructor numbering | as OxCaml: constant and non-constant constructors numbered separately, in declaration order. So `List` is `list`, `Option` is `option`, `Bool` is `bool`, pairs are tuples, single-constructor structures are records |
+| unboxed scalar fields of a constructor | stored unboxed after the pointer fields (mixed block): word-sized ones first, then the rest by Lean byte offset |
+| `UInt8`, `UInt16`, `UInt32`, `Bool`, `Char` (unboxed) | `Naked_immediate` (`int#`); boxed form is a tagged immediate |
+| `UInt64` / `USize` / `Float` / `Float32` | `int64_u` / `nativeint_u` / `float#` / `float32_u`; boxed forms are the OxCaml boxed numbers |
+| `Nat`, `Int` | immediate when it fits an OxCaml `int`, otherwise a boxed bignum |
+| `String` | OxCaml `string` |
+| `Array α` | block with tag 0 (never a flat float array); updates copy |
+| `ByteArray` / `FloatArray` | `bytes` / `floatarray`; updates copy |
+| `lcVoid` parameter (the `IO` world) | nullary unboxed product: no variable, no argument |
 | `lcErased` | value (immediate 0) |
+| `BaseIO α` | `unit -> 'a` as seen from OxCaml |
+| `IO α`, `EIO ε α` | `unit -> ('a, 'e) result` as seen from OxCaml |
 | top-level function | closed code + its own static set of closures |
 | full application | direct call |
-| partial application, closure application | call of unknown arity (all values) |
+| partial application, closure application | call of unknown arity |
 | join point / jump | non-recursive continuation / `Apply_cont` |
 | `cases` | `Is_int`, `Get_tag` / `Untag_immediate`, `Switch` |
 | module-level constant | computed at module initialisation, stored in a one-field static block |
-| `@[extern "c_name"]` | C call to `c_name` |
 | `unreach` | `Invalid` |
 
-Other points worth knowing:
+Other points:
 
 - Declarations are sorted into strongly connected components and defined in
-  dependency order, so Simplify sees callees before callers.
-- Recursive references go through the `my_depth` / `next_depth` coercion, as
-  closure conversion does; without it Simplify treats the code as
-  non-recursive and unrolls it.
-- A call bound to a variable that is immediately returned becomes a tail call.
-- The exporter copies `borrow` flags from Lean's stored signatures before
-  running `explicitBoxing`, so that the `_boxed` wrappers it generates are the
-  ones callers refer to.
+  dependency order. Recursive references use the `my_depth` / `next_depth`
+  coercion, as closure conversion does.
+- A call bound to a variable that is immediately returned is a tail call.
+- The module block has one field per exported declaration, in the order of the
+  `.lcnf` file, which is also the order of the `val`s in the `.mli`.
+- A declaration with unboxed or void parameters, or an unboxed result, is
+  exported in its `_boxed` version (Lean generates these).
+- `T.ctorIdx` functions are regenerated by the exporter as a match, because
+  the runtime tag is no longer Lean's constructor index.
 - Anything unsupported is reported on stderr and compiled to `Invalid`.
 
-## 2. What has been shown to work
+### Interface generation
 
-- The demo: a user inductive type, structural and tail recursion, `List`
-  library code pulled in from Lean's `Init`, closures passed in both directions
-  across the language boundary, partial application, a module-level constant,
-  a string, and `BaseIO` functions (compile only).
-- `-dflambda-invariants -flambda2-kind-checks` pass on the demo.
-- Cross-module inlining: Lean functions are inlined into the OxCaml client
-  through the `.cmx`.
+The exporter translates the kernel type of each exported declaration,
+mirroring Lean's own type erasure:
+
+- inductive types of the module become variants, structures become records,
+  with type parameters; trivial structures (one relevant field) become
+  aliases;
+- a table maps Lean's library types (`Nat` to `Lean.Nat.t`, `List` to `list`,
+  and so on); `otherlibs/lean_runtime/lean.mli` provides the `Lean` module;
+- anything it cannot map faithfully is `Obj.t`: library inductives outside the
+  table, types from other user modules, indexed families, higher-kinded
+  parameters, dependent types;
+- erased parameters that survive in the code (types, proofs) are `unit`;
+- names are converted to snake case (`Tree.insert` is `tree_insert`), with
+  deterministic handling of keywords and collisions.
+
+Exported: non-internal, non-private definitions of the module that have code
+and a non-erased type; instances only when their type maps without `Obj.t`.
+
+## 2. Decisions taken that need review
+
+These were made to keep going; each is easy to revisit.
+
+1. **Runtime in OxCaml, found by name.** `Lean_runtime` must define a value
+   named exactly as the C function. Its type is trusted to match the Lean
+   declaration; a mismatch is only caught by Simplify when the `.cmx` is
+   available.
+2. **OxCaml constructor numbering** for all Lean inductives (not only exported
+   ones). Lean's own runtime numbering is gone, so nothing can be shared with
+   code compiled by Lean's C backend.
+3. **Small fixed-width integers are `int#`** (untagged immediates), not the
+   new `uint8_u` etc. types.
+4. **Arrays copy on every update** for now (see the notes on in-place
+   updates).
+5. **The runtime lives in `otherlibs/lean_runtime/`** and is compiled by the
+   test scripts; it is not yet built or installed by the build system. It is
+   outside the formatted tree because `ocamlformat` does not parse `int#`.
+6. **The runtime is always a link dependency** of a unit compiled from
+   `.lcnf` when `lean_runtime.cmi` is on the load path.
+7. **`.mli` as text from the exporter**, compiled by `ocamlopt` as usual,
+   rather than a signature built inside the compiler.
+
+## 3. What has been shown to work
+
+- `tests/run.sh`: see section 5 for the current list of passing tests.
+- `-dflambda-invariants -flambda2-kind-checks` pass on every test.
+- Cross-module inlining of Lean functions into an OxCaml client and of
+  runtime functions into Lean code.
 - `make -s fmt` is clean.
 
 Not done: `make -s ci`; any test in the testsuite; any build other than the
 arm64 boot compiler.
 
-## 3. What remains
+## 4. What remains
 
-### 3.1 Interface generation (`.cmi`) — the agreed next topic
+### 4.1 Runtime
 
-Today the demo writes a `.mli` by hand with every value typed `Obj.t`, in the
-order of the `.lcnf` file.
-
-Decisions needed:
-
-1. **How Lean types appear in OxCaml.** Options, roughly in increasing
-   ambition:
-   - everything abstract (`type tree`), with only functions exposed;
-   - inductive types as OxCaml variants and structures as records, so that
-     OxCaml code can construct and match on Lean data directly.
-   The second needs the block layouts to agree (next point).
-2. **Constructor numbering.** Lean numbers all constructors of a type in one
-   sequence; OxCaml numbers constant and non-constant constructors separately.
-   `List.cons` is tag 1 in Lean and tag 0 in OxCaml. For types exposed as
-   variants the translator would renumber (it has the full constructor list at
-   each `cases`; it would need it at each allocation too). Erased fields and
-   "trivial structure" unboxing must also be reflected in the OxCaml type.
-3. **Functions with unboxed or void parameters.** Either export the `_boxed`
-   version, or give the value an OxCaml type with unboxed layouts (`float#`,
-   etc.). Void parameters need a decision of their own.
-4. **Where the interface comes from.** The exporter has the Lean environment
-   and so the unerased types; it could emit `.mli` text alongside the `.lcnf`
-   (simple, readable, reuses the type-checker), or the compiler could build a
-   signature directly.
-5. **Naming and order.** A stable mapping from Lean names (`Tree.insert`,
-   `List.mapTR.loop._at_...`) to OxCaml value names, and a deterministic
-   module-block order (currently the exporter's sort order). Probably also a
-   way to choose which declarations are exported at all.
-6. **Consistency.** The `.cmx` should record the CRC of the unit's own `.cmi`
-   as a normal implementation does.
-
-### 3.2 Runtime
-
-The demo links against a six-function C shim. Real programs need:
-
-- **Externs.** `lean.h` exports 235 functions and `Init`/`Std` have many more
-  `@[extern]` declarations. Each needs one of: a Flambda primitive (worth it
-  for hot paths such as small-`Nat` arithmetic and comparisons), or a C
-  implementation working on OxCaml values. Also to settle: which can be
-  `noalloc`, effect/coeffect annotations (everything is currently "arbitrary
-  effects"), and narrow integer returns (a `uint8_t` result is read as a full
-  word, which is only safe if the callee extends it).
+- **Module initialisation:** Lean `initialize` / `builtin_initialize`
+  declarations are not run. Some library state depends on them.
+- **`main`:** there is no generated entry point; an OxCaml client calls
+  `Foo.main ()`.
+- **IO:** references and the standard streams exist
+  (`otherlibs/lean_runtime/lean_io.ml`). Files, processes, time, random
+  numbers, environment and tasks do not.
+- **Thunks and tasks.**
 - **Inline-pattern externs** (`@[extern c inline "..."]`) are not supported.
-- **Partial application of an extern** needs a generated wrapper.
-- **Data types with runtime support:** `Nat`/`Int` bignums (the same shape as
-  Zarith's representation), strings (Lean caches the code-point length),
-  `Array` (and the flat-float-array question), `ByteArray`, `FloatArray`,
-  `Thunk`, `Task`, `ST.Ref`, `IO` errors, panics.
-- **Module initialisation:** `initialize` / `builtin_initialize` actions, and
-  an `IO` `main`.
+- **Partial application of an extern with unboxed parameters** needs a
+  wrapper.
+- **User `@[extern]` functions** are called as C functions with OxCaml
+  values, through `caml_c_call`, with "arbitrary effects".
+- **Build system:** build `lean_runtime` as a library (`.cmxa`), install it,
+  and decide how `ocamlopt` finds it.
 
-### 3.3 Memory management
+### 4.2 Interface
 
-See `LEAN-LCNF-NOTES.md` for the detailed discussion.
+- Library inductives outside the table (`Except`, `Sum`, `Ordering`, ...)
+  could be generated with the same machinery, in a shared module.
+- Types from other user modules need separate compilation (4.4).
+- Declarations with more than 16 parameters: Lean's `_boxed` version takes an
+  array; not handled.
+- `Int8`..`Int64` appear as the unsigned types holding the bit pattern.
+- Type parameters are unconstrained; `: value` annotations may be wanted.
+- The `.cmx` does not check that the `.mli` it was compiled against came from
+  the same export.
+- Unboxed types in signatures (`float#` parameters and results) instead of
+  `_boxed` versions.
 
-Lean updates arrays and reuses constructor cells in place when a reference
-count is 1. There are no reference counts on the OxCaml heap, so every update
-copies: correct, but `Array`-heavy code can become quadratic. Options are
-persistent arrays with rerooting, a static uniqueness analysis, or accepting
-the cost for the intended use. This needs measuring on realistic code before
-choosing.
+### 4.3 Translation
 
-### 3.4 Gaps in the translation
-
-- Scalar constructor fields should use mixed blocks rather than boxing.
-- Natural-number literals that need a bignum; byte-array literals.
-- `cases` with a default arm where the exporter could not recover the type.
-- Scalar projection from a value whose constructor is not statically known.
-- Constructors with more fields than fit in one Lean object ("spill" objects).
+- Constructors with more fields than fit in one Lean object.
 - Extern constants (zero-parameter externs).
-- Join points are assumed non-recursive; this has not been checked against
-  Lean's invariants.
-- `lcErased` could probably become void as well; it needs a check that erased
-  values never reach object-typed positions at run time.
-- No debug information: all `Debuginfo.none`. Whether mono-phase declarations
-  keep source positions has not been checked.
+- Byte-array literals.
+- Debug information: everything is `Debuginfo.none`.
 - Lean's `@[inline]` / `@[noinline]` / `@[specialize]` attributes are not
   carried across.
-- Not exercised by any test yet: scalar literals, `usize` fields, default
-  arms, construction of structures with scalar fields.
+- `lcErased` could probably become void too.
+- Effects of runtime calls are whatever Simplify infers from the `.cmx`;
+  without it they are unknown calls.
 
-### 3.5 Separate compilation
+### 4.4 Separate compilation
 
-Each `.lcnf` currently contains the transitive closure of everything it uses
-from Lean's libraries, so two Lean-derived units linked together each carry
-their own copy of, say, `List.reverse`, and library constants are initialised
-once per unit. The likely fix is one OxCaml unit per Lean module (library
-modules included), with cross-unit references resolved through `.cmx` files as
-for OxCaml code. Specialisations and `_boxed` wrappers generated on demand need
-an owner under that scheme.
+Each `.lcnf` contains the transitive closure of everything it uses from
+Lean's libraries, so two Lean-derived units linked together each carry their
+own copy of, say, `List.reverse`, and library constants are initialised once
+per unit. The likely fix is one OxCaml unit per Lean module (library modules
+included), with cross-unit references resolved through `.cmx` files as for
+OxCaml code. Specialisations and `_boxed` wrappers generated on demand need an
+owner under that scheme. Types shared between modules also depend on this.
 
-### 3.6 Driver, build and testing
+### 4.5 Memory management
 
-- **How `ocamlopt` gets the LCNF.** A file works. Alternatives: read from a
-  pipe, or have `ocamlopt` run `lean` itself given a `.lean`/`.olean`.
-- **Lean version coupling.** The exporter uses Lean compiler internals
-  (`getMonoDecl?`, `toImpure`, `explicitBoxing`, `getCtorLayout`); these are
-  not a stable API. It is known to work with nightly 2026-12-14. The file
-  format has a version number but nothing checks the Lean version.
-- **Flambda modes.** Only normal mode works; `flambda_to_flambda` rejects
-  classic mode.
-- **Other backends.** Native only; JS/Wasm report an error.
-- **Tests.** None in the testsuite. Testing needs Lean available wherever the
-  tests run, or checked-in `.lcnf` files. Differential testing against Lean's
-  own native backend would be the strongest check.
-- **Merlin.** No new compiler flags so far, so no Merlin update has been
-  needed; this changes if flags are added.
+In-place updates: see the notes. Needs measuring before choosing.
 
-## 4. Suggested order
+### 4.6 Driver, build and testing
 
-1. **Checked-in tests.** A few `.lcnf` files with expected Flambda output and
-   run-time results, so later steps have a safety net. Cover the unexercised
-   paths in 3.4 at the same time.
-2. **Interface generation (3.1),** starting with decisions 1–3: they determine
-   the block layouts, which 3.2 depends on.
-3. **Mixed blocks for scalar fields,** once the layout question is settled.
-4. **A real runtime core (3.2):** `Nat`/`Int`, strings, arrays, and the
-   primitives for small-`Nat` arithmetic. This is the bulk of the work.
-5. **Separate compilation (3.5).**
-6. **Measure in-place update cost (3.3)** on code of the kind actually wanted,
-   then decide.
-7. Driver integration, debug information and attributes as needed.
+- **How `ocamlopt` gets the LCNF.** A file works. Alternatives: a pipe, or
+  `ocamlopt` running `lean` itself.
+- **Lean version coupling.** The exporter uses Lean compiler internals; known
+  to work with nightly 2026-12-14. The file format has a version number but
+  nothing checks the Lean version.
+- **Flambda modes.** Only normal mode works.
+- **Other backends.** Native only.
+- **Tests** are run by a script and need a Lean toolchain; nothing is in the
+  testsuite. Checked-in `.lcnf` files would allow tests without Lean, at the
+  cost of regenerating them when the exporter changes.
+- **Merlin.** No new compiler flags so far.
+
+## 5. Test status
+
+(Updated as work proceeds.)
+
+| Test | Status |
+|---|---|
+| `Data` | passes |
+| `Scalars`, `Strings`, `Arrays`, `Closures`, `Nats` | compile; waiting on runtime functions |
+
+## 6. Suggested order from here
+
+1. Finish the runtime core until all tests pass; add IO and a `main` entry
+   point.
+2. Module initialisers.
+3. Build the runtime as a library.
+4. Separate compilation (4.4), which also unlocks shared types.
+5. Measure in-place update cost (4.5), then decide.
+6. Debug information, attributes, driver integration.
