@@ -473,15 +473,16 @@ let closure_reference env name closure_symbol =
 
 (** A call to a closure about which nothing is known. Lean ensures that such
     calls only pass and return boxed values. *)
-let closure_call ~callee args =
-  Call
-    { callee;
-      call_kind = Call_kind.indirect_function_call_unknown_arity;
-      args;
-      args_arity =
-        Flambda_arity.create_singletons (List.map (fun _ -> KS.any_value) args);
-      result = Tobject
-    }
+let closure_call' ~callee args =
+  { callee;
+    call_kind = Call_kind.indirect_function_call_unknown_arity;
+    args;
+    args_arity =
+      Flambda_arity.create_singletons (List.map (fun _ -> KS.any_value) args);
+    result = Tobject
+  }
+
+let closure_call ~callee args = Call (closure_call' ~callee args)
 
 let direct_call ~callee code_id (decl : L.decl) args =
   Call
@@ -1050,7 +1051,8 @@ let make_global compilation_unit (decl : L.decl) =
       (Linkage_name.of_string ("lean_" ^ mangle decl.name ^ suffix))
   in
   match decl.params, decl.body with
-  | [], Code _ -> Constant { decl; symbol = symbol "_value" }
+  | [], (Code _ | Init _) -> Constant { decl; symbol = symbol "_value" }
+  | _ :: _, Init _ -> Unsupported_global "initialised function"
   | _ :: _, Code _ ->
     let name = mangle decl.name in
     let code_id =
@@ -1109,6 +1111,7 @@ let rec code_dependencies (c : L.code) acc =
 let dependencies (decl : L.decl) =
   match decl.body with
   | Code c -> code_dependencies c []
+  | Init action -> [action]
   | Extern _ | Extern_unsupported _ -> []
 
 type component =
@@ -1118,8 +1121,21 @@ type component =
 
 (** The declarations grouped into strongly connected components, with
     dependencies first. *)
-let components (decls : L.decl list) =
+let components (decls : L.decl list) ~init_order =
   let decls = Array.of_list decls in
+  (* Initialisation with effects happens in the given order: each such
+     declaration depends on the one before it. *)
+  let rec predecessors names map =
+    match names with
+    | previous :: (name :: _ as names) ->
+      predecessors names (String_map.add name previous map)
+    | [] | [_] -> map
+  in
+  let predecessors = predecessors init_order String_map.empty in
+  let dependencies (decl : L.decl) =
+    Option.to_list (String_map.find_opt decl.name predecessors)
+    @ dependencies decl
+  in
   let indexed =
     List.mapi (fun index decl -> index, decl) (Array.to_list decls)
   in
@@ -1162,6 +1178,10 @@ type function_definition =
     body : L.code
   }
 
+type constant_body =
+  | Compute of L.code
+  | Initialise of string  (** The result of running an [IO] action. *)
+
 (** What has to be defined for a component. *)
 type definition =
   | Functions of
@@ -1171,7 +1191,7 @@ type definition =
   | Constant_definition of
       { decl : L.decl;
         symbol : Symbol.t;
-        body : L.code
+        body : constant_body
       }
   | No_definition
 
@@ -1180,15 +1200,17 @@ let function_definition t (decl : L.decl) =
   | Function { code_id; function_slot; closure_symbol; decl = _ }, Code body ->
     Some { decl; code_id; function_slot; closure_symbol; body }
   | ( (Function _ | Constant _ | Runtime _ | External _ | Unsupported_global _),
-      (Code _ | Extern _ | Extern_unsupported _) ) ->
+      (Code _ | Init _ | Extern _ | Extern_unsupported _) ) ->
     None
 
 let constant_definition t (decl : L.decl) =
   match String_map.find decl.name t.globals, decl.body with
   | Constant { symbol; decl = _ }, Code body ->
-    Constant_definition { decl; symbol; body }
+    Constant_definition { decl; symbol; body = Compute body }
+  | Constant { symbol; decl = _ }, Init action ->
+    Constant_definition { decl; symbol; body = Initialise action }
   | ( (Function _ | Constant _ | Runtime _ | External _ | Unsupported_global _),
-      (Code _ | Extern _ | Extern_unsupported _) ) ->
+      (Code _ | Init _ | Extern _ | Extern_unsupported _) ) ->
     No_definition
 
 let definition t ({ recursive; decls } : component) =
@@ -1232,21 +1254,49 @@ let define_functions t ~recursive_group functions ~body =
   in
   create_static_let t patterns consts ~body
 
+(** Runs the [IO] action declared as [name], when the module is initialised.
+    [body] receives its result; an error ends the program. *)
+let run_io_action t env name ~(body : Simple.t -> RE.t) =
+  match
+    full_application t env name [Erased_arg], runtime_field "lean_run_init"
+  with
+  | Call call, Some unwrap ->
+    let result_cont = Continuation.create ~name:"io_result" () in
+    let result, result_param = fresh_param "io_result" KS.any_value in
+    let value_cont = Continuation.create ~name:"io_value" () in
+    let value, value_param = fresh_param "io_value" KS.any_value in
+    let unwrap =
+      create_apply t env
+        (closure_call' ~callee:(Runtime_field unwrap) [Simple.var result])
+        ~continuation:value_cont
+    in
+    let_cont value_cont [value_param]
+      ~handler:(body (Simple.var value))
+      ~body:
+        (let_cont result_cont [result_param] ~handler:unwrap
+           ~body:(create_apply t env call ~continuation:result_cont))
+  | (Closure_value _ | Load_constant _ | Unsupported_application _), _
+  | Call _, None ->
+    unsupported t "initialiser %s" name
+
 (** A constant is computed when the module is initialised and stored (boxed if
     necessary) in a one-field block. [body] receives the stored value. *)
 let define_constant t env (decl : L.decl) symbol constant_body
     ~(body : Simple.t -> RE.t) =
-  let cont = Continuation.create ~name:"constant" () in
-  let var, param = fresh_param decl.name (kind_of_ty decl.result) in
-  let handler =
-    bind_boxed t env decl.result (Simple.var var) ~body:(fun value ->
-        create_static_let t
-          [Bound_static.Pattern.block_like symbol]
-          [static_block [value]]
-          ~body:(body value))
+  let store value =
+    create_static_let t
+      [Bound_static.Pattern.block_like symbol]
+      [static_block [value]]
+      ~body:(body value)
   in
-  let_cont cont [param] ~handler
-    ~body:(code t { env with return_continuation = cont } constant_body)
+  match constant_body with
+  | Initialise action -> run_io_action t env action ~body:store
+  | Compute constant_code ->
+    let cont = Continuation.create ~name:"constant" () in
+    let var, param = fresh_param decl.name (kind_of_ty decl.result) in
+    let_cont cont [param]
+      ~handler:(bind_boxed t env decl.result (Simple.var var) ~body:store)
+      ~body:(code t { env with return_continuation = cont } constant_code)
 
 (** The module block has one field for each root declaration. *)
 let define_module_block t ~module_symbol (roots : L.decl list) ~constant_values
@@ -1361,7 +1411,8 @@ let convert ~machine_width ~compilation_unit (program : L.t) : result =
   in
   let roots = List.filter (fun (decl : L.decl) -> decl.is_root) program.decls in
   let body =
-    define_components t env (components program.decls)
+    define_components t env
+      (components program.decls ~init_order:program.init_order)
       ~constant_values:String_map.empty ~body:(fun ~constant_values ->
         define_module_block t ~module_symbol roots ~constant_values
           ~body:(apply_cont return_continuation [Simple.symbol module_symbol]))

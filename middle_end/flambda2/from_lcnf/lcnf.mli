@@ -127,6 +127,9 @@ and alt =
 type body =
   | Code of code
   | Extern of string
+  | Init of string
+      (** A constant whose value is the result of running the named [IO] action
+          when the module is initialised. *)
   | Extern_unsupported of string
 
 type decl =
@@ -140,6 +143,9 @@ type decl =
 type t =
   { module_name : string;
     decls : decl list;
+    init_order : string list;
+        (** The declarations whose initialisation has effects, in the order they
+            must be initialised. *)
     missing : string list
   }
 

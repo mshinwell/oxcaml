@@ -54,6 +54,7 @@ external box_nativeint : nativeint_u -> nativeint = "%box_nativeint"
 external unbox_nativeint : nativeint -> nativeint_u = "%unbox_nativeint"
 
 include Lean_nat
+include Lean_io
 
 type 'a lean_array = Obj.t
 

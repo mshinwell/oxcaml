@@ -277,12 +277,20 @@ def ctorIdxBody (d : Decl .impure) : M (Option String) := do
     return some s!"(code\n(cases {← fv param.fvarId} (ctors{← allCtors typeName}){alts}))"
   catch _ => return none
 
+/-- The [IO] action that computes the value of a declaration made with
+[initialize], if it is one. -/
+def initFn? (n : Name) : CoreM (Option Name) := do
+  let env ← getEnv
+  return getInitFnNameFor? env n <|> getBuiltinInitFnNameFor? env n
+
 def decl (isRoot : Bool) (d : Decl .impure) : M String := do
+  let init ← if d.params.isEmpty then initFn? d.name else pure none
   let body ←
-    match d.value, ← ctorIdxBody d with
-    | _, some body => pure body
-    | .code c, none => pure s!"(code\n{← code c})"
-    | .extern data, none => pure (externName data)
+    match init, d.value, ← ctorIdxBody d with
+    | some f, _, _ => pure s!"(init {qname f})"
+    | none, _, some body => pure body
+    | none, .code c, none => pure s!"(code\n{← code c})"
+    | none, .extern data, none => pure (externName data)
   return s!"(decl {qname d.name} {if isRoot then "root" else "dep"} \
     ({← params d.params}) {tyStr d.type}\n{body})\n"
 
@@ -855,8 +863,20 @@ def exportModule (modName : Name) (out : System.FilePath) : CoreM Unit := do
     types := types.insert n ty
   let h ← IO.FS.Handle.mk out .write
   h.putStrLn s!"(lcnf 2 {qname modName})"
+  -- What [initialize] declares, in source order: constants, and actions run
+  -- only for their effects.
+  let mut located := #[]
+  for (n, _) in env.constants.toList do
+    if env.getModuleIdxFor? n == some modIdx then
+      let isAction := isIOUnitInitFn env n
+      if isAction || (← initFn? n).isSome then
+        let line := (← findDeclarationRanges? n).map (·.range.pos.line) |>.getD 0
+        located := located.push (line, n, isAction)
+  let initialisers := located.qsort (fun a b => a.1 < b.1 || (a.1 == b.1 && Name.lt a.2.1 b.2.1))
+    |>.map (·.2)
+  let actions := initialisers.filterMap fun (n, isAction) => if isAction then some n else none
   let mut vals := #[]
-  let mut todo := roots.reverse
+  let mut todo := actions.reverse ++ roots.reverse
   let mut done : NameSet := {}
   while !todo.isEmpty do
     let n := baseName todo.back!
@@ -874,9 +894,17 @@ def exportModule (modName : Name) (out : System.FilePath) : CoreM Unit := do
         h.putStr s
         if let some ty := types.get? d'.name then
           vals := vals.push (d'.name, valTy ty d')
-        if let .code c := d'.value then
-          if (ctorIdxType? d'.name).isNone then todo := todo ++ deps c #[]
+        match ← if d'.params.isEmpty then initFn? d'.name else pure none with
+        | some f => todo := todo.push f
+        | none =>
+          if let .code c := d'.value then
+            if (ctorIdxType? d'.name).isNone then todo := todo ++ deps c #[]
     | none => h.putStrLn s!"(missing {qname n})"
+  -- An action is presented as a constant holding its (unit) result.
+  for n in actions do
+    h.putStrLn s!"(decl {qname (n ++ `_run)} dep () \"tobj\"\n(init {qname n}))"
+  let order := initialisers.map fun (n, isAction) => qname (if isAction then n ++ `_run else n)
+  h.putStrLn s!"(init-order {" ".intercalate order.toList})"
   h.flush
   writeMli modName (out.withExtension "mli") mliState vals
 

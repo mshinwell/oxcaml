@@ -35,7 +35,8 @@
 # (after "make boot-compiler" in OXCAML_ROOT; WORK_DIR should be empty or
 # absent; TEST is a module name such as Data, defaulting to all of them)
 #
-# Set LCNF_EXPORT to use a different exporter script.
+# Set LCNF_EXPORT to use a different exporter script, and LEAN_RUNTIME_DIR to
+# use a different copy of the runtime sources.
 #
 # The exporter also writes the module's OxCaml interface.
 
@@ -62,8 +63,9 @@ fi
 mkdir -p "$work"
 cd "$work" || exit 2
 
-cp "$root"/otherlibs/lean_runtime/*.ml "$root"/otherlibs/lean_runtime/*.mli .
-for f in lean_nat.ml lean_runtime.ml lean.mli lean.ml; do
+runtime=${LEAN_RUNTIME_DIR:-$root/otherlibs/lean_runtime}
+cp "$runtime"/*.ml "$runtime"/*.mli .
+for f in lean_nat.ml lean_io.ml lean_runtime.ml lean.mli lean.ml; do
   $ocamlopt -c -O3 "$f" || exit 2
 done
 
@@ -87,7 +89,8 @@ END
     $ocamlopt -c -O3 -dflambda-invariants -flambda2-kind-checks "$unit.lcnf" \
       2> "$unit.lcnf.log"
     $ocamlopt -c "${unit}_main.ml"
-    $ocamlopt -o "$unit.exe" stdlib.cmxa lean_nat.cmx lean_runtime.cmx lean.cmx "$unit.cmx" \
+    $ocamlopt -o "$unit.exe" stdlib.cmxa lean_nat.cmx lean_io.cmx lean_runtime.cmx lean.cmx \
+      "$unit.cmx" \
       "${unit}_main.cmx" 2> "$unit.link.log"
     "./$unit.exe" > "$test.actual" 2> "$test.stderr"
     diff "$test.expected" "$test.actual" > "$test.diff"

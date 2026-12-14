@@ -164,3 +164,12 @@ let lean_get_set_stdin stream = set stdin_stream stream
 let lean_get_set_stdout stream = set stdout_stream stream
 
 let lean_get_set_stderr stream = set stderr_stream stream
+
+(* Module initialisation *)
+
+(* Not a function of Lean's runtime: the compiler calls it on the result of
+   each action run when a module is initialised. *)
+let lean_run_init (result : Obj.t io) =
+  match result with
+  | Ok value -> value
+  | Error _ -> failwith "Lean runtime: a module initialiser failed"
