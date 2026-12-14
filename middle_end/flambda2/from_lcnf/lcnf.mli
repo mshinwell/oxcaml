@@ -58,12 +58,20 @@ type binder =
     ty : ty
   }
 
-(** The layout of a constructor object: [size] pointer fields, then [usize]
+(** A constructor. [cidx] is its index among all constructors of its type, which
+    is how a value of an unboxed enumeration type identifies it. [tag] is its
+    index among the constructors of the same shape (with or without fields),
+    which is how OxCaml numbers constructors and is what is used for boxed
+    values, so that for example Lean's [List] has the representation of OxCaml's
+    [list].
+
+    The layout of a constructor object: [size] pointer fields, then [usize]
     word-sized scalars, then [ssize] bytes of other scalars, whose byte offsets
     and types are given by [scalars]. *)
 type ctor =
   { ctor_name : string;
     cidx : int;
+    tag : int;
     size : int;
     usize : int;
     ssize : int;
@@ -101,7 +109,7 @@ type code =
   | Let of binder * value * code
   | Jp of var * binder list * code * code
   | Jmp of var * arg list
-  | Cases of var * (int * ctor_shape) list * alt list
+  | Cases of var * (int * ctor_shape * int) list * alt list
       (** The list gives all constructors of the type being matched on, if
           known. *)
   | Ret of var

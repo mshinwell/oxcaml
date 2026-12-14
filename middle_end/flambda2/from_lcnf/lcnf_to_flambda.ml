@@ -456,6 +456,7 @@ let create_apply env { callee; call_kind; args; args_arity; result }
 
 type arm =
   { cidx : int;
+    tag : int;
     shape : L.ctor_shape;
     cont : Continuation.t
   }
@@ -484,21 +485,24 @@ let match_arms ~all_ctors ~explicit_arms ~default_cont =
   | Some cont, _ :: _ ->
     let default_arms =
       List.filter_map
-        (fun (cidx, shape) ->
-          if is_explicit cidx then None else Some { cidx; shape; cont })
+        (fun (cidx, shape, tag) ->
+          if is_explicit cidx then None else Some { cidx; tag; shape; cont })
         all_ctors
     in
     Some (explicit_arms @ default_arms)
 
-let switch t ~scrutinee arms =
+(** Switches on [scrutinee], which holds the [discriminant] of an arm. *)
+let switch t ~scrutinee ~(discriminant : arm -> int) arms =
   match arms with
   | [] -> unsupported t "match with no alternatives"
   | [arm] -> apply_cont arm.cont []
   | _ :: _ :: _ ->
     let arms =
       List.fold_left
-        (fun arms { cidx; cont; shape = _ } ->
-          Target_ocaml_int.Map.add (target_int t cidx)
+        (fun arms arm ->
+          let cont = arm.cont in
+          Target_ocaml_int.Map.add
+            (target_int t (discriminant arm))
             (Switch_arm.from_apply_cont
                (Flambda.Apply_cont.create cont ~args:[] ~dbg:Debuginfo.none))
             arms)
@@ -512,14 +516,15 @@ let switch_on_prim t name prim arms =
   match arms with
   | [arm] -> apply_cont arm.cont []
   | [] | _ :: _ :: _ ->
-    bind_prim t name prim ~body:(fun scrutinee -> switch t ~scrutinee arms)
+    bind_prim t name prim ~body:(fun scrutinee ->
+        switch t ~scrutinee ~discriminant:(fun arm -> arm.tag) arms)
 
 (** Jumps to the arm for the constructor of [scrutinee]. A scalar holds the
     constructor index; otherwise constructors without fields are immediates
     holding the index and the others are blocks tagged with it. *)
 let dispatch t ~scrutinee ~(ty : L.ty) arms =
   if L.ty_is_scalar ty
-  then switch t ~scrutinee arms
+  then switch t ~scrutinee ~discriminant:(fun arm -> arm.cidx) arms
   else
     let on_immediate =
       switch_on_prim t "ctor_index" (Unary (Untag_immediate, scrutinee))
@@ -532,8 +537,8 @@ let dispatch t ~scrutinee ~(ty : L.ty) arms =
       let immediate_cont = Continuation.create ~name:"is_immediate" () in
       let block_cont = Continuation.create ~name:"is_block" () in
       let is_int_arms =
-        [ { cidx = 0; shape = Immediate; cont = block_cont };
-          { cidx = 1; shape = Immediate; cont = immediate_cont } ]
+        [ { cidx = 0; tag = 0; shape = Immediate; cont = block_cont };
+          { cidx = 1; tag = 1; shape = Immediate; cont = immediate_cont } ]
       in
       let_cont immediate_cont [] ~handler:(on_immediate immediates)
         ~body:
@@ -578,7 +583,7 @@ let make_block t env (ctor : L.ctor) obj_args ~usets ~ssets ~body =
         let fields = obj_args @ scalars in
         let block_kind : P.Block_kind.t =
           Values
-            ( Tag.Scannable.create_exn ctor.cidx,
+            ( Tag.Scannable.create_exn ctor.tag,
               List.map (fun _ -> KS.any_value) fields )
         in
         bind_prim t "block"
@@ -709,7 +714,7 @@ and bind_value t env (binder : L.binder) (value : L.value) ~(body : env -> RE.t)
   | Mk (ctor, args) ->
     if ctor_is_block ctor
     then bind_block t env binder ctor args ~usets:[] ~ssets:[] ~body
-    else define (tagged_int t ctor.cidx)
+    else define (tagged_int t ctor.tag)
   | Oproj (field, block) -> load ~field (simple_of_var env block) ~ty:Tobject
   | Uproj (field, block) -> load ~field (simple_of_var env block) ~ty:Usize
   | Sproj (_, offset, block) -> (
@@ -748,7 +753,7 @@ and cases t env var all_ctors (alts : L.alt list) : RE.t =
   let explicit_arms =
     List.map
       (fun ((ctor : L.ctor), _, cont) ->
-        { cidx = ctor.cidx; shape = ctor_shape ctor; cont })
+        { cidx = ctor.cidx; tag = ctor.tag; shape = ctor_shape ctor; cont })
       explicit
   in
   match
