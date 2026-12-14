@@ -392,6 +392,14 @@ def importedFrom? (current : ModuleIdx) (n : Name) : CoreM (Option String) := do
   let some modName := env.header.moduleNames[idx]? | return none
   return if isLibraryModule modName then none else some (unitName modName)
 
+/-- The module and unit that provide a constant, when it is not compiled with
+the current module. -/
+def foreignUnit? (n : Name) : CoreM (Option (ModuleIdx × String)) := do
+  let env ← getEnv
+  let some idx := env.getModuleIdxFor? n | return none
+  let some modName := env.header.moduleNames[idx]? | return none
+  return if isLibraryModule modName then none else some (idx, unitName modName)
+
 /-- A reference to a declaration compiled in another unit. -/
 def importDecl (n : Name) (unit : String) : M (Option String) := do
   let (base, boxed) :=
@@ -550,6 +558,9 @@ structure MliState where
   datas : Array String := #[]
   /-- Abbreviations, which only refer to the types in [datas]. -/
   aliases : Array String := #[]
+  /-- The types declared by the interfaces of other units. -/
+  foreign : Std.HashMap Name TypeEntry := {}
+  foreignModules : Std.HashSet Nat := {}
 
 structure MliContext where
   modIdx : ModuleIdx
@@ -601,8 +612,10 @@ def typeParams (vars : Array (Option String)) : String :=
   | [v] => s!"'{v} "
   | vs => s!"({", ".intercalate (vs.map ("'" ++ ·))}) "
 
-def registerType (n : Name) (info : InductiveVal) : TyM TypeEntry := do
-  let vars ← Meta.forallBoundedTelescope info.type (some info.numParams) fun ps _ => do
+/-- The OxCaml type parameters of an inductive type: one for each of its
+parameters that is a type. -/
+def typeVars (info : InductiveVal) : MetaM (Array (Option String)) :=
+  Meta.forallBoundedTelescope info.type (some info.numParams) fun ps _ => do
     let mut vars : Array (Option String) := #[]
     for p in ps do
       if ← isTypeBinder (← Meta.inferType p) then
@@ -610,6 +623,37 @@ def registerType (n : Name) (info : InductiveVal) : TyM TypeEntry := do
         vars := vars.push (some (tyVarName used (← p.fvarId!.getUserName)))
       else vars := vars.push none
     return vars
+
+/-- The inductive types of a module that its interface declares as variants
+and records, in the order in which they are named. -/
+def declaredTypes (modIdx : ModuleIdx) : CoreM (Array (Name × InductiveVal)) := do
+  let env ← getEnv
+  let mut out := #[]
+  for (n, info) in env.constants.toList do
+    let .inductInfo info := info | continue
+    if env.getModuleIdxFor? n != some modIdx then continue
+    if isRuntimeBuiltinType n || info.numIndices != 0 then continue
+    let some none ← trivialStructure? n | continue
+    if ← hasSimpleLayout info then out := out.push (n, info)
+  return out.qsort fun a b => Name.lt a.1 b.1
+
+/-- Records the types declared by the interface of another unit, under the
+names that the export of that unit gives them. -/
+def loadForeignTypes (modIdx : ModuleIdx) (unit : String) : TyM Unit := do
+  if (← get).foreignModules.contains modIdx.toNat then return
+  let mut used : Std.HashSet String := {}
+  let mut entries := #[]
+  for (n, info) in ← declaredTypes modIdx do
+    let name := fresh used.contains (lowerIdent (keywords ++ reservedTypes) n)
+    used := used.insert name
+    entries := entries.push (n, { name := s!"{unit}.{name}", vars := ← typeVars info })
+  modify fun s =>
+    { s with
+      foreignModules := s.foreignModules.insert modIdx.toNat
+      foreign := entries.foldl (fun m (n, e) => m.insert n e) s.foreign }
+
+def registerType (n : Name) (info : InductiveVal) : TyM TypeEntry := do
+  let vars ← typeVars info
   let name := fresh (← get).typeNames.contains (lowerIdent (keywords ++ reservedTypes) n)
   let entry := { name, vars }
   modify fun s =>
@@ -720,6 +764,10 @@ partial def constTy (c : Name) (us : List Level) (args : Array Expr) : TyM Ty :=
     if let some entry := (← get).types[c]? then
       let some entry := entry | return .obj
       return ← apply entry
+    if !inModule then
+      if let some (idx, unit) ← foreignUnit? c then
+        loadForeignTypes idx unit
+        if let some entry := (← get).foreign[c]? then return ← apply entry
     if !inModule || !(← hasSimpleLayout info) then
       modify fun s => { s with types := s.types.insert c none }
       return .obj
@@ -893,6 +941,16 @@ def exportModule (modName : Name) (out : System.FilePath) : CoreM Unit := do
   let mut roots := #[]
   let mut types : NameMap Ty := {}
   let mut mliState : MliState := {}
+  -- Every inductive type of the module is declared, named in a fixed order, so
+  -- that the interfaces of other units can refer to them.
+  let declare : TyM Unit := do
+    let declared ← declaredTypes modIdx
+    let entries ← declared.mapM fun (n, info) => registerType n info
+    for (_, info) in declared, entry in entries do
+      let body ← dataBody info entry
+      modify fun s => { s with datas := s.datas.push s!"{typeParams entry.vars}{entry.name} ={body}" }
+  let ((), mliState') ← (declare.run { modIdx } |>.run mliState).run'
+  mliState := mliState'
   for n in candidates do
     let some info := env.find? n | continue
     let act := (toTy info.type).run { modIdx, bind := true } |>.run mliState
