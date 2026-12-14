@@ -41,6 +41,12 @@ module Nat : sig
 
   (** Raises [Failure] if the number does not fit. *)
   val to_int : t -> int
+
+  (** In decimal. *)
+  val to_string : t -> string
+
+  (** [None] unless the string is a non-empty sequence of decimal digits. *)
+  val of_string : string -> t option
 end
 
 (** Integers. *)
@@ -54,6 +60,13 @@ module Int : sig
 
   (** Raises [Failure] if the number does not fit. *)
   val to_int : t -> int
+
+  (** In decimal. *)
+  val to_string : t -> string
+
+  (** [None] unless the string is a non-empty sequence of decimal digits,
+      possibly after a minus sign. *)
+  val of_string : string -> t option
 end
 
 (** Unicode scalar values. *)
