@@ -1,0 +1,138 @@
+(******************************************************************************
+ *                                  OxCaml                                    *
+ *                                Jane Street                                 *
+ * -------------------------------------------------------------------------- *
+ *                               MIT License                                  *
+ *                                                                            *
+ * Copyright (c) 2026 Jane Street Group LLC                                   *
+ * opensource-contacts@janestreet.com                                         *
+ *                                                                            *
+ * Permission is hereby granted, free of charge, to any person obtaining a    *
+ * copy of this software and associated documentation files (the "Software"), *
+ * to deal in the Software without restriction, including without limitation  *
+ * the rights to use, copy, modify, merge, publish, distribute, sublicense,   *
+ * and/or sell copies of the Software, and to permit persons to whom the      *
+ * Software is furnished to do so, subject to the following conditions:       *
+ *                                                                            *
+ * The above copyright notice and this permission notice shall be included    *
+ * in all copies or substantial portions of the Software.                     *
+ *                                                                            *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR *
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,   *
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL    *
+ * THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER *
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING    *
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER        *
+ * DEALINGS IN THE SOFTWARE.                                                  *
+ ******************************************************************************)
+
+(** Lean's LCNF intermediate language, as written out by
+    [export/LcnfExport.lean]: code from the end of the mono phase (so after
+    lambda lifting) that has been through Lean's [toImpure] and [explicitBoxing]
+    passes. Constructor layouts and boxing are explicit; there is no reference
+    counting. *)
+
+type ty =
+  | Object
+  | Tobject
+  | Tagged
+  | Erased
+  | Void
+  | Uint8
+  | Uint16
+  | Uint32
+  | Uint64
+  | Usize
+  | Float
+  | Float32
+
+type var = int
+
+type arg =
+  | Var of var
+  | Erased_arg
+
+type binder =
+  { var : var;
+    hint : string;
+    ty : ty
+  }
+
+(** The layout of a constructor object: [size] pointer fields, then [usize]
+    word-sized scalars, then [ssize] bytes of other scalars, whose byte offsets
+    and types are given by [scalars]. *)
+type ctor =
+  { ctor_name : string;
+    cidx : int;
+    size : int;
+    usize : int;
+    ssize : int;
+    scalars : (int * ty) list
+  }
+
+type lit =
+  | Nat of string
+  | Str of string
+  | U8 of int
+  | U16 of int
+  | U32 of int
+  | U64 of int64
+  | Usize_lit of int64
+
+type value =
+  | Lit of lit
+  | Erased_value
+  | Ap of var * arg list  (** Application of a closure. *)
+  | Mk of ctor * arg list
+  | Oproj of int * var
+  | Uproj of int * var
+  | Sproj of int * int * var
+  | Fap of string * arg list  (** Full application of a declaration. *)
+  | Pap of string * arg list  (** Partial application of a declaration. *)
+  | Box of ty * var
+  | Unbox of var
+  | Unsupported_value of string
+
+type ctor_shape =
+  | Immediate
+  | Block
+
+type code =
+  | Let of binder * value * code
+  | Jp of var * binder list * code * code
+  | Jmp of var * arg list
+  | Cases of var * (int * ctor_shape) list * alt list
+      (** The list gives all constructors of the type being matched on, if
+          known. *)
+  | Ret of var
+  | Unreach
+  | Uset of var * int * var * code
+  | Sset of var * int * int * var * ty * code
+  | Unsupported of string
+
+and alt =
+  | Alt of ctor * code
+  | Default of code
+
+type body =
+  | Code of code
+  | Extern of string
+  | Extern_unsupported of string
+
+type decl =
+  { name : string;
+    is_root : bool;
+    params : binder list;
+    result : ty;
+    body : body
+  }
+
+type t =
+  { module_name : string;
+    decls : decl list;
+    missing : string list
+  }
+
+val ty_is_scalar : ty -> bool
+
+val read_file : string -> t

@@ -1035,6 +1035,7 @@
    %{dep:middle_end/flambda2/cmx/flambda2_cmx.a}
    %{dep:middle_end/flambda2/fdo/flambda2_fdo.a}
    %{dep:middle_end/flambda2/from_lambda/flambda2_from_lambda.a}
+   %{dep:middle_end/flambda2/from_lcnf/flambda2_from_lcnf.a}
    %{dep:middle_end/flambda2/simplify/flambda2_simplify.a}
    %{dep:middle_end/flambda2/reaper/flambda2_reaper.a}
    %{dep:middle_end/flambda2/parser/flambda2_parser.a}
@@ -1079,6 +1080,7 @@
    %{dep:middle_end/flambda2/cmx/flambda2_cmx.cma}
    %{dep:middle_end/flambda2/fdo/flambda2_fdo.cma}
    %{dep:middle_end/flambda2/from_lambda/flambda2_from_lambda.cma}
+   %{dep:middle_end/flambda2/from_lcnf/flambda2_from_lcnf.cma}
    %{dep:middle_end/flambda2/simplify/flambda2_simplify.cma}
    %{dep:middle_end/flambda2/reaper/flambda2_reaper.cma}
    %{dep:middle_end/flambda2/parser/flambda2_parser.cma}
@@ -1123,6 +1125,7 @@
    %{dep:middle_end/flambda2/cmx/flambda2_cmx.cmxa}
    %{dep:middle_end/flambda2/fdo/flambda2_fdo.cmxa}
    %{dep:middle_end/flambda2/from_lambda/flambda2_from_lambda.cmxa}
+   %{dep:middle_end/flambda2/from_lcnf/flambda2_from_lcnf.cmxa}
    %{dep:middle_end/flambda2/simplify/flambda2_simplify.cmxa}
    %{dep:middle_end/flambda2/reaper/flambda2_reaper.cmxa}
    %{dep:middle_end/flambda2/parser/flambda2_parser.cmxa}
@@ -1324,6 +1327,8 @@
   (glob_files
    (middle_end/flambda2/from_lambda/.flambda2_from_lambda.objs/byte/flambda2*.{cmi,cmsi,cms,cmti,cmt} with_prefix compiler-libs))
   (glob_files
+   (middle_end/flambda2/from_lcnf/.flambda2_from_lcnf.objs/byte/flambda2*.{cmi,cmsi,cms,cmti,cmt} with_prefix compiler-libs))
+  (glob_files
    (middle_end/flambda2/identifiers/.flambda2_identifiers.objs/byte/flambda2*.{cmi,cmsi,cms,cmti,cmt} with_prefix compiler-libs))
   (glob_files
    (middle_end/flambda2/import/.flambda2_import.objs/byte/flambda2*.{cmi,cmsi,cms,cmti,cmt} with_prefix compiler-libs))
@@ -1383,4 +1388,6 @@
   otherlibs/dynlink/dynlink.cma
   otherlibs/dynlink/dynlink.cmxa
   middle_end/flambda2/from_lambda/flambda2_from_lambda.cma
-  middle_end/flambda2/from_lambda/flambda2_from_lambda.cmxa))
+  middle_end/flambda2/from_lambda/flambda2_from_lambda.cmxa
+  middle_end/flambda2/from_lcnf/flambda2_from_lcnf.cma
+  middle_end/flambda2/from_lcnf/flambda2_from_lcnf.cmxa))

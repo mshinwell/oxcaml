@@ -938,6 +938,11 @@ let process_action
       else if not (target_is_native ())
            && Filename.check_suffix name Config.ext_dll then
         dllibs := (~suffixed:false, name) :: !dllibs
+      else if Filename.check_suffix name ".lcnf" then begin
+        (* Lean code exported as LCNF; see middle_end/flambda2/from_lcnf *)
+        Location.input_name := name;
+        impl ~start_from:Compiler_pass.Parsing name
+      end
       else
         match Compiler_pass.of_input_filename name with
         | Some start_from ->
