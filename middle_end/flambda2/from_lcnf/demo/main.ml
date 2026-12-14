@@ -26,24 +26,36 @@
  * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
-(* Lean's [List Nat] has the representation of OxCaml's [int list] (for small
-   numbers). *)
-let to_lean (l : int list) = Obj.repr l
+(* An OxCaml client of the Lean module [Demo]. Its interface, [demo.mli], is
+   written by the exporter: Lean's inductive types are OxCaml variants and
+   records, and [List] is [list]. *)
 
-let of_lean o : int list = Obj.obj o
+let nat = Lean.Nat.of_int
 
-let show l = String.concat "; " (List.map string_of_int l)
+let int = Lean.Nat.to_int
+
+let show l = String.concat "; " (List.map (fun n -> string_of_int (int n)) l)
+
+let rec depth (tree : Demo.tree) =
+  match tree with
+  | Leaf -> 0
+  | Node (left, _, right) -> 1 + max (depth left) (depth right)
 
 let () =
-  let tree = Demo.from_list (to_lean [5; 3; 8; 1]) in
-  Printf.printf "Tree.sum = %d\n" (Obj.obj (Demo.tree_sum tree));
-  Printf.printf "Tree.toList = [%s]\n" (show (of_lean (Demo.tree_to_list tree)));
+  let tree = Demo.from_list (List.map nat [5; 3; 8; 1]) in
+  Printf.printf "Tree.sum = %d\n" (int (Demo.tree_sum tree));
+  Printf.printf "Tree.toList = [%s]\n" (show (Demo.tree_to_list tree));
+  Printf.printf "depth = %d\n" (depth tree);
+  Printf.printf "sum of an OxCaml-built tree = %d\n"
+    (int (Demo.tree_sum (Node (Leaf, nat 20, Node (Leaf, nat 22, Leaf)))));
   Printf.printf "addAll = [%s]\n"
-    (show (of_lean (Demo.add_all (to_lean [1; 2; 3]) (Obj.repr 10))));
-  Printf.printf "useTwice 5 = %d\n" (Obj.obj (Demo.use_twice (Obj.repr 5)));
-  let add4 = Demo.adder (Obj.repr 4) in
-  Printf.printf "adder 4 38 = %d\n" (Obj.obj (add4 (Obj.repr 38)));
+    (show (Demo.add_all (List.map nat [1; 2; 3]) (nat 10)));
+  Printf.printf "useTwice 5 = %d\n" (int (Demo.use_twice (nat 5)));
+  let add4 = Demo.adder (nat 4) in
+  Printf.printf "adder 4 38 = %d\n" (int (add4 (nat 38)));
   Printf.printf "twice succ 0 = %d\n"
-    (Obj.obj (Demo.twice (Obj.repr (fun (x : int) -> x + 1)) (Obj.repr 0)));
-  Printf.printf "answer = %d\n" (Obj.obj Demo.answer);
-  Printf.printf "greeting = %s\n" (Obj.obj Demo.greeting)
+    (int (Demo.twice (fun x -> nat (int x + 1)) (nat 0)));
+  Printf.printf "answer = %d\n" (int Demo.answer);
+  Printf.printf "greeting = %s\n" Demo.greeting;
+  Printf.printf "twiceIO 40 = %d\n" (int (Demo.twice_io (nat 40) ()));
+  Printf.printf "P.f = %.1f\n" (Demo.p_f (Demo.mk_p 2 1.5 (nat 0)))

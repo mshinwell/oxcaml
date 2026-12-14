@@ -9,6 +9,8 @@
 # absent; TEST is a module name such as Data, defaulting to all of them)
 #
 # Set LCNF_EXPORT to use a different exporter script.
+#
+# The exporter also writes the module's OxCaml interface.
 
 set -u
 
@@ -33,8 +35,8 @@ fi
 mkdir -p "$work"
 cd "$work" || exit 2
 
-cp "$root"/otherlibs/lean_runtime/*.ml .
-for f in lean_nat.ml lean_runtime.ml; do
+cp "$root"/otherlibs/lean_runtime/*.ml "$root"/otherlibs/lean_runtime/*.mli .
+for f in lean_nat.ml lean_runtime.ml lean.mli lean.ml; do
   $ocamlopt -c -O3 "$f" || exit 2
 done
 
@@ -52,21 +54,13 @@ def main : IO Unit := do
 END
     lean --run "Run$test.lean" > "$test.expected"
     lean --run "$export_script" "$test" "$unit.lcnf"
-    if [ ! -f "$unit.mli" ]; then
-      # An exporter that does not write interfaces: every root is a field.
-      perl -ne 'if (/^\(decl "([^"]+)" root /) {
-          my $n = $1;
-          $n =~ s/([a-z0-9])([A-Z])/$1_$2/g;
-          $n =~ s/[^A-Za-z0-9_]/_/g;
-          print "val ", lc $n, " : Obj.t\n" }' "$unit.lcnf" > "$unit.mli"
-    fi
-    echo "let () = List.iter print_endline (Obj.magic $test.results)" \
+    echo "let () = List.iter print_endline $test.results" \
       > "${unit}_main.ml"
     $ocamlopt -c "$unit.mli"
     $ocamlopt -c -O3 -dflambda-invariants -flambda2-kind-checks "$unit.lcnf" \
       2> "$unit.lcnf.log"
     $ocamlopt -c "${unit}_main.ml"
-    $ocamlopt -o "$unit.exe" stdlib.cmxa lean_nat.cmx lean_runtime.cmx "$unit.cmx" \
+    $ocamlopt -o "$unit.exe" stdlib.cmxa lean_nat.cmx lean_runtime.cmx lean.cmx "$unit.cmx" \
       "${unit}_main.cmx" 2> "$unit.link.log"
     "./$unit.exe" > "$test.actual" 2> "$test.stderr"
     diff "$test.expected" "$test.actual" > "$test.diff"
