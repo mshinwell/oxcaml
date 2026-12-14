@@ -89,3 +89,31 @@ Open question, measurable before building anything: what fraction of array
 updates in realistic Lean code the conservative rule would prove. Instrument
 Lean's runtime to log, per update, whether it was in place and whether the
 array had ever been stored in an object.
+
+## What was implemented for arrays (2026-12-15)
+
+Measured first: with copying on every update, a sieve up to 80,000 took 35s
+and 40,000 pushes took 2.2s, both clearly quadratic.
+
+`otherlibs/lean_runtime/lean_array.ml` now does neither reference counting
+nor static analysis:
+
+- An array is a record with a buffer. An update writes into the buffer and
+  returns a new record owning it; the old record becomes "the new one, except
+  for this element" (or "one shorter", "one longer").
+- Using an old record again gives it a buffer of its own, by copying the
+  newest one and undoing the differences. This is where Lean would have
+  copied at the update, because the array was shared.
+- Every `size + 16` in-place updates the buffer is copied anyway, so an old
+  array that stays alive but is never used holds on to a bounded chain.
+
+Linear use is never copied; non-linear use is copied about as often as in
+Lean, at a different moment. The costs are an indirection and a tag check per
+access, two small allocations per update, and no safety across domains.
+
+After: sieve up to 10^7 in 1.5s, 10^7 pushes in 0.7s. The `Sharedarrays` test
+reads every version of arrays updated non-linearly and agrees with Lean.
+
+This removes the asymptotic problem without any analysis, so the LTO
+uniqueness query above is now an optimisation (drop the record and the
+allocations for arrays proved unique) and not a requirement.
