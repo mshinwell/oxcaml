@@ -117,3 +117,28 @@ reads every version of arrays updated non-linearly and agrees with Lean.
 This removes the asymptotic problem without any analysis, so the LTO
 uniqueness query above is now an optimisation (drop the record and the
 allocations for arrays proved unique) and not a requirement.
+
+## Simplifying the exporter: export earlier, lower in OxCaml (for later)
+
+The exporter takes code at the end of Lean's mono phase and then runs Lean's
+own `toImpure` and `explicitBoxing` passes on it, outside their normal
+pipeline. That is the fragile part: the three exporter bugs so far were
+variable identifiers clashing with those made by the passes, borrow flags
+disagreeing with stored signatures (so different `_boxed` versions were
+expected), and the cache of auxiliary declarations being shared across
+modules.
+
+Lean does not save the lowered code of imported modules (only signatures), so
+reading Lean's final IR instead is not possible.
+
+The alternative is to export the typed mono code as it is stored, and do the
+lowering in the translator: types to kinds, constructor layouts, projections,
+boxing and unboxing at mismatches. The exporter becomes a plain serialiser,
+and representation choices all live in OxCaml. The cost is reimplementing
+what `ToImpure.lean`, `ToImpureType.lean` and `ExplicitBoxing.lean` do (about
+1,100 lines of Lean) and keeping it in step with Lean.
+
+Deferred until it is known how often the pass workarounds break across Lean
+versions. Longer term an official, stable dump of the compiler's IR from Lean
+itself would be better than either.
+
