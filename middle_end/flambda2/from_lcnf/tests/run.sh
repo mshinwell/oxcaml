@@ -82,33 +82,39 @@ lower() {
 }
 
 # Compiles a Lean module, and the modules of this directory that it imports,
-# with Lean and then with OxCaml.
-build() {
-  if [ -f "$(lower "$1").cmx" ]; then return; fi
+# with Lean.
+elaborate() {
+  if [ -f "$1.olean" ]; then return; fi
   for module in $(sed -n 's/^import \([A-Za-z]*\)$/\1/p' "$here/$1.lean"); do
-    if [ -f "$here/$module.lean" ]; then build "$module"; fi
+    if [ -f "$here/$module.lean" ]; then elaborate "$module"; fi
   done
   cp "$here/$1.lean" .
   lean -o "$1.olean" "$1.lean" > "$1.lean.log" 2>&1
-  lean --run "$export_script" "$1" "$(lower "$1").lcnf"
-  $ocamlopt -c "$(lower "$1").mli"
-  $ocamlopt -c -O3 -dflambda-invariants -flambda2-kind-checks \
-    "$(lower "$1").lcnf" 2> "$(lower "$1").lcnf.log"
+}
+
+# Compiles a Lean module with OxCaml, together with every module that it
+# refers to, those of Lean's libraries included: each is a unit. The units
+# stay in the work directory for the tests that follow. Leaves the units to
+# link, in order, in [$1.order].
+build() {
+  elaborate "$1"
+  lean --run "$export_script" --closure . "$1" || return 1
+  mv ORDER "$1.order"
+  for u in $(cat "$1.order"); do
+    if [ ! -f "$u.cmx" ]; then
+      $ocamlopt -c "$u.mli" || return 1
+      $ocamlopt -c -O3 -dflambda-invariants -flambda2-kind-checks \
+        "$u.lcnf" 2> "$u.lcnf.log" || return 1
+    fi
+  done
 }
 
 for test in "$@"; do
   unit=$(lower "$test")
   if (
     set -e
-    build "$test"
-    # Modules of this directory that the test imports are separate units.
-    imports=$(sed -n 's/^import \([A-Za-z]*\)$/\1/p' "$here/$test.lean")
-    imported=
-    for module in $imports; do
-      if [ -f "$here/$module.lean" ]; then
-        imported="$imported $(lower "$module").cmx"
-      fi
-    done
+    build "$test" || exit 1
+    units=$(sed 's/$/.cmx/' "$test.order")
     input=/dev/null
     if [ -f "$here/$test.stdin" ]; then input=$here/$test.stdin; fi
     if grep -q '^def results ' "$here/$test.lean"; then
@@ -133,7 +139,7 @@ END
     $ocamlopt -c "${unit}_main.ml"
     $ocamlopt -o "$unit.exe" stdlib.cmxa lean_nat.cmx lean_io.cmx \
       lean_array.cmx \
-      lean_runtime.cmx lean.cmx $imported "$unit.cmx" "${unit}_main.cmx" \
+      lean_runtime.cmx lean.cmx $units "${unit}_main.cmx" \
       2> "$unit.link.log"
     "./$unit.exe" < "$input" > "$test.actual" 2> "$test.stderr" \
       || exit 1

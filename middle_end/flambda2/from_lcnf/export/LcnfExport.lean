@@ -426,11 +426,6 @@ def lower (d : Decl .pure) : M (Array (Decl .impure)) := do
 def unitName (modName : Name) : String :=
   "_".intercalate (modName.components.map fun c => (c.toString (escape := false)).capitalize)
 
-/-- Modules of Lean's own libraries are not compiled as units of their own:
-the code that a module uses from them is compiled with it. -/
-def isLibraryModule (modName : Name) : Bool :=
-  [`Init, `Std, `Lean, `Lake].contains modName.getRoot
-
 /-- The unit that provides a declaration, when it is not compiled with the
 current module. -/
 def importedFrom? (current : ModuleIdx) (n : Name) : CoreM (Option String) := do
@@ -438,7 +433,13 @@ def importedFrom? (current : ModuleIdx) (n : Name) : CoreM (Option String) := do
   let some idx := env.getModuleIdxFor? n | return none
   if idx == current then return none
   let some modName := env.header.moduleNames[idx]? | return none
-  return if isLibraryModule modName then none else some (unitName modName)
+  -- A function of the runtime is called directly from every unit.
+  let base := match n with
+    | .str p "_boxed" => p
+    | _ => n
+  if let some d ← getMonoDecl? base then
+    if d.value matches .extern .. then return none
+  return some (unitName modName)
 
 /-- The module and unit that provide a constant, when it is not compiled with
 the current module. -/
@@ -446,7 +447,7 @@ def foreignUnit? (n : Name) : CoreM (Option (ModuleIdx × String)) := do
   let env ← getEnv
   let some idx := env.getModuleIdxFor? n | return none
   let some modName := env.header.moduleNames[idx]? | return none
-  return if isLibraryModule modName then none else some (idx, unitName modName)
+  return some (idx, unitName modName)
 
 /-- A reference to a declaration compiled in another unit. -/
 def importDecl (n : Name) (unit : String) : M (Option String) := do
@@ -974,7 +975,11 @@ def writeMli (modName : Name) (out : System.FilePath) (state : MliState)
     h.putStrLn s!"\n(* {mliComment n} *)\n{valDecl name ty}"
   h.flush
 
-def exportModule (modName : Name) (out : System.FilePath) : CoreM Unit := do
+/-- Exports one module. Returns the modules that it refers to. -/
+def exportModule (modName : Name) (out : System.FilePath) : CoreM (Array Name) := do
+  -- Auxiliary declarations made while lowering are shared by content; those
+  -- made for another module are not available to this one.
+  modifyEnv fun env => auxDeclCacheExt.toEnvExtension.setState env ([], {})
   let env ← getEnv
   let some modIdx := env.getModuleIdx? modName
     | throwError "module {modName} is not loaded"
@@ -1028,11 +1033,14 @@ def exportModule (modName : Name) (out : System.FilePath) : CoreM Unit := do
   let mut vals := #[]
   let mut todo := own.reverse ++ actions.reverse ++ roots.reverse
   let mut done : NameSet := {}
+  let mut used : NameSet := {}
   while !todo.isEmpty do
     let n := todo.back!
     todo := todo.pop
     if done.contains n then continue
     if let some unit ← importedFrom? modIdx n then
+      if let some idx := env.getModuleIdxFor? n then
+        used := used.insert env.header.moduleNames[idx]!
       done := done.insert n
       match ← (importDecl n unit).run' {} with
       | some s => h.putStr s
@@ -1055,8 +1063,7 @@ def exportModule (modName : Name) (out : System.FilePath) : CoreM Unit := do
         match ← if d'.params.isEmpty then initFn? d'.name else pure none with
         | some f => todo := todo.push f
         | none =>
-          if let .code c := d'.value then
-            if (ctorIdxType? d'.name).isNone then todo := todo ++ deps c #[]
+          if let .code c := d'.value then todo := todo ++ deps c #[]
     | none => h.putStrLn s!"(missing {qname n})"
   -- An action is presented as a constant holding its (unit) result.
   for n in actions do
@@ -1066,19 +1073,58 @@ def exportModule (modName : Name) (out : System.FilePath) : CoreM Unit := do
   h.putStrLn s!"(init-order {" ".intercalate order.toList})"
   h.flush
   writeMli modName (out.withExtension "mli") mliState vals
+  for idx in mliState.foreignModules do
+    used := used.insert env.header.moduleNames[idx]!
+  return used.toArray
+
+/-- Exports the given modules and every module they refer to, transitively,
+into a directory, as [UNIT.lcnf] and [UNIT.mli]; a module is skipped when
+[UNIT.deps], which lists the modules it refers to, is already there. Returns
+the units needed, in an order in which they can be compiled and linked. -/
+partial def exportClosure (dir : System.FilePath) (roots : List Name) :
+    CoreM (Array String) := do
+  let rec visit (m : Name) : StateT (NameSet × Array String) CoreM Unit := do
+    if (← get).1.contains m then return
+    modify fun (seen, order) => (seen.insert m, order)
+    let unit := unitName m
+    let deps := dir / s!"{unit}.deps"
+    let used ←
+      if ← deps.pathExists then
+        pure ((← IO.FS.lines deps).map String.toName)
+      else
+        let used ← exportModule m (dir / s!"{unit}.lcnf")
+        IO.FS.writeFile deps ("\n".intercalate (used.map toString).toList ++ "\n")
+        pure used
+    for d in used do
+      if !d.isAnonymous then visit d
+    modify fun (seen, order) => (seen, order.push unit)
+  let ((), (_, order)) ← (roots.forM visit).run ({}, #[])
+  return order
 
 end LcnfExport
 
 unsafe def main (args : List String) : IO UInt32 := do
-  let [modName, out] := args
-    | IO.eprintln "usage: LcnfExport MODULE OUTPUT"; return 1
+  let (closure, modNames, out) ←
+    match args with
+    | "--closure" :: dir :: mods => pure (true, mods, dir)
+    | [modName, out] => pure (false, [modName], out)
+    | _ =>
+      IO.eprintln "usage: LcnfExport MODULE OUTPUT\n       LcnfExport --closure DIR MODULE..."
+      return 1
   enableInitializersExecution
   initSearchPath (← findSysroot)
-  let modName := modName.toName
-  let env ← importModules #[{ module := modName }, { module := `Lean }] {}
-    (loadExts := true)
-  let ctx : Core.Context := { fileName := "<lcnf-export>", fileMap := default }
-  let act := LcnfExport.exportModule modName out
+  let modNames := modNames.map String.toName
+  let imports := modNames.toArray.map fun m => { module := m : Import }
+  let env ← importModules (imports.push { module := `Lean }) {} (loadExts := true)
+  let ctx : Core.Context :=
+    { fileName := "<lcnf-export>", fileMap := default, maxHeartbeats := 0 }
+  let act : CoreM Unit :=
+    if closure then do
+      let order ← LcnfExport.exportClosure out modNames
+      IO.FS.writeFile (System.FilePath.mk out / "ORDER")
+        ("\n".intercalate order.toList ++ "\n")
+    else do
+      let _ ← LcnfExport.exportModule modNames.head! out
   match ← (act.run ctx { env }).toBaseIO with
   | .ok _ => return 0
   | .error e =>
