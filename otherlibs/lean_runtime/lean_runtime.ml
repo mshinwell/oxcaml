@@ -1699,3 +1699,42 @@ let[@inline] fmaf x y z = c_fmaf x y z
 
 let lean_io_read_dir path =
   Result.map lean_array_mk (read_dir_entries path)
+
+(* Object identity *)
+
+let[@inline] lean_is_scalar (x : 'a) = of_bool (Obj.is_int (Obj.repr x))
+
+(* There are no reference counts. Arrays behave as if they were never
+   shared, and nothing else is updated in place. *)
+let[@inline] lean_is_exclusive_obj (_ : 'a) = of_bool true
+
+external address_bits : 'a -> int = "%identity"
+
+(* Objects move, so this is only good for comparing two addresses taken
+   together, as [ptrEq] does. *)
+let[@inline] lean_ptr_addr (x : 'a) = nativeint_u_of_int (address_bits x)
+
+(* Numerals in syntax: decimal digits, with underscores anywhere. *)
+
+let lean_decode_decimal_lit s : nat option =
+  let valid = String.for_all (fun c -> (c >= '0' && c <= '9') || c = '_') s in
+  let digits = String.concat "" (String.split_on_char '_' s) in
+  if not valid
+  then None
+  else if digits = ""
+  then Some (nat_of_int 0)
+  else nat_of_decimal digits
+
+(* The version of Lean whose libraries this runtime goes with. *)
+
+let lean_version_get_major () = nat_of_int 4
+
+let lean_version_get_minor () = nat_of_int 38
+
+let lean_version_get_patch () = nat_of_int 0
+
+let lean_version_get_is_release () = of_bool false
+
+let lean_version_get_special_desc () = "nightly-2026-12-14"
+
+let lean_get_githash () = "253896bd3a512273d1a65f9a2c1e137725feff79"
