@@ -313,6 +313,19 @@ def parentName (n : Name) : Name :=
     else { view with name := view.name.getPrefix }.review
   else n.getPrefix
 
+/-- Where an initialiser comes in its module: the line of its declaration and
+0, or, for one the compiler derived from a declaration (such as the action
+registering the documentation of a [builtin_initialize]), the line of that
+declaration and 1. -/
+partial def initLine (n : Name) (derived : Nat := 0) : CoreM (Nat × Nat) := do
+  if n.isAnonymous then return (0, derived)
+  let ranges? ← match ← findDeclarationRanges? n with
+    | some ranges => pure (some ranges)
+    | none => findDeclarationRanges? (privateToUserName n)
+  match ranges? with
+  | some ranges => return (ranges.range.pos.line, derived)
+  | none => initLine (parentName n) 1
+
 /-- The source range of a declaration as [(loc FILE LINE COL END_LINE END_COL)]
 (lines from 1, columns from 0), or [(noloc)]. A declaration made by the
 compiler, such as [f._lam_0], [f._boxed] or [f._at_.g.spec_0], gets the range
@@ -435,10 +448,14 @@ def exportModule (modName : Name) (out : System.FilePath) : CoreM (Array Name) :
     if env.getModuleIdxFor? n == some modIdx then
       let isAction := isIOUnitInitFn env n || isIOUnitBuiltinInitFn env n
       if isAction || (← initFn? n).isSome then
-        let line := (← findDeclarationRanges? n).map (·.range.pos.line) |>.getD 0
-        located := located.push (line, n, isAction)
-  let initialisers := located.qsort (fun a b => a.1 < b.1 || (a.1 == b.1 && Name.lt a.2.1 b.2.1))
-    |>.map (·.2)
+        let (line, derived) ← initLine n
+        located := located.push ((line, derived), n, isAction)
+  let before (a b : (Nat × Nat) × Name × Bool) : Bool :=
+    let (line, derived) := a.1
+    let (line', derived') := b.1
+    line < line' || (line == line' && (derived < derived'
+      || (derived == derived' && Name.lt a.2.1 b.2.1)))
+  let initialisers := located.qsort before |>.map (·.2)
   let actions := initialisers.filterMap fun (n, isAction) => if isAction then some n else none
   -- Every declaration of the module is compiled, since other modules may
   -- refer to any of them.

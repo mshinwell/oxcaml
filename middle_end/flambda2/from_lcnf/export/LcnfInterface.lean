@@ -284,7 +284,8 @@ def registerType (n : Name) (info : InductiveVal) : TyM TypeEntry := do
 def ctorName (typeName : String) (n : Name) : TyM String := do
   let short := upperIdent (.str .anonymous n.getString!)
   let used := (← get).ctorNames.contains
-  let typeName := String.ofList (typeName.toList.reverse.dropWhile (· == '_')).reverse
+  let trimmed := (typeName.toList.reverse.dropWhile (· == '_')).reverse
+  let typeName := String.ofList (trimmed.dropWhile (· == '_'))
   let prefixed := s!"{typeName.capitalize}_{snake short}"
   let name := if used short then fresh used prefixed else short
   modify fun s => { s with ctorNames := s.ctorNames.insert name }
