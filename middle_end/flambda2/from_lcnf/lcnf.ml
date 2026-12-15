@@ -111,11 +111,33 @@ type body =
   | Import of string
   | Extern_unsupported of string
 
+(** A source range: lines are counted from 1, columns from 0. *)
+type location =
+  { file : string;
+    line : int;
+    column : int;
+    end_line : int;
+    end_column : int
+  }
+
+(** Lean's inlining attributes. *)
+type inline_attribute =
+  | Default_inline
+  | Inline
+  | Noinline
+  | Macro_inline
+  | Inline_if_reduce
+  | Always_inline
+
 type decl =
   { name : string;
     is_root : bool;
     params : binder list;
     result : ty;
+    loc : location option;
+        (** For a declaration made by the Lean compiler, that of the declaration
+            it derives from. *)
+    inline : inline_attribute;
     body : body
   }
 
@@ -369,20 +391,47 @@ let body = function
   | (Atom _ | String _ | List _) as sexp ->
     fail "bad declaration body %a" print_sexp sexp
 
+let location = function
+  | List [Atom "noloc"] -> None
+  | List [Atom "loc"; file; line; column; end_line; end_column] ->
+    Some
+      { file = string file;
+        line = int line;
+        column = int column;
+        end_line = int end_line;
+        end_column = int end_column
+      }
+  | (Atom _ | String _ | List _) as sexp ->
+    fail "bad location %a" print_sexp sexp
+
+let inline_attribute = function
+  | Atom "default" -> Default_inline
+  | Atom "inline" -> Inline
+  | Atom "noinline" -> Noinline
+  | Atom "macro_inline" -> Macro_inline
+  | Atom "inline_if_reduce" -> Inline_if_reduce
+  | Atom "always_inline" -> Always_inline
+  | (Atom _ | String _ | List _) as sexp ->
+    fail "bad inline attribute %a" print_sexp sexp
+
 let read_file filename =
   let contents = In_channel.with_open_bin filename In_channel.input_all in
   match parse_sexps contents with
-  | List [Atom "lcnf"; Atom "2"; module_name] :: items ->
+  | List [Atom "lcnf"; Atom "3"; module_name] :: items ->
     let decls, initialisers, missing =
       List.fold_left
         (fun (decls, initialisers, missing) item ->
           match item with
-          | List [Atom "decl"; name; Atom root; List params; result; b] ->
+          | List
+              [Atom "decl"; name; Atom root; List params; result; loc; inline; b]
+            ->
             let decl =
               { name = string name;
                 is_root = String.equal root "root";
                 params = List.map param params;
                 result = ty result;
+                loc = location loc;
+                inline = inline_attribute inline;
                 body = body b
               }
             in
@@ -400,4 +449,4 @@ let read_file filename =
       init_order = initialisers;
       missing = List.rev missing
     }
-  | (Atom _ | String _ | List _) :: _ | [] -> fail "missing (lcnf 2 ...) header"
+  | (Atom _ | String _ | List _) :: _ | [] -> fail "missing (lcnf 3 ...) header"

@@ -135,11 +135,33 @@ type body =
           another Lean module. *)
   | Extern_unsupported of string
 
+(** A source range: lines are counted from 1, columns from 0. *)
+type location =
+  { file : string;
+    line : int;
+    column : int;
+    end_line : int;
+    end_column : int
+  }
+
+(** Lean's inlining attributes. *)
+type inline_attribute =
+  | Default_inline
+  | Inline
+  | Noinline
+  | Macro_inline
+  | Inline_if_reduce
+  | Always_inline
+
 type decl =
   { name : string;
     is_root : bool;
     params : binder list;
     result : ty;
+    loc : location option;
+        (** For a declaration made by the Lean compiler, that of the declaration
+            it derives from. *)
+    inline : inline_attribute;
     body : body
   }
 
