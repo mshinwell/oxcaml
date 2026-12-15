@@ -71,17 +71,26 @@ type global =
       }
   | Unsupported_global of string
 
+(** A constructor with its number at run time: see [number_ctors]. *)
+type ctor =
+  { layout : L.ctor;
+    tag : int
+  }
+
 type t =
   { machine_width : Target_system.Machine_width.t;
     compilation_unit : Compilation_unit.t;
     globals : global String_map.t;
+    inductives : ctor list String_map.t;
+        (** The constructors of the inductive types, by name of the type. *)
+    constructors : ctor String_map.t;  (** By name of the constructor. *)
     mutable strings : (Symbol.t * string) list;
     mutable unsupported : string list
   }
 
 type env =
   { vars : (Simple.t * L.ty) Int.Map.t;
-    ctors : L.ctor Int.Map.t;
+    ctors : ctor Int.Map.t;
         (** Variables known to hold a block made by a given constructor. *)
     join_points : Continuation.t Int.Map.t;
     return_continuation : Continuation.t;
@@ -276,6 +285,27 @@ let bind_unboxed t env (ty : L.ty) simple ~body =
 let ctor_is_block (ctor : L.ctor) =
   ctor.size > 0 || ctor.usize > 0 || ctor.ssize > 0
 
+(** Constructors are numbered as OxCaml numbers them: those without fields are
+    immediates, the others are blocks, and the number of a constructor is its
+    position among the constructors of its type that are of the same kind. *)
+let ctor_tag (ctors : L.ctor list) (ctor : L.ctor) =
+  let same_kind_before (other : L.ctor) =
+    other.cidx < ctor.cidx
+    && Bool.equal (ctor_is_block other) (ctor_is_block ctor)
+  in
+  List.length (List.filter same_kind_before ctors)
+
+let number_ctors (inductive : L.inductive) =
+  List.map
+    (fun layout -> { layout; tag = ctor_tag inductive.ctors layout })
+    inductive.ctors
+
+let find_ctor t name = String_map.find_opt name t.constructors
+
+(** All constructors of a type; none if the type is not in the table. *)
+let ctors_of_type t type_name =
+  Option.value (String_map.find_opt type_name t.inductives) ~default:[]
+
 let sorted_scalars (ctor : L.ctor) =
   List.sort
     (fun (offset1, _) (offset2, _) -> Int.compare offset1 offset2)
@@ -320,14 +350,14 @@ let scalar_field (ctor : L.ctor) ~offset =
 
 (** Loads a pointer field. [ctor] is the constructor of the block, if known; it
     is always known for blocks with unboxed fields. *)
-let block_load t ?(ctor : L.ctor option) ~field block : P.t =
+let block_load t ?(ctor : ctor option) ~field block : P.t =
   let values : P.Block_access_kind.t =
     Values { tag = Unknown; size = Unknown; field_kind = Any_value }
   in
   let kind : P.Block_access_kind.t =
     match
       Option.bind ctor (fun ctor ->
-          Option.map (fun s -> ctor, s) (mixed_shape ctor))
+          Option.map (fun s -> ctor, s) (mixed_shape ctor.layout))
     with
     | None -> values
     | Some (ctor, shape) ->
@@ -341,7 +371,7 @@ let block_load t ?(ctor : L.ctor option) ~field block : P.t =
   Unary (Block_load { kind; mut = Immutable; field = target_int t field }, block)
 
 (** Loads an unboxed field of a constructor. *)
-let unboxed_load t (ctor : L.ctor) ~field ~(ty : L.ty) block : P.t option =
+let unboxed_load t (ctor : ctor) ~field ~(ty : L.ty) block : P.t option =
   Option.map
     (fun shape : P.t ->
       Unary
@@ -357,7 +387,7 @@ let unboxed_load t (ctor : L.ctor) ~field ~(ty : L.ty) block : P.t option =
               field = target_int t field
             },
           block ))
-    (mixed_shape ctor)
+    (mixed_shape ctor.layout)
 
 let string_symbol t contents =
   match List.find_opt (fun (_, s) -> String.equal s contents) t.strings with
@@ -417,8 +447,8 @@ let bind_params t env (params : L.binder list) =
   in
   env, List.rev bound
 
-let known_ctor env var (ctor : L.ctor) =
-  if ctor_is_block ctor
+let known_ctor env var (ctor : ctor) =
+  if ctor_is_block ctor.layout
   then { env with ctors = Int.Map.add var ctor env.ctors }
   else env
 
@@ -613,8 +643,8 @@ let application t env (value : L.value) =
   | Fap (name, args) -> Some (full_application t env name args)
   | Pap (name, args) -> Some (partial_application t env name args)
   | Ap (closure, args) -> Some (closure_application t env closure args)
-  | Lit _ | Erased_value | Mk _ | Oproj _ | Uproj _ | Sproj _ | Box _ | Unbox _
-  | Unsupported_value _ ->
+  | Lit _ | Erased_value | Mk _ | Plain_object _ | Oproj _ | Uproj _ | Sproj _
+  | Box _ | Unbox _ | Ctor_index _ | Unsupported_value _ ->
     None
 
 let bind_callee t env callee ~body =
@@ -644,17 +674,24 @@ let create_apply t env { callee; call_kind; args; args_arity; result }
 
 (* Matching on constructors *)
 
+type shape =
+  | Immediate
+  | Block
+
+(** Where to go, and with what arguments, for a constructor. *)
 type arm =
   { cidx : int;
     tag : int;
-    shape : L.ctor_shape;
-    cont : Continuation.t
+    shape : shape;
+    cont : Continuation.t;
+    args : Simple.t list
   }
 
-let ctor_shape (ctor : L.ctor) : L.ctor_shape =
-  if ctor_is_block ctor then Block else Immediate
+let arm_of_ctor (ctor : ctor) cont args =
+  let shape = if ctor_is_block ctor.layout then Block else Immediate in
+  { cidx = ctor.layout.cidx; tag = ctor.tag; shape; cont; args }
 
-let arms_of_shape arms (shape : L.ctor_shape) =
+let arms_of_shape arms (shape : shape) =
   List.filter
     (fun arm ->
       match shape, arm.shape with
@@ -665,9 +702,9 @@ let arms_of_shape arms (shape : L.ctor_shape) =
 (** The arms of a match: those for the constructors it names, then, if it has a
     default, one for each other constructor of the type. Returns [None] if the
     latter are needed but the constructors of the type are not known. *)
-let match_arms ~all_ctors ~explicit_arms ~default_cont =
-  let is_explicit cidx =
-    List.exists (fun arm -> Int.equal arm.cidx cidx) explicit_arms
+let match_arms ~(all_ctors : ctor list) ~explicit_arms ~default_cont =
+  let is_explicit (ctor : ctor) =
+    List.exists (fun arm -> Int.equal arm.cidx ctor.layout.cidx) explicit_arms
   in
   match default_cont, all_ctors with
   | None, _ -> Some explicit_arms
@@ -675,8 +712,8 @@ let match_arms ~all_ctors ~explicit_arms ~default_cont =
   | Some cont, _ :: _ ->
     let default_arms =
       List.filter_map
-        (fun (cidx, shape, tag) ->
-          if is_explicit cidx then None else Some { cidx; tag; shape; cont })
+        (fun ctor ->
+          if is_explicit ctor then None else Some (arm_of_ctor ctor cont []))
         all_ctors
     in
     Some (explicit_arms @ default_arms)
@@ -685,16 +722,16 @@ let match_arms ~all_ctors ~explicit_arms ~default_cont =
 let switch t ~scrutinee ~(discriminant : arm -> int) arms =
   match arms with
   | [] -> unsupported t "match with no alternatives"
-  | [arm] -> apply_cont arm.cont []
+  | [arm] -> apply_cont arm.cont arm.args
   | _ :: _ :: _ ->
     let arms =
       List.fold_left
         (fun arms arm ->
-          let cont = arm.cont in
           Target_ocaml_int.Map.add
             (target_int t (discriminant arm))
             (Switch_arm.from_apply_cont
-               (Flambda.Apply_cont.create cont ~args:[] ~dbg:Debuginfo.none))
+               (Flambda.Apply_cont.create arm.cont ~args:arm.args
+                  ~dbg:Debuginfo.none))
             arms)
         Target_ocaml_int.Map.empty arms
     in
@@ -704,7 +741,7 @@ let switch t ~scrutinee ~(discriminant : arm -> int) arms =
 (** Switches on the result of [prim], unless there is only one arm. *)
 let switch_on_prim t env name prim arms =
   match arms with
-  | [arm] -> apply_cont arm.cont []
+  | [arm] -> apply_cont arm.cont arm.args
   | [] | _ :: _ :: _ ->
     bind_prim t env name prim ~body:(fun scrutinee ->
         switch t ~scrutinee ~discriminant:(fun arm -> arm.tag) arms)
@@ -727,8 +764,13 @@ let dispatch t env ~scrutinee ~(ty : L.ty) arms =
       let immediate_cont = Continuation.create ~name:"is_immediate" () in
       let block_cont = Continuation.create ~name:"is_block" () in
       let is_int_arms =
-        [ { cidx = 0; tag = 0; shape = Immediate; cont = block_cont };
-          { cidx = 1; tag = 1; shape = Immediate; cont = immediate_cont } ]
+        [ { cidx = 0; tag = 0; shape = Immediate; cont = block_cont; args = [] };
+          { cidx = 1;
+            tag = 1;
+            shape = Immediate;
+            cont = immediate_cont;
+            args = []
+          } ]
       in
       let_cont immediate_cont [] ~handler:(on_immediate immediates)
         ~body:
@@ -748,7 +790,8 @@ let field_value t fields key ~(ty : L.ty) =
 (** Allocates a block for [ctor]: the pointer fields, then the word-sized
     scalars given by [usets] (indexed by field), then the other scalars given by
     [ssets] (indexed by byte offset). *)
-let make_block t env (ctor : L.ctor) obj_args ~usets ~ssets ~body =
+let make_block t env ({ layout = ctor; tag } : ctor) obj_args ~usets ~ssets
+    ~body =
   let usize_fields =
     List.init ctor.usize (fun i ->
         field_value t usets (ctor.size + i) ~ty:Usize)
@@ -761,7 +804,7 @@ let make_block t env (ctor : L.ctor) obj_args ~usets ~ssets ~body =
   if List.compare_length_with obj_args ctor.size <> 0
   then unsupported t "constructor %s: wrong number of fields" ctor.ctor_name
   else
-    let tag = Tag.Scannable.create_exn ctor.tag in
+    let tag = Tag.Scannable.create_exn tag in
     let block_kind : P.Block_kind.t =
       match mixed_shape ctor with
       | Some shape -> Mixed (tag, shape)
@@ -773,7 +816,7 @@ let make_block t env (ctor : L.ctor) obj_args ~usets ~ssets ~body =
       ~body
 
 (** Binds [binder] to a new block for [ctor]. *)
-let bind_block t env (binder : L.binder) (ctor : L.ctor) args ~usets ~ssets
+let bind_block t env (binder : L.binder) (ctor : ctor) args ~usets ~ssets
     ~(body : env -> RE.t) =
   make_block t env ctor (simples_of_args t env args) ~usets ~ssets
     ~body:(fun block ->
@@ -799,8 +842,8 @@ let split_scalar_initialisation ~block (k : L.code) =
       match value with
       | Lit _ | Box _ | Unbox _ ->
         split k' ((binder, value) :: hoisted) usets ssets
-      | Erased_value | Ap _ | Mk _ | Oproj _ | Uproj _ | Sproj _ | Fap _ | Pap _
-      | Unsupported_value _ ->
+      | Erased_value | Ap _ | Mk _ | Plain_object _ | Oproj _ | Uproj _
+      | Sproj _ | Fap _ | Pap _ | Ctor_index _ | Unsupported_value _ ->
         stop ())
     | Jp _ | Jmp _ | Cases _ | Ret _ | Unreach | Unsupported _ -> stop ()
   in
@@ -830,7 +873,7 @@ let rec code t env (c : L.code) : RE.t =
     match Int.Map.find_opt join_point env.join_points with
     | Some cont -> apply_cont cont (simples_of_args t env args)
     | None -> Misc.fatal_errorf "LCNF: unbound join point %d" join_point)
-  | Cases (var, all_ctors, alts) -> cases t env var all_ctors alts
+  | Cases (var, type_name, alts) -> cases t env var type_name alts
   | Ret var -> apply_cont env.return_continuation [simple_of_var env var]
   | Unreach -> RE.create_invalid (Message "LCNF unreach")
   | Uset _ | Sset _ ->
@@ -842,12 +885,14 @@ and let_ t env (binder : L.binder) (value : L.value) (k : L.code) : RE.t =
     bind_value t env binder value ~body:(fun env -> code t env k)
   in
   match value with
-  | Mk (ctor, args) ->
-    if ctor.usize > 0 || ctor.ssize > 0
-    then let_block_with_scalars t env binder ctor args k
-    else default ()
-  | Fap _ | Pap _ | Ap _ | Lit _ | Erased_value | Oproj _ | Uproj _ | Sproj _
-  | Box _ | Unbox _ | Unsupported_value _ -> (
+  | Mk (name, args) -> (
+    match find_ctor t name with
+    | Some ctor when ctor.layout.usize > 0 || ctor.layout.ssize > 0 ->
+      let_block_with_scalars t env binder ctor args k
+    | Some _ | None -> default ())
+  | Fap _ | Pap _ | Ap _ | Lit _ | Erased_value | Plain_object _ | Oproj _
+  | Uproj _ | Sproj _ | Box _ | Unbox _ | Ctor_index _ | Unsupported_value _
+    -> (
     match application t env value with
     | Some (Call call) when is_return_of k binder.var ->
       (* A tail call. *)
@@ -874,16 +919,19 @@ and let_block_with_scalars t env (binder : L.binder) ctor args k =
 and bind_value t env (binder : L.binder) (value : L.value) ~(body : env -> RE.t)
     : RE.t =
   let define simple = body (add_var env binder simple) in
-  let known_ctor block (ctor : L.ctor option) : L.ctor option =
-    match ctor with Some _ -> ctor | None -> Int.Map.find_opt block env.ctors
+  let known_ctor block name : ctor option =
+    match Option.bind name (find_ctor t) with
+    | Some _ as ctor -> ctor
+    | None -> Int.Map.find_opt block env.ctors
   in
   let load_unboxed ~field block ctor ~ty =
     match known_ctor block ctor with
     | None -> unsupported t "scalar projection from an unknown constructor"
-    | Some (ctor : L.ctor) -> (
+    | Some (ctor : ctor) -> (
       match unboxed_load t ctor ~field ~ty (simple_of_var env block) with
       | None ->
-        unsupported t "constructor %s has no unboxed fields" ctor.ctor_name
+        unsupported t "constructor %s has no unboxed fields"
+          ctor.layout.ctor_name
       | Some prim -> bind_prim t env binder.hint prim ~body:define)
   in
   let bind_application (application : application) =
@@ -915,10 +963,26 @@ and bind_value t env (binder : L.binder) (value : L.value) ~(body : env -> RE.t)
     | None, (Str _ | U8 _ | U16 _ | U32 _ | U64 _ | Usize_lit _) ->
       unsupported t "literal")
   | Erased_value -> define (tagged_int t 0)
-  | Mk (ctor, args) ->
-    if ctor_is_block ctor
-    then bind_block t env binder ctor args ~usets:[] ~ssets:[] ~body
-    else define (tagged_int t ctor.tag)
+  | Mk (name, args) -> (
+    match find_ctor t name with
+    | None -> unsupported t "unknown constructor %s" name
+    | Some ctor ->
+      if ctor_is_block ctor.layout
+      then bind_block t env binder ctor args ~usets:[] ~ssets:[] ~body
+      else define (tagged_int t ctor.tag))
+  | Plain_object (tag, args) ->
+    let fields = simples_of_args t env args in
+    let block_kind : P.Block_kind.t =
+      Values
+        (Tag.Scannable.create_exn tag, List.map (fun _ -> KS.any_value) fields)
+    in
+    bind_prim t env binder.hint
+      (Variadic (Make_block (block_kind, Immutable, heap env), fields))
+      ~body:define
+  | Ctor_index (type_name, var, otherwise) -> (
+    match ctors_of_type t type_name with
+    | [] -> bind_value t env binder otherwise ~body
+    | _ :: _ as ctors -> ctor_index t env binder var ctors ~body)
   | Oproj (field, block, ctor) ->
     bind_prim t env binder.hint
       (block_load t ?ctor:(known_ctor block ctor) ~field
@@ -928,12 +992,13 @@ and bind_value t env (binder : L.binder) (value : L.value) ~(body : env -> RE.t)
   | Sproj (_, offset, block, ctor) -> (
     match known_ctor block ctor with
     | None -> unsupported t "scalar projection from an unknown constructor"
-    | Some ctor -> (
-      match scalar_field ctor ~offset with
+    | Some (ctor : ctor) -> (
+      match scalar_field ctor.layout ~offset with
       | None ->
-        unsupported t "constructor %s has no scalar at offset %d" ctor.ctor_name
-          offset
-      | Some (field, ty) -> load_unboxed ~field block (Some ctor) ~ty))
+        unsupported t "constructor %s has no scalar at offset %d"
+          ctor.layout.ctor_name offset
+      | Some (field, ty) ->
+        load_unboxed ~field block (Some ctor.layout.ctor_name) ~ty))
   | Box (ty, var) -> bind_boxed t env ty (simple_of_var env var) ~body:define
   | Unbox var ->
     bind_unboxed t env binder.ty (simple_of_var env var) ~body:define
@@ -943,14 +1008,36 @@ and bind_value t env (binder : L.binder) (value : L.value) ~(body : env -> RE.t)
   | Ap (closure, args) ->
     bind_application (closure_application t env closure args)
 
-and cases t env var all_ctors (alts : L.alt list) : RE.t =
+(** Binds [binder] to the index of the constructor of [var] among [ctors], all
+    the constructors of its type, as a natural number. *)
+and ctor_index t env (binder : L.binder) var ctors ~(body : env -> RE.t) : RE.t
+    =
+  let scrutinee, ty = find_var env var in
+  let cont = Continuation.create ~name:"ctor_index" () in
+  let index, param = fresh_param binder.hint KS.any_value in
+  let arms =
+    List.map
+      (fun (ctor : ctor) ->
+        arm_of_ctor ctor cont [tagged_int t ctor.layout.cidx])
+      ctors
+  in
+  let_cont cont [param]
+    ~handler:(body (add_var env binder (Simple.var index)))
+    ~body:(dispatch t env ~scrutinee ~ty arms)
+
+and cases t env var type_name (alts : L.alt list) : RE.t =
   let scrutinee, ty = find_var env var in
   let explicit =
     List.filter_map
       (function
-        | L.Alt (ctor, k) -> Some (ctor, k, Continuation.create ~name:"alt" ())
+        | L.Alt (name, k) ->
+          Some
+            (Option.map
+               (fun ctor -> ctor, k, Continuation.create ~name:"alt" ())
+               (find_ctor t name))
         | L.Default _ -> None)
       alts
+    |> Misc.Stdlib.List.some_if_all_elements_are_some
   in
   let default =
     List.find_map
@@ -959,17 +1046,19 @@ and cases t env var all_ctors (alts : L.alt list) : RE.t =
         | L.Alt _ -> None)
       alts
   in
-  let explicit_arms =
-    List.map
-      (fun ((ctor : L.ctor), _, cont) ->
-        { cidx = ctor.cidx; tag = ctor.tag; shape = ctor_shape ctor; cont })
-      explicit
+  let all_ctors =
+    match type_name with None -> [] | Some name -> ctors_of_type t name
   in
-  match
-    match_arms ~all_ctors ~explicit_arms ~default_cont:(Option.map snd default)
-  with
-  | None -> unsupported t "match with a default on an unknown type"
-  | Some arms ->
+  let arms explicit =
+    match_arms ~all_ctors
+      ~explicit_arms:
+        (List.map (fun (ctor, _, cont) -> arm_of_ctor ctor cont []) explicit)
+      ~default_cont:(Option.map snd default)
+  in
+  match explicit, Option.bind explicit arms with
+  | None, _ -> unsupported t "match on an unknown constructor"
+  | Some _, None -> unsupported t "match with a default on an unknown type"
+  | Some explicit, Some arms ->
     let body = dispatch t env ~scrutinee ~ty arms in
     let body =
       match default with
@@ -1165,17 +1254,17 @@ let make_globals compilation_unit (decls : L.decl list) =
 
 (* Dependency order *)
 
+let rec value_dependencies (value : L.value) acc =
+  match value with
+  | Fap (name, _) | Pap (name, _) -> name :: acc
+  | Ctor_index (_, _, otherwise) -> value_dependencies otherwise acc
+  | Lit _ | Erased_value | Ap _ | Mk _ | Plain_object _ | Oproj _ | Uproj _
+  | Sproj _ | Box _ | Unbox _ | Unsupported_value _ ->
+    acc
+
 let rec code_dependencies (c : L.code) acc =
   match c with
-  | Let (_, value, k) ->
-    let acc =
-      match value with
-      | Fap (name, _) | Pap (name, _) -> name :: acc
-      | Lit _ | Erased_value | Ap _ | Mk _ | Oproj _ | Uproj _ | Sproj _ | Box _
-      | Unbox _ | Unsupported_value _ ->
-        acc
-    in
-    code_dependencies k acc
+  | Let (_, value, k) -> code_dependencies k (value_dependencies value acc)
   | Jp (_, _, handler, k) -> code_dependencies k (code_dependencies handler acc)
   | Cases (_, _, alts) ->
     List.fold_left
@@ -1498,10 +1587,27 @@ let code_slot_offsets t =
     t.globals Code_id.Map.empty
 
 let convert ~machine_width ~compilation_unit (program : L.t) : result =
+  let inductives =
+    List.fold_left
+      (fun inductives (inductive : L.inductive) ->
+        String_map.add inductive.type_name (number_ctors inductive) inductives)
+      String_map.empty program.inductives
+  in
+  let constructors =
+    String_map.fold
+      (fun _ ctors acc ->
+        List.fold_left
+          (fun acc (ctor : ctor) ->
+            String_map.add ctor.layout.ctor_name ctor acc)
+          acc ctors)
+      inductives String_map.empty
+  in
   let t =
     { machine_width;
       compilation_unit;
       globals = make_globals compilation_unit program.decls;
+      inductives;
+      constructors;
       strings = [];
       unsupported = []
     }

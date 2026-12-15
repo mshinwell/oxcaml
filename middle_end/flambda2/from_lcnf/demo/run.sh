@@ -40,6 +40,7 @@ lean_bin=$1
 root=$2
 work=${3:-$(mktemp -d)}
 here=$(cd "$(dirname "$0")" && pwd)
+export_dir=$(cd "$here/../export" && pwd)
 
 ocamlopt="$root/_build/_bootinstall/bin/ocamlopt -nostdlib \
   -I $root/_build/default/stdlib/build -I $root/_build/default/runtime"
@@ -51,9 +52,12 @@ sh "$here/../tests/build_runtime.sh" "$root" runtime
 ocamlopt="$ocamlopt -I $(pwd)/runtime"
 
 PATH="$lean_bin:$PATH" lean -o Demo.olean Demo.lean
+# The exporter is run as a script; what it imports has to be compiled.
+PATH="$lean_bin:$PATH" lean --root="$export_dir" -o LcnfInterface.olean \
+  "$export_dir/LcnfInterface.lean"
 # Demo and every module of Lean's libraries that it refers to: each is a unit.
 PATH="$lean_bin:$PATH" LEAN_PATH=. \
-  lean --run "$here/../export/LcnfExport.lean" --closure . Demo
+  lean --run "$export_dir/LcnfExport.lean" --closure . Demo
 
 for unit in $(cat ORDER); do
   $ocamlopt -c "$unit.mli"

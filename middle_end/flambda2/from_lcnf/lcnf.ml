@@ -55,11 +55,15 @@ type binder =
 type ctor =
   { ctor_name : string;
     cidx : int;
-    tag : int;
     size : int;
     usize : int;
     ssize : int;
     scalars : (int * ty) list
+  }
+
+type inductive =
+  { type_name : string;
+    ctors : ctor list
   }
 
 type lit =
@@ -75,25 +79,23 @@ type value =
   | Lit of lit
   | Erased_value
   | Ap of var * arg list
-  | Mk of ctor * arg list
-  | Oproj of int * var * ctor option
-  | Uproj of int * var * ctor option
-  | Sproj of int * int * var * ctor option
+  | Mk of string * arg list
+  | Plain_object of int * arg list
+  | Oproj of int * var * string option
+  | Uproj of int * var * string option
+  | Sproj of int * int * var * string option
   | Fap of string * arg list
   | Pap of string * arg list
   | Box of ty * var
   | Unbox of var
+  | Ctor_index of string * var * value
   | Unsupported_value of string
-
-type ctor_shape =
-  | Immediate
-  | Block
 
 type code =
   | Let of binder * value * code
   | Jp of var * binder list * code * code
   | Jmp of var * arg list
-  | Cases of var * (int * ctor_shape * int) list * alt list
+  | Cases of var * string option * alt list
   | Ret of var
   | Unreach
   | Uset of var * int * var * code
@@ -101,7 +103,7 @@ type code =
   | Unsupported of string
 
 and alt =
-  | Alt of ctor * code
+  | Alt of string * code
   | Default of code
 
 type body =
@@ -144,6 +146,7 @@ type decl =
 type t =
   { module_name : string;
     decls : decl list;
+    inductives : inductive list;
     init_order : string list;
     missing : string list
   }
@@ -301,7 +304,6 @@ let ctor = function
       [ Atom "ctor";
         name;
         cidx;
-        tag;
         size;
         usize;
         ssize;
@@ -316,7 +318,6 @@ let ctor = function
     in
     { ctor_name = string name;
       cidx = int cidx;
-      tag = int tag;
       size = int size;
       usize = int usize;
       ssize = int ssize;
@@ -325,7 +326,13 @@ let ctor = function
   | (Atom _ | String _ | List _) as sexp ->
     fail "bad constructor %a" print_sexp sexp
 
-let value = function
+let ctor_name = function
+  | [] -> None
+  | [name] -> Some (string name)
+  | _ :: _ :: _ as sexps ->
+    fail "bad constructor name %a" print_sexp (List sexps)
+
+let rec value = function
   | List [Atom "nat"; n] -> Lit (Nat (string n))
   | List [Atom "str"; s] -> Lit (Str (string s))
   | List [Atom "u8"; n] -> Lit (U8 (int n))
@@ -335,14 +342,15 @@ let value = function
   | List [Atom "usize"; n] -> Lit (Usize_lit (unsigned_int64 n))
   | List [Atom "erased"] -> Erased_value
   | List (Atom "ap" :: f :: args) -> Ap (int f, List.map arg args)
-  | List (Atom "mk" :: c :: args) -> Mk (ctor c, List.map arg args)
-  | List [Atom "oproj"; i; x] -> Oproj (int i, int x, None)
-  | List [Atom "oproj"; i; x; c] -> Oproj (int i, int x, Some (ctor c))
-  | List [Atom "uproj"; i; x] -> Uproj (int i, int x, None)
-  | List [Atom "uproj"; i; x; c] -> Uproj (int i, int x, Some (ctor c))
-  | List [Atom "sproj"; n; offset; x] -> Sproj (int n, int offset, int x, None)
-  | List [Atom "sproj"; n; offset; x; c] ->
-    Sproj (int n, int offset, int x, Some (ctor c))
+  | List (Atom "mk" :: c :: args) -> Mk (string c, List.map arg args)
+  | List (Atom "object" :: tag :: args) ->
+    Plain_object (int tag, List.map arg args)
+  | List (Atom "oproj" :: i :: x :: c) -> Oproj (int i, int x, ctor_name c)
+  | List (Atom "uproj" :: i :: x :: c) -> Uproj (int i, int x, ctor_name c)
+  | List (Atom "sproj" :: n :: offset :: x :: c) ->
+    Sproj (int n, int offset, int x, ctor_name c)
+  | List [Atom "ctoridx"; type_name; x; v] ->
+    Ctor_index (string type_name, int x, value v)
   | List (Atom "fap" :: f :: args) -> Fap (string f, List.map arg args)
   | List (Atom "pap" :: f :: args) -> Pap (string f, List.map arg args)
   | List [Atom "box"; t; x] -> Box (ty t, int x)
@@ -351,20 +359,15 @@ let value = function
   | List [Atom "unsupported"] -> Unsupported_value "unexpected LCNF value"
   | (Atom _ | String _ | List _) as sexp -> fail "bad value %a" print_sexp sexp
 
-let ctor_shape = function
-  | List [cidx; Atom "imm"; tag] -> int cidx, Immediate, int tag
-  | List [cidx; Atom "block"; tag] -> int cidx, Block, int tag
-  | (Atom _ | String _ | List _) as sexp ->
-    fail "bad constructor shape %a" print_sexp sexp
-
 let rec code = function
   | List [Atom "let"; var; hint; t; v; k] ->
     Let ({ var = int var; hint = string hint; ty = ty t }, value v, code k)
   | List [Atom "jp"; j; List params; body; k] ->
     Jp (int j, List.map param params, code body, code k)
   | List (Atom "jmp" :: j :: args) -> Jmp (int j, List.map arg args)
-  | List (Atom "cases" :: x :: List (Atom "ctors" :: ctors) :: alts) ->
-    Cases (int x, List.map ctor_shape ctors, List.map alt alts)
+  | List (Atom "cases" :: x :: String type_name :: alts) ->
+    Cases (int x, Some type_name, List.map alt alts)
+  | List (Atom "cases" :: x :: alts) -> Cases (int x, None, List.map alt alts)
   | List [Atom "ret"; x] -> Ret (int x)
   | List [Atom "unreach"] -> Unreach
   | List [Atom "uset"; x; i; y; k] -> Uset (int x, int i, int y, code k)
@@ -374,7 +377,7 @@ let rec code = function
   | (Atom _ | String _ | List _) as sexp -> fail "bad code %a" print_sexp sexp
 
 and alt = function
-  | List [Atom "alt"; c; k] -> Alt (ctor c, code k)
+  | List [Atom "alt"; c; k] -> Alt (string c, code k)
   | List [Atom "default"; k] -> Default (code k)
   | List [Atom "unsupported"] -> Default (Unsupported "unexpected LCNF alt")
   | (Atom _ | String _ | List _) as sexp ->
@@ -417,10 +420,10 @@ let inline_attribute = function
 let read_file filename =
   let contents = In_channel.with_open_bin filename In_channel.input_all in
   match parse_sexps contents with
-  | List [Atom "lcnf"; Atom "3"; module_name] :: items ->
-    let decls, initialisers, missing =
+  | List [Atom "lcnf"; Atom "4"; module_name] :: items ->
+    let decls, inductives, initialisers, missing =
       List.fold_left
-        (fun (decls, initialisers, missing) item ->
+        (fun (decls, inductives, initialisers, missing) item ->
           match item with
           | List
               [Atom "decl"; name; Atom root; List params; result; loc; inline; b]
@@ -435,18 +438,24 @@ let read_file filename =
                 body = body b
               }
             in
-            decl :: decls, initialisers, missing
+            decl :: decls, inductives, initialisers, missing
+          | List (Atom "inductive" :: name :: ctors) ->
+            let inductive =
+              { type_name = string name; ctors = List.map ctor ctors }
+            in
+            decls, inductive :: inductives, initialisers, missing
           | List (Atom "init-order" :: names) ->
-            decls, initialisers @ List.map string names, missing
+            decls, inductives, initialisers @ List.map string names, missing
           | List [Atom "missing"; name] ->
-            decls, initialisers, string name :: missing
+            decls, inductives, initialisers, string name :: missing
           | (Atom _ | String _ | List _) as sexp ->
             fail "bad item %a" print_sexp sexp)
-        ([], [], []) items
+        ([], [], [], []) items
     in
     { module_name = string module_name;
       decls = List.rev decls;
+      inductives = List.rev inductives;
       init_order = initialisers;
       missing = List.rev missing
     }
-  | (Atom _ | String _ | List _) :: _ | [] -> fail "missing (lcnf 3 ...) header"
+  | (Atom _ | String _ | List _) :: _ | [] -> fail "missing (lcnf 4 ...) header"
