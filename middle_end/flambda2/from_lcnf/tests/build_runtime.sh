@@ -34,13 +34,13 @@
 #
 # Usage: build_runtime.sh OXCAML_ROOT DIR [RUNTIME_SOURCE_DIR]
 # (after "make boot-compiler" in OXCAML_ROOT; the runtime sources default to
-# OXCAML_ROOT/otherlibs/lean_runtime)
+# OXCAML_ROOT/lean_runtime)
 
 set -eu
 
 root=$1
 dir=$2
-runtime=${3:-$root/otherlibs/lean_runtime}
+runtime=${3:-$root/lean_runtime}
 unix=$root/otherlibs/unix
 
 ocamlopt="$root/_build/_bootinstall/bin/ocamlopt -nostdlib \
@@ -69,9 +69,9 @@ $ocamlopt -c -g unix.ml
 $ocamlopt -a -o unix.cmxa unix.cmx -cclib -lunix_stubs
 
 cp "$runtime"/*.ml "$runtime"/*.mli .
-for f in lean_nat.ml lean_io.ml lean_array.ml lean_runtime.ml lean.mli \
-  lean.ml; do
+for f in lean_nat.ml lean_io.ml lean_array.ml lean_runtime.ml lean_types.mli \
+  lean_types.ml; do
   $ocamlopt -c -O3 "$f"
 done
 $ocamlopt -a -o lean_runtime.cmxa lean_nat.cmx lean_io.cmx lean_array.cmx \
-  lean_runtime.cmx lean.cmx
+  lean_runtime.cmx lean_types.cmx

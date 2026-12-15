@@ -30,9 +30,9 @@
    written by the exporter: Lean's inductive types are OxCaml variants and
    records, and [List] is [list]. *)
 
-let nat = Lean.Nat.of_int
+let nat = Lean_types.Nat.of_int
 
-let int = Lean.Nat.to_int
+let int = Lean_types.Nat.to_int
 
 let show l = String.concat "; " (List.map (fun n -> string_of_int (int n)) l)
 
