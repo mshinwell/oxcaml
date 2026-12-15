@@ -422,9 +422,11 @@ def lower (d : Decl .pure) : M (Array (Decl .impure)) := do
     withPhase .impure (explicitBoxing.run ds)
   act.run (phase := .mono)
 
-/-- The name of the OxCaml compilation unit for a Lean module. -/
+/-- The name of the OxCaml compilation unit for a Lean module: the components
+of its name separated by double underscores, as Dune names the modules of a
+library. [Init.Data.List.Basic] is [Init__Data__List__Basic]. -/
 def unitName (modName : Name) : String :=
-  "_".intercalate (modName.components.map fun c => (c.toString (escape := false)).capitalize)
+  ("__".intercalate (modName.components.map (·.toString (escape := false)))).capitalize
 
 /-- The unit that provides a declaration, when it is not compiled with the
 current module. -/
@@ -1019,7 +1021,7 @@ def exportModule (modName : Name) (out : System.FilePath) : CoreM (Array Name) :
   let mut located := #[]
   for (n, _) in env.constants.toList do
     if env.getModuleIdxFor? n == some modIdx then
-      let isAction := isIOUnitInitFn env n
+      let isAction := isIOUnitInitFn env n || isIOUnitBuiltinInitFn env n
       if isAction || (← initFn? n).isSome then
         let line := (← findDeclarationRanges? n).map (·.range.pos.line) |>.getD 0
         located := located.push (line, n, isAction)
