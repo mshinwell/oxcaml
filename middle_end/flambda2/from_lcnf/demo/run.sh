@@ -45,24 +45,21 @@ ocamlopt="$root/_build/_bootinstall/bin/ocamlopt -nostdlib \
   -I $root/_build/default/stdlib/build -I $root/_build/default/runtime"
 
 cp "$here/Demo.lean" "$here/main.ml" "$work"
-runtime=$root/otherlibs/lean_runtime
-cp "$runtime"/*.ml "$runtime"/*.mli "$work"
 cd "$work"
+# The Unix library and the runtime, in their own directory.
+sh "$here/../tests/build_runtime.sh" "$root" runtime
+ocamlopt="$ocamlopt -I $(pwd)/runtime"
 
 PATH="$lean_bin:$PATH" lean -o Demo.olean Demo.lean
 # Demo and every module of Lean's libraries that it refers to: each is a unit.
 PATH="$lean_bin:$PATH" LEAN_PATH=. \
   lean --run "$here/../export/LcnfExport.lean" --closure . Demo
 
-for f in lean_nat.ml lean_io.ml lean_array.ml lean_runtime.ml lean.mli \
-  lean.ml; do
-  $ocamlopt -c -O3 "$f"
-done
 for unit in $(cat ORDER); do
   $ocamlopt -c "$unit.mli"
   $ocamlopt -c -O3 "$unit.lcnf"
 done
 $ocamlopt -c -O3 main.ml
-$ocamlopt -o demo.exe stdlib.cmxa lean_nat.cmx lean_io.cmx lean_array.cmx \
-  lean_runtime.cmx lean.cmx $(sed 's/$/.cmx/' ORDER) main.cmx
+$ocamlopt -o demo.exe stdlib.cmxa unix.cmxa lean_runtime.cmxa \
+  $(sed 's/$/.cmx/' ORDER) main.cmx
 ./demo.exe

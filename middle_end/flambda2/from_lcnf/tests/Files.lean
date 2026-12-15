@@ -113,6 +113,45 @@ def main : IO Unit := do
   IO.println s!"cwd {(← IO.FS.realPath ".") == (← IO.currentDir)}"
   let walked ← dir.walkDir
   IO.println s!"walked {walked.size}"
+  -- Sizes, links, access rights, renaming without replacing and locks.
+  let sized := dir / "sized.txt"
+  let linked := dir / "linked.txt"
+  IO.FS.writeFile sized "0123456789"
+  let md ← sized.metadata
+  IO.println s!"sized {md.byteSize} links {md.numLinks}"
+  IO.println s!"time {decide (md.modified.sec > 0)} {
+    decide (md.accessed.sec > 0)}"
+  IO.FS.hardLink sized linked
+  IO.println s!"linked {(← sized.metadata).numLinks} {
+    ← IO.FS.readFile linked}"
+  attempt "hardLink existing" (do IO.FS.hardLink sized linked; pure "")
+  attempt "hardLink missing"
+    (do IO.FS.hardLink (dir / "missing") (dir / "other"); pure "")
+  let subLinks := (← (dir / "sub").metadata).numLinks
+  IO.println s!"dir links {decide (subLinks ≥ 2)}"
+  IO.println s!"symlink metadata {(← sized.symlinkMetadata).type == .file}"
+  IO.setAccessRights sized { user := { read := true } }
+  attempt "write read-only" (do IO.FS.writeFile sized "x"; pure "")
+  IO.setAccessRights sized { user := { read := true, write := true } }
+  IO.FS.writeFile sized "writable"
+  attempt "chmod missing"
+    (do IO.setAccessRights (dir / "missing") {}; pure "")
+  IO.FS.renameIfNew sized (dir / "fresh.txt")
+  attempt "renameIfNew existing"
+    (do IO.FS.renameIfNew (dir / "fresh.txt") linked; pure "")
+  IO.println s!"fresh {← IO.FS.readFile (dir / "fresh.txt")} {
+    ← sized.pathExists}"
+  IO.FS.renameIfNew (dir / "sub" / "deeper") (dir / "deeper")
+  IO.println s!"renamed dir {← (dir / "deeper").isDir}"
+  IO.FS.withFile (dir / "fresh.txt") .readWrite fun h => do
+    h.lock
+    h.unlock
+    IO.println s!"tryLock {← h.tryLock}"
+    h.unlock
+    h.lock (exclusive := false)
+    IO.println s!"shared tryLock {← h.tryLock (exclusive := false)}"
+    h.unlock
+    IO.println s!"after locks {← h.getLine}"
   -- Errors.
   attempt "missing" (IO.FS.readFile (dir / "missing"))
   attempt "directory" (IO.FS.readFile dir)

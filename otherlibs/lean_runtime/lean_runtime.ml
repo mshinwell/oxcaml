@@ -1700,6 +1700,22 @@ let[@inline] fmaf x y z = c_fmaf x y z
 let lean_io_read_dir path =
   Result.map lean_array_mk (read_dir_entries path)
 
+(* Lean's [IO.Process.SpawnArgs]. *)
+type spawn_args =
+  { stdio : stdio_config;
+    cmd : string;
+    args : string lean_array;
+    cwd : string option;
+    env : (string * string option) lean_array;
+    inherit_env : int#;
+    setsid : int#
+  }
+
+let lean_io_process_spawn (a : spawn_args) =
+  spawn a.stdio ~cmd:a.cmd ~args:(lean_array_to_list a.args) ~cwd:a.cwd
+    ~env:(lean_array_to_list a.env) ~inherit_env:(tag a.inherit_env <> 0)
+    ~setsid:(tag a.setsid <> 0)
+
 (* Object identity *)
 
 let[@inline] lean_is_scalar (x : 'a) = of_bool (Obj.is_int (Obj.repr x))
@@ -1738,3 +1754,6 @@ let lean_version_get_is_release () = of_bool false
 let lean_version_get_special_desc () = "nightly-2026-12-14"
 
 let lean_get_githash () = "253896bd3a512273d1a65f9a2c1e137725feff79"
+
+(* The target of that version of Lean, as [lean --version] gives it. *)
+let lean_system_platform_target () = "arm64-apple-darwin24.6.0"

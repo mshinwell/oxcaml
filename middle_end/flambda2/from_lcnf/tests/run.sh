@@ -69,12 +69,10 @@ fi
 mkdir -p "$work"
 cd "$work" || exit 2
 
+# The Unix library and the runtime, in their own directory.
 runtime=${LEAN_RUNTIME_DIR:-$root/otherlibs/lean_runtime}
-cp "$runtime"/*.ml "$runtime"/*.mli .
-for f in lean_nat.ml lean_io.ml lean_array.ml lean_runtime.ml lean.mli \
-  lean.ml; do
-  $ocamlopt -c -O3 "$f" || exit 2
-done
+sh "$here/build_runtime.sh" "$root" runtime "$runtime" || exit 2
+ocamlopt="$ocamlopt -I $(pwd)/runtime"
 
 failed=0
 lower() {
@@ -137,10 +135,8 @@ let () =
 END
     fi
     $ocamlopt -c "${unit}_main.ml"
-    $ocamlopt -o "$unit.exe" stdlib.cmxa lean_nat.cmx lean_io.cmx \
-      lean_array.cmx \
-      lean_runtime.cmx lean.cmx $units "${unit}_main.cmx" \
-      2> "$unit.link.log"
+    $ocamlopt -o "$unit.exe" stdlib.cmxa unix.cmxa lean_runtime.cmxa \
+      $units "${unit}_main.cmx" 2> "$unit.link.log"
     "./$unit.exe" < "$input" > "$test.actual" 2> "$test.stderr" \
       || exit 1
     diff "$test.expected" "$test.actual" > "$test.diff"
