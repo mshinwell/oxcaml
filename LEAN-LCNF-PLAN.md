@@ -99,7 +99,12 @@ Other points:
   are the only things defined in more than one unit.
 - A declaration with unboxed or void parameters, or an unboxed result, is
   exported in its `_boxed` version (Lean generates these).
-  the runtime tag is no longer Lean's constructor index.
+- The exporter reports Lean's facts only: constructors are named in the code,
+  and each unit carries a table of the inductive types it mentions, with
+  Lean's layouts. The translator numbers the constructors. Lean's
+  `T.ctorIdx` reads the object tag, which is not the constructor index here,
+  so that operation is exported as "constructor index of x at type T" and
+  expanded by the translator.
 - Anything unsupported is reported on stderr and compiled to `Invalid`.
 
 ### Interface generation
@@ -206,6 +211,22 @@ error-number table has a Linux column that has never run).
 - **Performance** of the runtime has not been looked at beyond the array
   loops.
 
+### 4.1a Parallel tasks (after the remaining runtime gaps)
+
+Lean's `Task` is to run on OxCaml domains: a pool of domains with a work
+queue, tasks as cells with a mutex and condition variable, using only the
+standard library (`Domain`, `Mutex`, `Condition`, `Atomic`); other
+parallelism libraries are avoided for their dependencies. The runtime's own
+source is to use the `portable` and `contended` modes so that the type
+checker enforces its sharing rules.
+
+- Versioned arrays are not safe across domains. As Lean does when a task is
+  spawned, walk what is reachable from the task's closure and mark each array
+  as shared, so that a later update of it copies.
+- `IO.Ref` needs Lean's atomic behaviour once shared; `Thunk` needs an atomic
+  state; the runtime's globals (clock, standard streams, random generator)
+  need protecting.
+
 ### 4.2 Interface
 
 - Alias modules, so that OxCaml code can write `Init.Data.List.Basic.foo`
@@ -256,9 +277,9 @@ allocation.
 
 ### 4.6 Driver, exporter and testing
 
-- **Exporter simplification.** In progress: the interface generator in its
-  own file, and constructor numbering decided by the translator from a table
-  of inductive types. Later, perhaps: export before lowering and lower in
+- **Exporter.** `LcnfExport.lean` (about 550 lines) exports code;
+  `LcnfInterface.lean` (about 580 lines) chooses what is exported to OxCaml
+  and writes the `.mli`. Later, perhaps: export before lowering and lower in
   OxCaml (notes).
 - **How `ocamlopt` gets the LCNF.** A file works. Alternatives: a pipe, or
   `ocamlopt` running `lean` itself.
@@ -286,8 +307,7 @@ All pass (`from_lcnf/tests/run.sh`, arm64 macOS):
 
 ## 6. Suggested order from here
 
-1. Finish the exporter simplification.
-2. A substantial existing Lean program, to find what is missing.
-3. A prebuilt library of Lean's `Init` and `Std`, and a generated `main`.
-4. Tests in the testsuite; Linux.
-5. Review the array scheme.
+1. A substantial existing Lean program, to find what is missing.
+2. A prebuilt library of Lean's `Init` and `Std`, and a generated `main`.
+3. Tests in the testsuite; Linux.
+4. Review the array scheme.
