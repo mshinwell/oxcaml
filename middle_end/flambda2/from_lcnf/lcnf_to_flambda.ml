@@ -1496,6 +1496,28 @@ let run_io_action t env name ~(body : Simple.t -> RE.t) =
   | Call _, None ->
     unsupported t "initialiser %s" name
 
+(** Every domain can reach a constant, so the runtime is told of each one that
+    is an object when it has been computed, as Lean's initialisers call
+    [lean_mark_persistent]: it marks the arrays, references and so on that the
+    constant refers to as shared. (The result of an [initialize] action is
+    handled by [lean_run_init].) [body] receives the constant. *)
+let mark_persistent t env (ty : L.ty) value ~(body : Simple.t -> RE.t) =
+  match ty, runtime_field "lean_mark_persistent" with
+  | (Object | Tobject), Some mark ->
+    let cont = Continuation.create ~name:"persistent" () in
+    let marked, param = fresh_param "persistent" KS.any_value in
+    let_cont cont [param]
+      ~handler:(body (Simple.var marked))
+      ~body:
+        (create_apply t env
+           (closure_call' ~callee:(Runtime_field mark) [value])
+           ~continuation:cont)
+  | (Object | Tobject), None
+  | ( ( Tagged | Erased | Void | Uint8 | Uint16 | Uint32 | Uint64 | Usize
+      | Float | Float32 ),
+      _ ) ->
+    body value
+
 (** A constant is computed when the module is initialised and stored (boxed if
     necessary) in a one-field block. [body] receives the stored value. *)
 let define_constant t env (decl : L.decl) symbol constant_body
@@ -1512,8 +1534,9 @@ let define_constant t env (decl : L.decl) symbol constant_body
   | Compute constant_code ->
     let cont = Continuation.create ~name:"constant" () in
     let var, param = fresh_param decl.name (kind_of_ty decl.result) in
+    let share value = mark_persistent t env decl.result value ~body:store in
     let_cont cont [param]
-      ~handler:(bind_boxed t env decl.result (Simple.var var) ~body:store)
+      ~handler:(bind_boxed t env decl.result (Simple.var var) ~body:share)
       ~body:(code t { env with return_continuation = cont } constant_code)
 
 (** The things defined by this unit, which stay available to units compiled from

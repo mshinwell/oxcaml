@@ -28,8 +28,8 @@
 
 # Compiles the Unix library and the Lean runtime with the boot compiler,
 # which has no Unix library of its own (dune builds it in the main context
-# only), into DIR: unix.cmxa, libunix_stubs.a, lean_runtime.cmxa and their
-# interfaces. Programs are then linked with
+# only), into DIR: unix.cmxa, libunix_stubs.a, lean_runtime.cmxa,
+# liblean_runtime_stubs.a and their interfaces. Programs are then linked with
 #   ocamlopt -I DIR unix.cmxa lean_runtime.cmxa ...
 #
 # Usage: build_runtime.sh OXCAML_ROOT DIR [RUNTIME_SOURCE_DIR]
@@ -68,8 +68,13 @@ $ocamlopt -c -g unix.mli
 $ocamlopt -c -g unix.ml
 $ocamlopt -a -o unix.cmxa unix.cmx -cclib -lunix_stubs
 
-cp "$runtime"/*.ml "$runtime"/*.mli .
-modules="lean_nat lean_sarray lean_io lean_array lean_expr lean_runtime"
+cp "$runtime"/*.ml "$runtime"/*.mli "$runtime"/*.c .
+$cc -c -O2 -fno-strict-aliasing -fwrapv -I "$root/runtime" \
+  -o lean_spawn.o lean_spawn.c
+ar rc liblean_runtime_stubs.a lean_spawn.o
+ranlib liblean_runtime_stubs.a
+modules="lean_mark lean_nat lean_sarray lean_array lean_share lean_ref lean_thunk \
+  lean_task lean_io lean_expr lean_runtime"
 objects=
 for m in $modules; do
   $ocamlopt -c -O3 "$m.ml"
@@ -77,4 +82,5 @@ for m in $modules; do
 done
 $ocamlopt -c -O3 lean_types.mli
 $ocamlopt -c -O3 lean_types.ml
-$ocamlopt -a -o lean_runtime.cmxa $objects lean_types.cmx
+$ocamlopt -a -o lean_runtime.cmxa $objects lean_types.cmx \
+  -cclib -llean_runtime_stubs

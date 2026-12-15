@@ -1461,11 +1461,11 @@ let[@inline] lean_sarray_propagate_mark (_ : (_, _) Lean_sarray.t)
 
 (* Thunks *)
 
-let lean_mk_thunk (f : unit -> 'a) = Lazy.from_fun f
+let lean_mk_thunk (f : unit -> 'a) = Lean_thunk.make f
 
-let lean_thunk_pure (x : 'a) = Lazy.from_val x
+let lean_thunk_pure (x : 'a) = Lean_thunk.pure x
 
-let[@inline] lean_thunk_get_own (t : 'a Lazy.t) = Lazy.force t
+let[@inline] lean_thunk_get_own (t : 'a Lean_thunk.t) = Lean_thunk.force t
 
 (* Names *)
 
@@ -1540,9 +1540,9 @@ let lean_dbg_stack_trace (f : unit -> 'a) = f ()
 
 (* The runtime and the platform *)
 
-let lean_runtime_mark_persistent (a : 'a) = a
+let lean_runtime_mark_persistent (a : 'a) = Lean_share.persist a
 
-let lean_runtime_mark_multi_threaded (a : 'a) = a
+let lean_runtime_mark_multi_threaded (a : 'a) = Lean_share.persist a
 
 let lean_runtime_forget (_ : 'a) = ()
 
@@ -1562,12 +1562,11 @@ let lean_system_platform_windows () = of_bool Sys.win32
 let lean_system_platform_emscripten () = of_bool false
 
 let is_osx =
-  lazy ((not Sys.win32) && Sys.file_exists "/System/Library/CoreServices")
+  (not Sys.win32) && Sys.file_exists "/System/Library/CoreServices"
 
-let lean_system_platform_osx () = of_bool (Lazy.force is_osx)
+let lean_system_platform_osx () = of_bool is_osx
 
-let lean_system_platform_linux () =
-  of_bool ((not Sys.win32) && not (Lazy.force is_osx))
+let lean_system_platform_linux () = of_bool ((not Sys.win32) && not is_osx)
 
 let lean_runtime_deep_copy (a : 'a) = a
 

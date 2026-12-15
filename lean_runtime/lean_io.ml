@@ -93,7 +93,7 @@ type error_kind =
   | Other
 
 (* Some [errno] values differ between Linux and macOS. *)
-let linux = lazy (Sys.file_exists "/proc/self")
+let linux = Sys.file_exists "/proc/self"
 
 (* For each [Unix.error]: [errno] on macOS and on Linux, libuv's description
    (which Lean uses) and the constructor that Lean's [decode_io_error]
@@ -200,7 +200,7 @@ let decode_unix_error ?file (error : Unix.error) =
   | _ -> (
     match List.find_opt (fun (e, _, _, _, _) -> e = error) unix_errors with
     | Some (_, macos, linux_code, details, kind) ->
-      let code = if Lazy.force linux then linux_code else macos in
+      let code = if linux then linux_code else macos in
       make_error kind file code details
     | None -> Other_error (Unix.error_message error, untag 0))
 
@@ -269,22 +269,18 @@ let[@inline] protect ?file f : _ io =
 
 (* References *)
 
-let[@inline] lean_st_mk_ref (a : Obj.t) = ref a
+let[@inline] lean_st_mk_ref (a : Obj.t) = Lean_ref.make a
 
-let[@inline] lean_st_ref_get (r : Obj.t ref) = !r
+let[@inline] lean_st_ref_get (r : Lean_ref.t) = Lean_ref.get r
 
-let[@inline] lean_st_ref_put (r : Obj.t ref) (a : Obj.t) = r := a
+let[@inline] lean_st_ref_put (r : Lean_ref.t) (a : Obj.t) = Lean_ref.put r a
 
-(* There is no ownership to take. *)
-let[@inline] lean_st_ref_take (r : Obj.t ref) = !r
+let[@inline] lean_st_ref_take (r : Lean_ref.t) = Lean_ref.take r
 
-let[@inline] lean_st_ref_ptr_eq (a : Obj.t ref) (b : Obj.t ref) =
+let[@inline] lean_st_ref_ptr_eq (a : Lean_ref.t) (b : Lean_ref.t) =
   untag (Bool.to_int (a == b))
 
-let[@inline] lean_st_ref_swap (r : Obj.t ref) (a : Obj.t) =
-  let old = !r in
-  r := a;
-  old
+let[@inline] lean_st_ref_swap (r : Lean_ref.t) (a : Obj.t) = Lean_ref.swap r a
 
 (* Streams: Lean's [IO.FS.Stream], field for field. *)
 
@@ -371,28 +367,55 @@ let input_stream channel =
     is_tty = (fun () -> In_channel.isatty channel)
   }
 
-let stdin_stream = ref (input_stream In_channel.stdin)
+(* The standard streams belong to the domain, as in Lean they belong to the
+   thread: replacing one does not affect the tasks that other domains run.
+   A stream is kept as a [Lean_share.t] that only its domain ever sees, and
+   is made when the domain first asks for it. *)
+type stream_key = Lean_share.t option Atomic.t Domain.Safe.DLS.key
 
-let stdout_stream = ref (output_stream Out_channel.stdout)
+let stream_key () : stream_key =
+  Domain.Safe.DLS.new_key (fun () -> Atomic.make None)
 
-let stderr_stream = ref (output_stream Out_channel.stderr)
+let stdin_stream = stream_key ()
 
-let lean_get_stdin () = !stdin_stream
+let stdout_stream = stream_key ()
 
-let lean_get_stdout () = !stdout_stream
+let stderr_stream = stream_key ()
 
-let lean_get_stderr () = !stderr_stream
+let[@inline] local_stream (stream : stream) =
+  Some (Lean_share.local (Obj.repr stream))
 
-let[@inline] set stream_ref stream =
-  let old = !stream_ref in
-  stream_ref := stream;
+let current (key : stream_key) (default : unit -> stream) : stream =
+  let cell = Domain.Safe.DLS.get key in
+  match Atomic.get cell with
+  | Some stream -> Obj.obj (Lean_share.get stream)
+  | None ->
+    let stream = default () in
+    Atomic.set cell (local_stream stream);
+    stream
+
+let default_stdin () = input_stream In_channel.stdin
+
+let default_stdout () = output_stream Out_channel.stdout
+
+let default_stderr () = output_stream Out_channel.stderr
+
+let lean_get_stdin () = current stdin_stream default_stdin
+
+let lean_get_stdout () = current stdout_stream default_stdout
+
+let lean_get_stderr () = current stderr_stream default_stderr
+
+let set (key : stream_key) default (stream : stream) : stream =
+  let old = current key default in
+  Atomic.set (Domain.Safe.DLS.get key) (local_stream stream);
   old
 
-let lean_get_set_stdin stream = set stdin_stream stream
+let lean_get_set_stdin stream = set stdin_stream default_stdin stream
 
-let lean_get_set_stdout stream = set stdout_stream stream
+let lean_get_set_stdout stream = set stdout_stream default_stdout stream
 
-let lean_get_set_stderr stream = set stderr_stream stream
+let lean_get_set_stderr stream = set stderr_stream default_stderr stream
 
 (* Handles: Lean's [IO.FS.Handle]. A handle has an input channel if it can
    read and an output channel if it can write, each with its own file
@@ -414,19 +437,19 @@ type handle =
   }
 
 (* The number of open pipes to the standard input of child processes. *)
-let child_inputs = ref 0
+let child_inputs = Atomic.make 0
 
 let close handle =
   Option.iter In_channel.close_noerr handle.input;
   Option.iter
     (fun output ->
-      if handle.pipe then decr child_inputs;
+      if handle.pipe then Atomic.decr child_inputs;
       Out_channel.close_noerr output)
     handle.output
 
 let make_handle ?(pipe = false) ~input ~output () =
   let handle = { input; output; reading = true; pipe } in
-  if pipe && Option.is_some output then incr child_inputs;
+  if pipe && Option.is_some output then Atomic.incr child_inputs;
   Gc.finalise close handle;
   handle
 
@@ -434,7 +457,7 @@ let make_handle ?(pipe = false) ~input ~output () =
    a child is open, the pipes that are unreachable are closed by collecting
    them: the child may be waiting for the end of its input. *)
 let wait_for_pipe channel () =
-  if !child_inputs > 0
+  if Atomic.get child_inputs > 0
   then
     match Unix.select [Unix.descr_of_in_channel channel] [] [] 0. with
     | [], _, _ -> Gc.full_major ()
@@ -745,12 +768,16 @@ let lean_io_getenv name =
 
 (* [Unix] has no monotonic clock: this is the time of day, in
    microseconds, prevented from going backwards. *)
-let last_time = ref 0.
+let last_time = Atomic.make 0.
 
-let now () =
+let rec now () =
   let t = Unix.gettimeofday () in
-  if t > !last_time then last_time := t;
-  !last_time
+  let last = Atomic.get last_time in
+  if t <= last
+  then last
+  else if Atomic.compare_and_set last_time last t
+  then t
+  else now ()
 
 let now_nanos () = Float.to_int (now () *. 1e9)
 
@@ -797,11 +824,11 @@ let lean_io_timeit message (f : unit -> 'a io) =
 (* Allocations are not profiled. *)
 let lean_io_allocprof (_message : string) (f : unit -> 'a io) = f ()
 
-let initializing = ref true
+let initializing = Atomic.make true
 
-let lean_io_mark_end_initialization () = initializing := false
+let lean_io_mark_end_initialization () = Atomic.set initializing false
 
-let lean_io_initializing () = untag (Bool.to_int !initializing)
+let lean_io_initializing () = untag (Bool.to_int (Atomic.get initializing))
 
 (* There are no heartbeats, which count allocations in Lean. *)
 let lean_io_get_num_heartbeats () = Lean_nat.nat_of_int 0
@@ -849,7 +876,7 @@ type child =
 
 (* Lean ignores [SIGPIPE], so that writing to a child that has exited is an
    error rather than the end of the program. *)
-let ignore_sigpipe = lazy (Sys.Safe.set_signal Sys.sigpipe Signal_ignore)
+let ignore_sigpipe () = Sys.Safe.set_signal Sys.sigpipe Signal_ignore
 
 let is_env_var_name name = name <> "" && not (String.contains name '=')
 
@@ -880,46 +907,28 @@ let child_environment ~from_parent changes =
   in
   Array.of_list (List.map (fun (n, v) -> n ^ "=" ^ v) vars)
 
-(* Runs in the child, after [fork]: never returns. A failure is sent to the
-   parent through [report]. *)
-let exec_child ~report ~(ends : Unix.file_descr option array) ~modes ~cmd
-    ~args ~cwd ~env ~setsid =
-  match
-    Array.iteri
-      (fun i mode ->
-        let target = [| Unix.stdin; Unix.stdout; Unix.stderr |].(i) in
-        match mode, ends.(i) with
-        | 0, Some fd -> Unix.dup2 ~cloexec:false fd target
-        | 2, _ ->
-          let flags = if i = 0 then [Unix.O_RDONLY] else [Unix.O_WRONLY] in
-          let fd = Unix.openfile "/dev/null" flags 0 in
-          Unix.dup2 ~cloexec:false fd target;
-          Unix.close fd
-        | _ -> ())
-      modes;
-    Option.iter Unix.chdir cwd;
-    if setsid then ignore (Unix.setsid () : int);
-    Sys.Safe.set_signal Sys.sigpipe Signal_default;
-    let argv = Array.of_list (cmd :: args) in
-    match env with
-    | None -> Unix.execvp cmd argv
-    | Some env -> Unix.execvpe cmd argv env
-  with
-  | _ -> Unix._exit 127
-  | exception Unix.Unix_error (error, _, _) ->
-    let message = Marshal.to_bytes (error : Unix.error) [] in
-    (try ignore (Unix.write report message 0 (Bytes.length message) : int)
-     with Unix.Unix_error _ -> ());
-    Unix._exit 127
-  | exception _ -> Unix._exit 127
+(* Starts the child, whose standard streams are [fds], and returns its
+   process identifier, or the negation of [errno]. See [lean_spawn.c]: the
+   child cannot be made with [Unix.fork], which fails once there are other
+   domains. *)
+external spawn_process :
+  string ->
+  string array ->
+  string array option ->
+  string option ->
+  Unix.file_descr array ->
+  bool ->
+  int = "lean_spawn_process_bytecode" "lean_spawn_process"
 
-let rec read_all fd buffer chunk =
-  match Unix.read fd chunk 0 (Bytes.length chunk) with
-  | 0 -> Buffer.contents buffer
-  | n ->
-    Buffer.add_subbytes buffer chunk 0 n;
-    read_all fd buffer chunk
-  | exception Unix.Unix_error (EINTR, _, _) -> read_all fd buffer chunk
+let error_of_errno code : Unix.error =
+  match
+    List.find_opt
+      (fun (_, macos, linux_code, _, _) ->
+        code = if linux then linux_code else macos)
+      unix_errors
+  with
+  | Some (error, _, _, _, _) -> error
+  | None -> EUNKNOWNERR code
 
 let rec waitpid flags pid =
   try Unix.waitpid flags pid
@@ -970,11 +979,10 @@ let spawn config ~cmd ~args ~cwd ~env ~inherit_env ~setsid : child io =
   let modes =
     [| tag config.stdin_mode; tag config.stdout_mode; tag config.stderr_mode |]
   in
-  (* Pipes [0] to [2] are for the piped streams: the child reads from the
-     first end of that of its standard input and writes to the second end of
-     the others. The child reports a failure to run the command on the
-     last pipe. *)
-  let pipes = Array.make 4 None in
+  (* The pipes are for the piped streams: the child reads from the first end
+     of that of its standard input and writes to the second end of the
+     others. *)
+  let pipes = Array.make 3 None in
   let child_end i =
     Option.map (fun (r, w) -> if i = 0 then r else w) pipes.(i)
   in
@@ -986,7 +994,6 @@ let spawn config ~cmd ~args ~cwd ~env ~inherit_env ~setsid : child io =
       (fun i mode ->
         if mode = 0 then pipes.(i) <- Some (Unix.pipe ~cloexec:true ()))
       modes;
-    pipes.(3) <- Some (Unix.pipe ~cloexec:true ());
     let env =
       if inherit_env && env = []
       then None
@@ -994,52 +1001,58 @@ let spawn config ~cmd ~args ~cwd ~env ~inherit_env ~setsid : child io =
     in
     Out_channel.flush Out_channel.stdout;
     Out_channel.flush Out_channel.stderr;
-    match Unix.fork () with
-    | 0 ->
-      exec_child
-        ~report:(Option.get (child_end 3))
-        ~ends:(Array.init 3 child_end) ~modes ~cmd ~args ~cwd ~env ~setsid
-    | pid -> pid
+    let null = ref [] in
+    let fd i mode =
+      match mode, child_end i with
+      | 0, Some fd -> fd
+      | 2, _ ->
+        let flags = if i = 0 then [Unix.O_RDONLY] else [Unix.O_WRONLY] in
+        let fd = Unix.openfile "/dev/null" (O_CLOEXEC :: flags) 0 in
+        null := fd :: !null;
+        fd
+      | _ -> [| Unix.stdin; Unix.stdout; Unix.stderr |].(i)
+    in
+    let fds = Array.mapi fd modes in
+    let pid =
+      spawn_process cmd (Array.of_list (cmd :: args)) env cwd fds setsid
+    in
+    List.iter close_noerr !null;
+    if pid < 0
+    then raise (Unix.Unix_error (error_of_errno (-pid), "exec", cmd))
+    else pid
+  in
+  let close_child_ends () =
+    for i = 0 to 2 do
+      Option.iter close_noerr (child_end i)
+    done
   in
   let finish pid =
-    for i = 0 to 3 do
-      Option.iter close_noerr (child_end i)
-    done;
-    let report = Option.get (parent_end 3) in
-    let failure = read_all report (Buffer.create 64) (Bytes.create 64) in
-    close_noerr report;
-    if failure = ""
-    then
-      Ok
-        { child_stdin = parent_stream 0 (parent_end 0);
-          child_stdout = parent_stream 1 (parent_end 1);
-          child_stderr = parent_stream 2 (parent_end 2);
-          process = { pid; group = setsid; exit_code = None }
-        }
-    else (
-      ignore (waitpid [] pid : int * Unix.process_status);
-      for i = 0 to 2 do
-        Option.iter close_noerr (parent_end i)
-      done;
-      Error (spawn_error ~cmd ~cwd (Marshal.from_string failure 0)))
+    close_child_ends ();
+    Ok
+      { child_stdin = parent_stream 0 (parent_end 0);
+        child_stdout = parent_stream 1 (parent_end 1);
+        child_stderr = parent_stream 2 (parent_end 2);
+        process = { pid; group = setsid; exit_code = None }
+      }
+  in
+  let failed error =
+    Array.iter
+      (Option.iter (fun (r, w) ->
+           close_noerr r;
+           close_noerr w))
+      pipes;
+    error
   in
   match List.find_opt (fun s -> String.contains s '\000') strings with
   | Some s -> Error (nul_error s)
   | None -> (
-    Lazy.force ignore_sigpipe;
-    match protect start with
-    | Ok pid -> (
-      match finish pid with
-      | result -> result
-      | exception Unix.Unix_error (error, _, _) ->
-        Error (decode_unix_error error))
-    | Error _ as error ->
-      Array.iter
-        (Option.iter (fun (r, w) ->
-             close_noerr r;
-             close_noerr w))
-        pipes;
-      error)
+    ignore_sigpipe ();
+    match start () with
+    | pid -> finish pid
+    | exception Unix.Unix_error (error, "exec", _) ->
+      failed (Error (spawn_error ~cmd ~cwd error))
+    | exception Unix.Unix_error (error, _, _) ->
+      failed (Error (decode_unix_error error)))
 
 (* Codes of the signals that [Sys] names, on macOS and on Linux. *)
 let signals =
@@ -1055,7 +1068,7 @@ let signals =
 let signal_code signal =
   match List.find_opt (fun (s, _, _) -> s = signal) signals with
   | Some (_, macos, linux_code) ->
-    if Lazy.force linux then linux_code else macos
+    if linux then linux_code else macos
   | None -> signal
 
 (* As in Lean, a child killed by a signal exits with 128 plus its code. *)
@@ -1110,125 +1123,64 @@ let lean_io_process_child_take_stdin (_ : stdio_config) child =
   Ok (child.child_stdin, { child with child_stdin = Obj.repr () })
 
 (* [exit] flushes the channels, as C's [exit] flushes [stdio]. *)
-let lean_io_exit code = exit (tag code)
+let lean_io_exit code =
+  Lean_task.exit_without_waiting ();
+  exit (tag code)
 
 external sys_exit : int -> 'a = "caml_sys_exit"
 
 let lean_io_force_exit code = sys_exit (tag code)
 
-(* Tasks. Each task is run to completion when it is created, so no task is
-   ever cancelled and the priorities and the [sync] flags make no
-   difference. The exception is the task of a promise, which is finished by
-   resolving the promise: until then, tasks made from it wait for it, and
-   getting its value fails, as nothing else can be running that would
-   resolve it. A promise that is dropped is never resolved.
+(* Tasks and promises: see [Lean_task]. As in Lean, a program calls
+   [lean_init_task_manager] once its modules are initialised, and tasks run
+   where they are created until it does. *)
 
-   A finished task is Lean's [Task.pure], a block of one field. A task that
-   was made waiting has more fields, the first being its value once it has
-   one. *)
+let lean_init_task_manager = Lean_task.init
 
-type 'a task = { value : 'a }
+let lean_finalize_task_manager = Lean_task.finalize
 
-type 'a waiting_task =
-  { mutable result : 'a;
-    mutable waiting : ('a -> unit) list;
-    mutable finished : bool
-  }
+let lean_task_pure (value : 'a) : 'a Lean_task.t =
+  Lean_task.pure (Obj.repr value)
 
-type 'a task_state =
-  | Finished of 'a
-  | Waiting of 'a waiting_task
+let[@inline] priority (prio : Lean_nat.nat) = Lean_task.priority_of_nat prio
 
-let[@inline] task_state (t : 'a task) =
-  if Obj.size (Obj.repr t) = 1
-  then Finished t.value
-  else
-    let w : 'a waiting_task = Obj.magic t in
-    if w.finished then Finished w.result else Waiting w
+let[@inline] sync (flag : int#) = tag flag <> 0
 
-let new_waiting_task () : 'a task =
-  Obj.magic { result = Obj.repr 0; waiting = []; finished = false }
+let lean_task_spawn (f : unit -> 'a) prio =
+  Lean_task.spawn f ~priority:(priority prio)
 
-let finish_task (t : 'a task) (value : 'a) =
-  match task_state t with
-  | Finished _ -> ()
-  | Waiting w ->
-    let waiting = List.rev w.waiting in
-    w.result <- value;
-    w.finished <- true;
-    w.waiting <- [];
-    List.iter (fun k -> k value) waiting
+let lean_task_get = Lean_task.get
 
-(** Calls [k] on the value of [t] when it has one, and returns the task that
-    [k] finishes. *)
-let task_then (t : 'a task) (k : 'a -> 'b task) : 'b task =
-  match task_state t with
-  | Finished value -> k value
-  | Waiting w ->
-    let result = new_waiting_task () in
-    let forward value =
-      let next = k value in
-      match task_state next with
-      | Finished value -> finish_task result value
-      | Waiting w -> w.waiting <- finish_task result :: w.waiting
-    in
-    w.waiting <- forward :: w.waiting;
-    result
+let lean_task_get_own = Lean_task.get
 
-let task_get (t : 'a task) =
-  match task_state t with
-  | Finished value -> value
-  | Waiting _ ->
-    failwith "Lean runtime: waiting for a promise that is never resolved"
+let lean_task_map f t prio flag =
+  Lean_task.map f t ~priority:(priority prio) ~sync:(sync flag)
 
-let lean_task_pure value = { value }
+let lean_task_bind t f prio flag =
+  Lean_task.bind t f ~priority:(priority prio) ~sync:(sync flag)
 
-let lean_task_spawn (f : unit -> 'a) (_prio : Lean_nat.nat) = { value = f () }
+let lean_io_as_task (act : unit -> 'a) prio =
+  Lean_task.spawn act ~priority:(priority prio)
 
-let lean_task_get t = task_get t
+let lean_io_map_task f t prio flag =
+  Lean_task.map_io f t ~priority:(priority prio) ~sync:(sync flag)
 
-let lean_task_get_own t = task_get t
+let lean_io_bind_task t f prio flag =
+  Lean_task.bind_io t f ~priority:(priority prio) ~sync:(sync flag)
 
-let lean_task_map f t (_prio : Lean_nat.nat) (_sync : int#) =
-  task_then t (fun value -> { value = f value })
+let lean_io_wait = Lean_task.get
 
-let lean_task_bind t f (_prio : Lean_nat.nat) (_sync : int#) = task_then t f
+let lean_io_wait_any = Lean_task.wait_any
 
-let lean_io_as_task (act : unit -> 'a) (_prio : Lean_nat.nat) =
-  { value = act () }
+let lean_io_cancel = Lean_task.cancel
 
-let lean_io_map_task f t (_prio : Lean_nat.nat) (_sync : int#) =
-  task_then t (fun value -> { value = f value () })
+let lean_io_get_task_state t = untag (Lean_task.state t)
 
-let lean_io_bind_task t f (_prio : Lean_nat.nat) (_sync : int#) =
-  task_then t (fun value -> f value ())
+let lean_io_promise_new = Lean_task.new_promise
 
-let lean_io_wait t = task_get t
+let lean_io_promise_resolve value promise = Lean_task.resolve promise value
 
-let lean_io_wait_any tasks =
-  let finished t =
-    match task_state t with Finished value -> Some value | Waiting _ -> None
-  in
-  match List.find_map finished tasks, tasks with
-  | Some value, _ -> value
-  | None, [] -> failwith "Lean runtime: IO.waitAny of no tasks"
-  | None, t :: _ -> task_get t
-
-let lean_io_cancel (_ : _ task) = ()
-
-(* [IO.TaskState]: waiting or finished. *)
-let lean_io_get_task_state t =
-  match task_state t with Finished _ -> untag 2 | Waiting _ -> untag 0
-
-(* Promises. A promise is the task that it resolves, whose value is
-   optional. *)
-
-let lean_io_promise_new () : Obj.t option task = new_waiting_task ()
-
-let lean_io_promise_resolve (value : Obj.t) (promise : Obj.t option task) =
-  finish_task promise (Some value)
-
-let lean_io_promise_result_opt (promise : Obj.t option task) = promise
+let lean_io_promise_result_opt = Lean_task.promise_result
 
 let lean_option_get_or_block (value : Obj.t option) =
   match value with
@@ -1238,12 +1190,11 @@ let lean_option_get_or_block (value : Obj.t option) =
       "PANIC: Promise.result!: promise has been dropped without ever being \
        resolved"
 
-let lean_io_check_canceled () = untag 0
+let lean_io_check_canceled () =
+  untag (Bool.to_int (Lean_task.check_canceled ()))
 
 (* Module initialisation *)
 
-(* Not a function of Lean's runtime: the compiler calls it on the result of
-   each action run when a module is initialised. *)
 let describe_error (error : io_error) =
   let with_file file details =
     match file with None -> details | Some file -> file ^ ": " ^ details
@@ -1271,9 +1222,16 @@ let describe_error (error : io_error) =
     with_file file details
   | Unexpected_eof -> "end of file"
 
+(* Not functions of Lean's runtime. The compiler calls [lean_run_init] on the
+   result of each action run when a module is initialised, and
+   [lean_mark_persistent] on each constant of a module when it has been
+   computed: every domain can reach these values, so they are shared (see
+   [Lean_share]). *)
+let lean_mark_persistent (value : Obj.t) = Lean_share.persist value
+
 let lean_run_init (result : Obj.t io) =
   match result with
-  | Ok value -> value
+  | Ok value -> Lean_share.persist value
   | Error error ->
     failwith
       ("Lean runtime: a module initialiser failed: " ^ describe_error error)
