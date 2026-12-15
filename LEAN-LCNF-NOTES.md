@@ -95,7 +95,7 @@ array had ever been stored in an object.
 Measured first: with copying on every update, a sieve up to 80,000 took 35s
 and 40,000 pushes took 2.2s, both clearly quadratic.
 
-`otherlibs/lean_runtime/lean_array.ml` now does neither reference counting
+`lean_runtime/lean_array.ml` now does neither reference counting
 nor static analysis:
 
 - An array is a record with a buffer. An update writes into the buffer and
