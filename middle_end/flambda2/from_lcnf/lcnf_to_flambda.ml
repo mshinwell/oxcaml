@@ -87,10 +87,13 @@ type env =
     return_continuation : Continuation.t;
     exn_continuation : Exn_continuation.t;
     alloc_region : Variable.t;
-    recursive_group : (string list * Coercion.t) option
+    recursive_group : (string list * Coercion.t) option;
         (** The declarations being defined together with the current one, and
             the coercion to apply to references to their closures (which is how
             Flambda 2 tracks recursive uses). *)
+    dbg : Debuginfo.t
+        (** That of the declaration being translated: LCNF code has no finer
+            locations. *)
   }
 
 let mangle name =
@@ -214,14 +217,14 @@ let create_let t bound named ~body =
     ~free_names_of_defining_expr:(Flambda.Named.free_names named)
     ~cost_metrics_of_defining_expr:(cost_metrics_of_named t named)
 
-let bind_prim t name prim ~(body : Simple.t -> RE.t) =
+let bind_prim t env name prim ~(body : Simple.t -> RE.t) =
   let var = Variable.create name (P.result_kind' prim) in
   let bound =
     Bound_pattern.singleton
       (Bound_var.create var Flambda_debug_uid.none Name_mode.normal)
   in
   let body = body (Simple.var var) in
-  create_let t bound (Flambda.Named.create_prim prim Debuginfo.none) ~body
+  create_let t bound (Flambda.Named.create_prim prim env.dbg) ~body
 
 let create_static_let t patterns static_consts ~body =
   create_let t
@@ -244,25 +247,27 @@ let heap env = Alloc_mode.For_allocations.heap ~alloc_region:env.alloc_region
 
 let bind_boxed t env (ty : L.ty) simple ~body =
   let box boxable =
-    bind_prim t "boxed" (Unary (Box_number (boxable, heap env), simple)) ~body
+    bind_prim t env "boxed"
+      (Unary (Box_number (boxable, heap env), simple))
+      ~body
   in
   match ty with
   | Object | Tobject | Tagged | Erased | Void -> body simple
   | Uint8 | Uint16 | Uint32 ->
-    bind_prim t "tagged" (Unary (Tag_immediate, simple)) ~body
+    bind_prim t env "tagged" (Unary (Tag_immediate, simple)) ~body
   | Uint64 -> box Naked_int64
   | Usize -> box Naked_nativeint
   | Float -> box Naked_float
   | Float32 -> box Naked_float32
 
-let bind_unboxed t (ty : L.ty) simple ~body =
+let bind_unboxed t env (ty : L.ty) simple ~body =
   let unbox boxable =
-    bind_prim t "unboxed" (Unary (Unbox_number boxable, simple)) ~body
+    bind_prim t env "unboxed" (Unary (Unbox_number boxable, simple)) ~body
   in
   match ty with
   | Object | Tobject | Tagged | Erased | Void -> body simple
   | Uint8 | Uint16 | Uint32 ->
-    bind_prim t "untagged" (Unary (Untag_immediate, simple)) ~body
+    bind_prim t env "untagged" (Unary (Untag_immediate, simple)) ~body
   | Uint64 -> unbox Naked_int64
   | Usize -> unbox Naked_nativeint
   | Float -> unbox Naked_float
@@ -612,17 +617,17 @@ let application t env (value : L.value) =
   | Unsupported_value _ ->
     None
 
-let bind_callee t callee ~body =
+let bind_callee t env callee ~body =
   match callee with
   | Closure closure -> body closure
   | Runtime_field field ->
-    bind_prim t "runtime"
+    bind_prim t env "runtime"
       (block_load t ~field (Simple.symbol (Lazy.force runtime_symbol)))
       ~body
 
 let create_apply t env { callee; call_kind; args; args_arity; result }
     ~continuation =
-  bind_callee t callee ~body:(fun callee ->
+  bind_callee t env callee ~body:(fun callee ->
       let apply =
         Flambda.Apply.create ~callee:(Some callee)
           ~continuation:(Return continuation) env.exn_continuation ~args
@@ -630,7 +635,7 @@ let create_apply t env { callee; call_kind; args; args_arity; result }
           ~return_mode:
             (Alloc_mode.For_applications.not_alloc_stack
                ~alloc_region:env.alloc_region)
-          Debuginfo.none ~callsite_counter:None ~inlined:Default_inlined
+          env.dbg ~callsite_counter:None ~inlined:Default_inlined
           ~inlining_state:(Inlining_state.default ~round:0)
           ~probe:None ~position:Normal ~yielding:May_yield
           ~relative_history:Inlining_history.Relative.empty
@@ -697,24 +702,24 @@ let switch t ~scrutinee ~(discriminant : arm -> int) arms =
       (Flambda.Switch.create ~condition_dbg:Debuginfo.none ~scrutinee ~arms)
 
 (** Switches on the result of [prim], unless there is only one arm. *)
-let switch_on_prim t name prim arms =
+let switch_on_prim t env name prim arms =
   match arms with
   | [arm] -> apply_cont arm.cont []
   | [] | _ :: _ :: _ ->
-    bind_prim t name prim ~body:(fun scrutinee ->
+    bind_prim t env name prim ~body:(fun scrutinee ->
         switch t ~scrutinee ~discriminant:(fun arm -> arm.tag) arms)
 
 (** Jumps to the arm for the constructor of [scrutinee]. A scalar holds the
     constructor index; otherwise constructors without fields are immediates
     holding the index and the others are blocks tagged with it. *)
-let dispatch t ~scrutinee ~(ty : L.ty) arms =
+let dispatch t env ~scrutinee ~(ty : L.ty) arms =
   if L.ty_is_scalar ty
   then switch t ~scrutinee ~discriminant:(fun arm -> arm.cidx) arms
   else
     let on_immediate =
-      switch_on_prim t "ctor_index" (Unary (Untag_immediate, scrutinee))
+      switch_on_prim t env "ctor_index" (Unary (Untag_immediate, scrutinee))
     in
-    let on_block = switch_on_prim t "tag" (Unary (Get_tag, scrutinee)) in
+    let on_block = switch_on_prim t env "tag" (Unary (Get_tag, scrutinee)) in
     match arms_of_shape arms Immediate, arms_of_shape arms Block with
     | immediates, [] -> on_immediate immediates
     | [], blocks -> on_block blocks
@@ -729,7 +734,7 @@ let dispatch t ~scrutinee ~(ty : L.ty) arms =
         ~body:
           (let_cont block_cont [] ~handler:(on_block blocks)
              ~body:
-               (switch_on_prim t "is_int"
+               (switch_on_prim t env "is_int"
                   (Unary (Is_int { variant_only = true }, scrutinee))
                   is_int_arms))
 
@@ -763,7 +768,7 @@ let make_block t env (ctor : L.ctor) obj_args ~usets ~ssets ~body =
       | None -> Values (tag, List.map (fun _ -> KS.any_value) obj_args)
     in
     let fields = obj_args @ List.map snd (usize_fields @ scalar_fields) in
-    bind_prim t "block"
+    bind_prim t env "block"
       (Variadic (Make_block (block_kind, Immutable, heap env), fields))
       ~body
 
@@ -879,7 +884,7 @@ and bind_value t env (binder : L.binder) (value : L.value) ~(body : env -> RE.t)
       match unboxed_load t ctor ~field ~ty (simple_of_var env block) with
       | None ->
         unsupported t "constructor %s has no unboxed fields" ctor.ctor_name
-      | Some prim -> bind_prim t binder.hint prim ~body:define)
+      | Some prim -> bind_prim t env binder.hint prim ~body:define)
   in
   let bind_application (application : application) =
     match application with
@@ -889,11 +894,11 @@ and bind_value t env (binder : L.binder) (value : L.value) ~(body : env -> RE.t)
       let_cont cont [param]
         ~handler:(define (Simple.var var))
         ~body:(create_apply t env call ~continuation:cont)
-    | Closure_value callee -> bind_callee t callee ~body:define
+    | Closure_value callee -> bind_callee t env callee ~body:define
     | Load_constant { symbol; ty } ->
-      bind_prim t binder.hint
+      bind_prim t env binder.hint
         (block_load t ~field:0 (Simple.symbol symbol))
-        ~body:(fun boxed -> bind_unboxed t ty boxed ~body:define)
+        ~body:(fun boxed -> bind_unboxed t env ty boxed ~body:define)
     | Unsupported_application reason -> unsupported t "%s" reason
   in
   match value with
@@ -915,7 +920,7 @@ and bind_value t env (binder : L.binder) (value : L.value) ~(body : env -> RE.t)
     then bind_block t env binder ctor args ~usets:[] ~ssets:[] ~body
     else define (tagged_int t ctor.tag)
   | Oproj (field, block, ctor) ->
-    bind_prim t binder.hint
+    bind_prim t env binder.hint
       (block_load t ?ctor:(known_ctor block ctor) ~field
          (simple_of_var env block))
       ~body:define
@@ -930,7 +935,8 @@ and bind_value t env (binder : L.binder) (value : L.value) ~(body : env -> RE.t)
           offset
       | Some (field, ty) -> load_unboxed ~field block (Some ctor) ~ty))
   | Box (ty, var) -> bind_boxed t env ty (simple_of_var env var) ~body:define
-  | Unbox var -> bind_unboxed t binder.ty (simple_of_var env var) ~body:define
+  | Unbox var ->
+    bind_unboxed t env binder.ty (simple_of_var env var) ~body:define
   | Unsupported_value reason -> unsupported t "%s" reason
   | Fap (name, args) -> bind_application (full_application t env name args)
   | Pap (name, args) -> bind_application (partial_application t env name args)
@@ -964,7 +970,7 @@ and cases t env var all_ctors (alts : L.alt list) : RE.t =
   with
   | None -> unsupported t "match with a default on an unknown type"
   | Some arms ->
-    let body = dispatch t ~scrutinee ~ty arms in
+    let body = dispatch t env ~scrutinee ~ty arms in
     let body =
       match default with
       | None -> body
@@ -978,15 +984,53 @@ and cases t env var all_ctors (alts : L.alt list) : RE.t =
 (* Declarations *)
 
 let initial_env ~return_continuation ~exn_handler ~alloc_region ~recursive_group
-    =
+    ~dbg =
   { vars = Int.Map.empty;
     ctors = Int.Map.empty;
     join_points = Int.Map.empty;
     return_continuation;
     exn_continuation = Exn_continuation.create ~exn_handler ~extra_args:[];
     alloc_region;
-    recursive_group
+    recursive_group;
+    dbg
   }
+
+let lean_location (loc : L.location) : Location.t =
+  let position ~line ~column : Lexing.position =
+    { pos_fname = loc.file; pos_lnum = line; pos_bol = 0; pos_cnum = column }
+  in
+  { loc_start = position ~line:loc.line ~column:loc.column;
+    loc_end = position ~line:loc.end_line ~column:loc.end_column;
+    loc_ghost = false
+  }
+
+(** The location of a declaration, in a scope named after it, so that backtraces
+    and inlined frames name the Lean declaration. *)
+let decl_debuginfo t (decl : L.decl) =
+  match decl.loc with
+  | None -> Debuginfo.none
+  | Some loc ->
+    let module S = Debuginfo.Scoped_location in
+    let scopes =
+      S.enter_value_definition
+        ~scopes:
+          (S.enter_compilation_unit ~scopes:S.empty_scopes t.compilation_unit)
+        ~assume_zero_alloc:Zero_alloc_utils.Assume_info.none
+        (Ident.create_local decl.name)
+    in
+    Debuginfo.from_location (S.of_location ~scopes (lean_location loc))
+
+(** Lean's [@[inline]] is only followed for functions that are not recursive.
+    Lean has already done what [@[macro_inline]] and [@[inline_if_reduce]] ask
+    for. *)
+let inline_attribute (decl : L.decl) ~(recursive : Recursive.t) :
+    Inline_attribute.t =
+  match decl.inline, recursive with
+  | Noinline, _ -> Never_inline
+  | (Inline | Always_inline), Non_recursive -> Always_inline
+  | (Inline | Always_inline), Recursive
+  | (Default_inline | Macro_inline | Inline_if_reduce), _ ->
+    Default_inline
 
 let create_code t (decl : L.decl) code_id ~(recursive : Recursive.t)
     params_and_body =
@@ -1005,14 +1049,15 @@ let create_code t (decl : L.decl) code_id ~(recursive : Recursive.t)
     ~first_complex_local_param:
       (First_complex_local_param.Index (Flambda_arity.num_params params_arity))
     ~result_arity:(result_arity decl.result) ~result_types:Unknown
-    ~result_mode:Lambda.not_alloc_stack ~stub:false ~inline:Default_inline
+    ~result_mode:Lambda.not_alloc_stack ~stub:false
+    ~inline:(inline_attribute decl ~recursive)
     ~zero_alloc_attribute:Default_zero_alloc ~is_a_functor:false
     ~is_opaque:false ~recursive
     ~cost_metrics:(RE.Function_params_and_body.cost_metrics params_and_body)
     ~inlining_arguments:(Inlining_arguments.create ~round:0)
     ~poll_attribute:Default ~regalloc_attribute:Default_regalloc
     ~regalloc_param_attribute:Default_regalloc_params ~cold:false
-    ~dbg:Debuginfo.none
+    ~dbg:(decl_debuginfo t decl)
     ~fdo_entry_annotation:Fdo_annotation.With_body_hash.empty ~is_tupled:false
     ~is_my_closure_used:
       (RE.Function_params_and_body.is_my_closure_used params_and_body)
@@ -1042,6 +1087,7 @@ let make_code t ~(recursive_group : string list option) (decl : L.decl) code_id
     initial_env ~return_continuation ~exn_handler ~alloc_region
       ~recursive_group:
         (Option.map (fun names -> names, to_next_depth) recursive_group)
+      ~dbg:(decl_debuginfo t decl)
   in
   let env, params = bind_params t env decl.params in
   let body = code t env body in
@@ -1265,7 +1311,7 @@ let static_code t ~recursive_group (f : function_definition) =
       (make_code t ~recursive_group f.decl f.code_id f.body) )
 
 (** Each function gets a set of closures of its own, with no environment. *)
-let static_closure (f : function_definition) =
+let static_closure t (f : function_definition) =
   let function_decls =
     Function_declarations.create
       (Function_slot.Lmap.singleton f.function_slot
@@ -1277,12 +1323,12 @@ let static_closure (f : function_definition) =
     Flambda.Static_const_or_code.create_static_const
       (Static_const.set_of_closures
          (Set_of_closures.create ~value_slots:Value_slot.Map.empty
-            ~dbg:Debuginfo.none function_decls)) )
+            ~dbg:(decl_debuginfo t f.decl) function_decls)) )
 
 let define_functions t ~recursive_group functions ~body =
   let patterns, consts =
     List.map (static_code t ~recursive_group) functions
-    @ List.map static_closure functions
+    @ List.map (static_closure t) functions
     |> List.split
   in
   create_static_let t patterns consts ~body
@@ -1316,6 +1362,7 @@ let run_io_action t env name ~(body : Simple.t -> RE.t) =
     necessary) in a one-field block. [body] receives the stored value. *)
 let define_constant t env (decl : L.decl) symbol constant_body
     ~(body : Simple.t -> RE.t) =
+  let env = { env with dbg = decl_debuginfo t decl } in
   let store value =
     create_static_let t
       [Bound_static.Pattern.block_like symbol]
@@ -1469,6 +1516,7 @@ let convert ~machine_width ~compilation_unit (program : L.t) : result =
   let env =
     initial_env ~return_continuation ~exn_handler
       ~alloc_region:toplevel_my_alloc_region ~recursive_group:None
+      ~dbg:Debuginfo.none
   in
   let module_symbol =
     Flambda2_import.Symbol.for_compilation_unit compilation_unit

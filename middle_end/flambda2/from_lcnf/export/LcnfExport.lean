@@ -291,6 +291,45 @@ def initFn? (n : Name) : CoreM (Option Name) := do
   let env ← getEnv
   return getInitFnNameFor? env n <|> getBuiltinInitFnNameFor? env n
 
+/-- The source file of a module, relative to the root of its package. -/
+def moduleFile (modName : Name) : String :=
+  let parts := modName.components.map (·.toString (escape := false))
+  "/".intercalate parts ++ ".lean"
+
+/-- A name without its last component. The compiler adds suffixes to hygienic
+names before their macro scopes. -/
+def parentName (n : Name) : Name :=
+  if n.hasMacroScopes then
+    let view := extractMacroScopes n
+    if view.name.isAnonymous then .anonymous
+    else { view with name := view.name.getPrefix }.review
+  else n.getPrefix
+
+/-- The source range of a declaration as [(loc FILE LINE COL END_LINE END_COL)]
+(lines from 1, columns from 0), or [(noloc)]. A declaration made by the
+compiler, such as [f._lam_0], [f._boxed] or [f._at_.g.spec_0], gets the range
+of the declaration it was derived from: the longest prefix of its name that
+has one. -/
+partial def declLoc (n : Name) : CoreM String := do
+  if n.isAnonymous then return "(noloc)"
+  let some ranges ← findDeclarationRanges? n | declLoc (parentName n)
+  let env ← getEnv
+  let file := match env.getModuleIdxFor? n with
+    | some idx => (env.header.moduleNames[idx]?.map moduleFile).getD ""
+    | none => ""
+  if file.isEmpty then return "(noloc)"
+  let r := ranges.range
+  return s!"(loc {quote file} {r.pos.line} {r.pos.column} \
+    {r.endPos.line} {r.endPos.column})"
+
+def inlineAttrStr : Option InlineAttributeKind → String
+  | none => "default"
+  | some .inline => "inline"
+  | some .noinline => "noinline"
+  | some .macroInline => "macro_inline"
+  | some .inlineIfReduce => "inline_if_reduce"
+  | some .alwaysInline => "always_inline"
+
 def decl (isRoot : Bool) (d : Decl .impure) : M String := do
   let init ← if d.params.isEmpty then initFn? d.name else pure none
   let body ←
@@ -300,7 +339,8 @@ def decl (isRoot : Bool) (d : Decl .impure) : M String := do
     | none, .code c, none => pure s!"(code\n{← code c})"
     | none, .extern data, none => pure (externName data)
   return s!"(decl {qname d.name} {if isRoot then "root" else "dep"} \
-    ({← params d.params}) {tyStr d.type}\n{body})\n"
+    ({← params d.params}) {tyStr d.type} {← declLoc d.name} \
+    {inlineAttrStr d.inlineAttr?}\n{body})\n"
 
 /-- Whether a type has both constructors that are immediate and constructors
 that are blocks, in which case tags are not constructor indexes. -/
@@ -427,8 +467,8 @@ def importDecl (n : Name) (unit : String) : M (Option String) := do
   let mut ps := ""
   for p in sig.params do
     ps := ps ++ s!"({← binder p.fvarId p.binderName (boxedType p.type)})"
-  return some s!"(decl {qname n} dep ({ps}) {tyStr (boxedType sig.type)}\n\
-    (import {quote unit}))\n"
+  return some s!"(decl {qname n} dep ({ps}) {tyStr (boxedType sig.type)} \
+    (noloc) default\n(import {quote unit}))\n"
 
 def baseName (n : Name) : Name :=
   match n with
@@ -968,7 +1008,7 @@ def exportModule (modName : Name) (out : System.FilePath) : CoreM Unit := do
     roots := roots.push n
     types := types.insert n ty
   let h ← IO.FS.Handle.mk out .write
-  h.putStrLn s!"(lcnf 2 {qname modName})"
+  h.putStrLn s!"(lcnf 3 {qname modName})"
   -- What [initialize] declares, in source order: constants, and actions run
   -- only for their effects.
   let mut located := #[]
@@ -1020,7 +1060,8 @@ def exportModule (modName : Name) (out : System.FilePath) : CoreM Unit := do
     | none => h.putStrLn s!"(missing {qname n})"
   -- An action is presented as a constant holding its (unit) result.
   for n in actions do
-    h.putStrLn s!"(decl {qname (n ++ `_run)} dep () \"tobj\"\n(init {qname n}))"
+    h.putStrLn s!"(decl {qname (n ++ `_run)} dep () \"tobj\" {← declLoc n} \
+      default\n(init {qname n}))"
   let order := initialisers.map fun (n, isAction) => qname (if isAction then n ++ `_run else n)
   h.putStrLn s!"(init-order {" ".intercalate order.toList})"
   h.flush
