@@ -39,8 +39,9 @@
 # (after "make boot-compiler" in OXCAML_ROOT; WORK_DIR should be empty or
 # absent; TEST is a module name such as Data, defaulting to all of them)
 #
-# Set LCNF_EXPORT to use a different exporter script, and LEAN_RUNTIME_DIR to
-# use a different copy of the runtime sources.
+# Set LCNF_EXPORT to use a different exporter script (LcnfInterface.lean,
+# which it imports, is then taken from the same directory), and
+# LEAN_RUNTIME_DIR to use a different copy of the runtime sources.
 #
 # The exporter also writes the module's OxCaml interface.
 
@@ -52,6 +53,7 @@ work=$3
 shift 3
 here=$(cd "$(dirname "$0")" && pwd)
 export_script=${LCNF_EXPORT:-$here/../export/LcnfExport.lean}
+export_dir=$(cd "$(dirname "$export_script")" && pwd)
 
 ocamlopt="$root/_build/_bootinstall/bin/ocamlopt -nostdlib \
   -I $root/_build/default/stdlib/build -I $root/_build/default/runtime"
@@ -68,6 +70,10 @@ fi
 
 mkdir -p "$work"
 cd "$work" || exit 2
+
+# The exporter is run as a script; what it imports has to be compiled.
+lean --root="$export_dir" -o LcnfInterface.olean \
+  "$export_dir/LcnfInterface.lean" || exit 2
 
 # The Unix library and the runtime, in their own directory.
 runtime=${LEAN_RUNTIME_DIR:-$root/lean_runtime}

@@ -58,12 +58,8 @@ type binder =
     ty : ty
   }
 
-(** A constructor. [cidx] is its index among all constructors of its type, which
-    is how a value of an unboxed enumeration type identifies it. [tag] is its
-    index among the constructors of the same shape (with or without fields),
-    which is how OxCaml numbers constructors and is what is used for boxed
-    values, so that for example Lean's [List] has the representation of OxCaml's
-    [list].
+(** A constructor, as Lean describes it. [cidx] is its index among all
+    constructors of its type.
 
     The layout of a constructor object: [size] pointer fields, then [usize]
     word-sized scalars, then [ssize] bytes of other scalars, whose byte offsets
@@ -71,11 +67,17 @@ type binder =
 type ctor =
   { ctor_name : string;
     cidx : int;
-    tag : int;
     size : int;
     usize : int;
     ssize : int;
     scalars : (int * ty) list
+  }
+
+(** An inductive type whose constructors the code mentions, with all its
+    constructors in Lean's order. Code refers to constructors by name. *)
+type inductive =
+  { type_name : string;
+    ctors : ctor list
   }
 
 type lit =
@@ -91,29 +93,33 @@ type value =
   | Lit of lit
   | Erased_value
   | Ap of var * arg list  (** Application of a closure. *)
-  | Mk of ctor * arg list
-  | Oproj of int * var * ctor option
+  | Mk of string * arg list
+  | Plain_object of int * arg list
+      (** An object with the given tag that is not a constructor of an inductive
+          type: Lean makes these to hold the fields that do not fit into a
+          constructor object. *)
+  | Oproj of int * var * string option
       (** Projections give the constructor of the block when it is known from
           the type. *)
-  | Uproj of int * var * ctor option
-  | Sproj of int * int * var * ctor option
+  | Uproj of int * var * string option
+  | Sproj of int * int * var * string option
   | Fap of string * arg list  (** Full application of a declaration. *)
   | Pap of string * arg list  (** Partial application of a declaration. *)
   | Box of ty * var
   | Unbox of var
+  | Ctor_index of string * var * value
+      (** The index of the constructor of a variable of the named type among all
+          constructors of that type, as a natural number. The value is what Lean
+          computes it with: a call to the runtime that reads the tag of the
+          object, to be used when the type is not in the table. *)
   | Unsupported_value of string
-
-type ctor_shape =
-  | Immediate
-  | Block
 
 type code =
   | Let of binder * value * code
   | Jp of var * binder list * code * code
   | Jmp of var * arg list
-  | Cases of var * (int * ctor_shape * int) list * alt list
-      (** The list gives all constructors of the type being matched on, if
-          known. *)
+  | Cases of var * string option * alt list
+      (** With the name of the type being matched on, if known. *)
   | Ret of var
   | Unreach
   | Uset of var * int * var * code
@@ -121,7 +127,7 @@ type code =
   | Unsupported of string
 
 and alt =
-  | Alt of ctor * code
+  | Alt of string * code
   | Default of code
 
 type body =
@@ -168,6 +174,7 @@ type decl =
 type t =
   { module_name : string;
     decls : decl list;
+    inductives : inductive list;
     init_order : string list;
         (** The declarations whose initialisation has effects, in the order they
             must be initialised. *)
