@@ -46,11 +46,23 @@
   (:standard
    (:include %{project_root}/ocamlopt_flags.sexp)))
  (libraries unix)
+ (foreign_stubs
+  (language c)
+  (names lean_spawn)
+  (flags
+   ((:include %{project_root}/oc_cflags.sexp)
+    (:include %{project_root}/sharedlib_cflags.sexp)
+    (:include %{project_root}/oc_cppflags.sexp))))
  (modules
+  lean_mark
   lean_nat
   lean_sarray
-  lean_io
   lean_array
+  lean_share
+  lean_ref
+  lean_thunk
+  lean_task
+  lean_io
   lean_expr
   lean_runtime
   lean_types))

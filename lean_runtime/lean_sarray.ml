@@ -32,10 +32,13 @@
     differs from the result, to be turned back into a real array, by copying, if
     it is used again.
 
-    These arrays are not safe to use from several domains at once. *)
+    As there, an array that several domains can reach is marked as shared by
+    [Lean_share], and is never updated in place afterwards. *)
 
 type ('buffer, 'element) t =
-  { mutable buffer : 'buffer;
+  { mutable mark : Lean_mark.t;
+        (** The first field, where [Lean_share] looks for it. *)
+    mutable buffer : 'buffer;
         (** The elements, in a buffer that may be longer than the array. Only
             meaningful in a [Root]. *)
     size : int;
@@ -67,6 +70,7 @@ and ('buffer, 'element) difference =
 let[@inline] size t = t.size
 
 module type Buffer = sig
+  @@ portable
   type t
 
   type element
@@ -82,6 +86,12 @@ module type Buffer = sig
   val unsafe_set : t -> int -> element -> unit
 
   val blit : t -> int -> t -> int -> int -> unit
+
+  (** The marks of an array that one domain can reach, and of one that
+      several can. *)
+  val local : Lean_mark.t
+
+  val shared : Lean_mark.t
 end
 
 module Make (B : Buffer) = struct
@@ -100,7 +110,8 @@ module Make (B : Buffer) = struct
     B.blit buffer 0 copy 0 size;
     copy
 
-  let root buffer ~size ~updates : t = { buffer; size; updates; link = Root }
+  let root buffer ~size ~updates : t =
+    { mark = B.local; buffer; size; updates; link = Root }
 
   (** The array of all the elements of [buffer], which must not be used
       afterwards. *)
@@ -135,6 +146,13 @@ module Make (B : Buffer) = struct
     (match t.link with Root -> () | Differs _ -> detach t);
     t.buffer
 
+  let[@inline] is_shared (t : t) = t.mark == B.shared
+
+  (** Marks [t], which only the calling domain can reach, as shared. *)
+  let share (t : t) =
+    ignore (buffer t : B.t);
+    t.mark <- B.shared
+
   (** A buffer holding exactly the elements of [t], which must not be updated.
   *)
   let exact_buffer t =
@@ -153,7 +171,7 @@ module Make (B : Buffer) = struct
     if capacity > B.length buffer
     then
       copy_buffer buffer ~size:t.size ~capacity:((2 * capacity) + 8), 0, false
-    else if t.updates > t.size + 16
+    else if t.updates > t.size + 16 || is_shared t
     then copy_buffer buffer ~size:t.size ~capacity:(B.length buffer), 0, false
     else buffer, t.updates + cost, true
 
@@ -215,6 +233,10 @@ module Byte_array = Make (struct
   let unsafe_set = Bytes.unsafe_set
 
   let blit = Bytes.unsafe_blit
+
+  let local = Lean_mark.byte_array_local
+
+  let shared = Lean_mark.byte_array_shared
 end)
 
 module Float_array = Make (struct
@@ -233,4 +255,8 @@ module Float_array = Make (struct
   let unsafe_set = Float.Array.unsafe_set
 
   let blit = Float.Array.blit
+
+  let local = Lean_mark.float_array_local
+
+  let shared = Lean_mark.float_array_shared
 end)

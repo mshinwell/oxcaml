@@ -35,10 +35,16 @@
     array that is used linearly is therefore never copied, and one that is not
     is copied about as often as Lean would copy it.
 
-    These arrays are not safe to use from several domains at once. *)
+    An array that several domains can reach is marked as shared by
+    [Lean_share], which is what makes it safe to use from them: it has a
+    buffer of its own from then on and is never again updated in place, so
+    nothing of it is written after it is marked. An array that is not marked
+    belongs to one domain. *)
 
 type t =
-  { mutable buffer : Obj.t;
+  { mutable mark : Lean_mark.t;
+        (** The first field, where [Lean_share] looks for it. *)
+    mutable buffer : Obj.t;
         (** The elements, in a block that may be longer than the array. Only
             meaningful in a [Root]. *)
     size : int;
@@ -64,12 +70,14 @@ and difference =
   | Shorter  (** Lacks the last element. *)
   | Longer of Obj.t  (** Has one more element. *)
 
-let no_elements = Obj.repr [||]
+(* These are functions so that what uses them is portable: a value of type
+   [Obj.t] defined here would not be. *)
+let[@inline] no_elements () = Obj.repr [||]
 
-let unused = Obj.repr 0
+let[@inline] unused () = Obj.repr 0
 
 let new_buffer capacity =
-  if capacity = 0 then no_elements else Obj.new_block 0 capacity
+  if capacity = 0 then no_elements () else Obj.new_block 0 capacity
 
 let copy_buffer buffer ~size ~capacity =
   let copy = new_buffer capacity in
@@ -78,7 +86,8 @@ let copy_buffer buffer ~size ~capacity =
   done;
   copy
 
-let root buffer ~size ~updates = { buffer; size; updates; link = Root }
+let root buffer ~size ~updates =
+  { mark = Lean_mark.array_local; buffer; size; updates; link = Root }
 
 let create ~capacity = root (new_buffer capacity) ~size:0 ~updates:0
 
@@ -100,7 +109,7 @@ let[@inline never] detach t =
     (fun (size, difference) ->
       match difference with
       | Element { index; value } -> Obj.set_field buffer index value
-      | Shorter -> Obj.set_field buffer size unused
+      | Shorter -> Obj.set_field buffer size (unused ())
       | Longer value -> Obj.set_field buffer (size - 1) value)
     differences;
   t.buffer <- buffer;
@@ -112,18 +121,26 @@ let[@inline] buffer t =
   (match t.link with Root -> () | Differs _ -> detach t);
   t.buffer
 
+let[@inline] is_shared t = t.mark == Lean_mark.array_shared
+
+(** Marks [t], which only the calling domain can reach, as shared. *)
+let share t =
+  ignore (buffer t : Obj.t);
+  t.mark <- Lean_mark.array_shared
+
 (** [index] must be less than the size. *)
 let[@inline] get t index = Obj.field (buffer t) index
 
 (** The buffer of [t] for updating in place, after which [t] must be made to
     differ from the result. Now and then the buffer is a copy instead, so that
     an array which stays alive does not keep alive an unbounded number of
-    differences; then [t] is left alone. *)
+    differences, and the buffer of a shared array always is; then [t] is
+    left alone. *)
 let[@inline] buffer_to_update t ~capacity =
   let buffer = buffer t in
   if capacity > Obj.size buffer
   then copy_buffer buffer ~size:t.size ~capacity:((2 * capacity) + 4), 0, false
-  else if t.updates > t.size + 16
+  else if t.updates > t.size + 16 || is_shared t
   then copy_buffer buffer ~size:t.size ~capacity:(Obj.size buffer), 0, false
   else buffer, t.updates + 1, true
 
@@ -131,7 +148,7 @@ let[@inline] updated t buffer ~size ~updates ~in_place difference =
   let result = root buffer ~size ~updates in
   if in_place
   then (
-    t.buffer <- no_elements;
+    t.buffer <- no_elements ();
     t.link <- Differs { difference; from = result });
   result
 
@@ -153,7 +170,7 @@ let pop t =
   let buffer, updates, in_place = buffer_to_update t ~capacity:t.size in
   let last = t.size - 1 in
   let old = Obj.field buffer last in
-  Obj.set_field buffer last unused;
+  Obj.set_field buffer last (unused ());
   updated t buffer ~size:last ~updates ~in_place (Longer old)
 
 let make size value =

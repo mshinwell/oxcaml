@@ -129,12 +129,15 @@ def main : IO Unit := do
   for s in results do IO.println s
 END
       lean --run "Run$test.lean" > "$test.expected"
-      echo "let () = List.iter print_endline $test.results" \
-        > "${unit}_main.ml"
+      cat > "${unit}_main.ml" <<END
+let () = Lean_runtime.lean_init_task_manager ()
+let () = List.iter print_endline $test.results
+END
     else
       lean --run "$test.lean" < "$input" > "$test.expected" \
         2> "$test.lean.stderr" || exit 1
       cat > "${unit}_main.ml" <<END
+let () = Lean_runtime.lean_init_task_manager ()
 let () =
   Lean_runtime.lean_io_mark_end_initialization ();
   match $test.main () with
