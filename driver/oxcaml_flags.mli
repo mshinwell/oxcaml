@@ -75,6 +75,7 @@ val cfg_copy_propagation : bool ref
 
 val reorder_blocks_random : int option ref
 val align_loops : bool ref
+val lean_stub_missing_externs : bool ref
 val module_entry_functions_section : bool ref
 
 val dasm_comments : bool ref

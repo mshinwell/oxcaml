@@ -587,6 +587,38 @@ let mix_hash h k =
   let k = Int64.logxor k m in
   Int64.mul (Int64.logxor h k) m
 
+(** Lean's [mixHash32], on numbers below [2^32]. *)
+let mix_hash32 h k =
+  let k = k * 0xcc9e_2d51 land 0xffff_ffff in
+  let k = k lxor (k lsr 15) in
+  let k = k * 0x1b87_3593 land 0xffff_ffff in
+  let h = h lxor k in
+  let h = ((h lsl 13) lor (h lsr 19)) land 0xffff_ffff in
+  ((h * 5) + 0xe654_6b64) land 0xffff_ffff
+
+(** MurmurHash64A, as in Lean's runtime. *)
+let murmur_hash (s : string) ~pos ~len (seed : int64) =
+  let m = 0xc6a4_a793_5bd1_e995L in
+  let h = ref (Int64.logxor seed (Int64.mul (Int64.of_int len) m)) in
+  let blocks = len / 8 in
+  for i = 0 to blocks - 1 do
+    let k = Int64.mul (String.get_int64_le s (pos + (i * 8))) m in
+    let k = Int64.mul (Int64.logxor k (Int64.shift_right_logical k 47)) m in
+    h := Int64.mul (Int64.logxor !h k) m
+  done;
+  let tail = pos + (blocks * 8) in
+  let rest = len land 7 in
+  if rest > 0 then begin
+    for i = rest - 1 downto 0 do
+      let byte = Int64.of_int (Char.code (String.unsafe_get s (tail + i))) in
+      h := Int64.logxor !h (Int64.shift_left byte (8 * i))
+    done;
+    h := Int64.mul !h m
+  end;
+  let h = !h in
+  let h = Int64.mul (Int64.logxor h (Int64.shift_right_logical h 47)) m in
+  Int64.logxor h (Int64.shift_right_logical h 47)
+
 let lean_nat_hash (a : nat) =
   if is_small a
   then unbox_int64 (Int64.of_int (small a))

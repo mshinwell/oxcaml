@@ -105,10 +105,11 @@ build() {
   lean --run "$export_script" --closure . "$1" || return 1
   mv ORDER "$1.order"
   for u in $(cat "$1.order"); do
-    if [ ! -f "$u.cmx" ]; then
+    if [ ! -f "$u.cmx" ] || [ ! -f "$u.built" ]; then
       $ocamlopt -c "$u.mli" || return 1
       $ocamlopt -c -O3 -dflambda-invariants -flambda2-kind-checks \
         "$u.lcnf" 2> "$u.lcnf.log" || return 1
+      : > "$u.built"
     fi
   done
 }
@@ -135,6 +136,7 @@ END
         2> "$test.lean.stderr" || exit 1
       cat > "${unit}_main.ml" <<END
 let () =
+  Lean_runtime.lean_io_mark_end_initialization ();
   match $test.main () with
   | Ok () -> ()
   | Error _ -> prerr_endline "main failed"; exit 1

@@ -394,12 +394,14 @@ def importedFrom? (current : ModuleIdx) (n : Name) : CoreM (Option String) := do
   let some idx := env.getModuleIdxFor? n | return none
   if idx == current then return none
   let some modName := env.header.moduleNames[idx]? | return none
-  -- A function of the runtime is called directly from every unit.
+  -- A function of the runtime is called directly from every unit. A constant
+  -- that an [initialize] action computes also has no code, but belongs to its
+  -- module.
   let base := match n with
     | .str p "_boxed" => p
     | _ => n
   if let some d ← getMonoDecl? base then
-    if d.value matches .extern .. then return none
+    if d.value matches .extern .. && (← initFn? base).isNone then return none
   return some (unitName modName)
 
 /-- A reference to a declaration compiled in another unit. -/

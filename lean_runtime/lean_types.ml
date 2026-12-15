@@ -82,11 +82,11 @@ module Array = struct
 end
 
 module Byte_array = struct
-  type t = bytes
+  type t = Lean_sarray.Byte_array.t
 end
 
 module Float_array = struct
-  type t = floatarray
+  type t = Lean_sarray.Float_array.t
 end
 
 module Thunk = struct

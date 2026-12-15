@@ -50,6 +50,9 @@ def total (shapes : List Shape) : Nat := shapes.foldl (· + ·.area) 0
 
 initialize registry : IO.Ref (List String) ← IO.mkRef ["shapes"]
 
+/-- Reads the state from this module, which other modules must share. -/
+def registrySize : IO Nat := return (← registry.get).length
+
 def summary : List String :=
   [toString (total [.circle 2, .rect 3 4]), unitScale.label]
 
