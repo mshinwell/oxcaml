@@ -70,7 +70,7 @@ mkdir -p "$work"
 cd "$work" || exit 2
 
 # The Unix library and the runtime, in their own directory.
-runtime=${LEAN_RUNTIME_DIR:-$root/otherlibs/lean_runtime}
+runtime=${LEAN_RUNTIME_DIR:-$root/lean_runtime}
 sh "$here/build_runtime.sh" "$root" runtime "$runtime" || exit 2
 ocamlopt="$ocamlopt -I $(pwd)/runtime"
 

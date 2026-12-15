@@ -1,41 +1,42 @@
 (******************************************************************************
- *                                  OxCaml                                    *
+ *                                   OxCaml                                   *
  *                                Jane Street                                 *
  * -------------------------------------------------------------------------- *
- *                               MIT License                                  *
+ *                             Apache License 2.0                             *
  *                                                                            *
  * Copyright (c) 2026 Jane Street Group LLC                                   *
  * opensource-contacts@janestreet.com                                         *
  *                                                                            *
- * Permission is hereby granted, free of charge, to any person obtaining a    *
- * copy of this software and associated documentation files (the "Software"), *
- * to deal in the Software without restriction, including without limitation  *
- * the rights to use, copy, modify, merge, publish, distribute, sublicense,   *
- * and/or sell copies of the Software, and to permit persons to whom the      *
- * Software is furnished to do so, subject to the following conditions:       *
+ * Parts of this file are derived from Lean 4, which is                       *
+ * Copyright (c) Microsoft Corporation, Lean FRO, LLC, Amazon.com, Inc. or    *
+ * its affiliates, and other contributors, and is released under the Apache   *
+ * License, Version 2.0. Those parts have been modified.                      *
  *                                                                            *
- * The above copyright notice and this permission notice shall be included    *
- * in all copies or substantial portions of the Software.                     *
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may    *
+ * not use this file except in compliance with the License. You may obtain a  *
+ * copy of the License in the file LICENSE in this directory, or at           *
  *                                                                            *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR *
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,   *
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL    *
- * THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER *
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING    *
- * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER        *
- * DEALINGS IN THE SOFTWARE.                                                  *
+ *     http://www.apache.org/licenses/LICENSE-2.0                             *
+ *                                                                            *
+ * Unless required by applicable law or agreed to in writing, software        *
+ * distributed under the License is distributed on an "AS IS" BASIS, WITHOUT  *
+ * WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the   *
+ * License for the specific language governing permissions and limitations    *
+ * under the License.                                                         *
  ******************************************************************************)
 
 module Nat = struct
   type t = Lean_nat.nat
 
   let of_int n =
-    if n < 0 then invalid_arg "Lean.Nat.of_int" else Lean_nat.nat_of_int n
+    if n < 0 then invalid_arg "Lean_types.Nat.of_int" else Lean_nat.nat_of_int n
 
   let to_int_opt = Lean_nat.to_int_opt
 
   let to_int n =
-    match to_int_opt n with Some n -> n | None -> failwith "Lean.Nat.to_int"
+    match to_int_opt n with
+    | Some n -> n
+    | None -> failwith "Lean_types.Nat.to_int"
 
   let to_string = Lean_nat.nat_to_decimal
 
@@ -50,7 +51,9 @@ module Int = struct
   let to_int_opt = Lean_nat.to_int_opt
 
   let to_int n =
-    match to_int_opt n with Some n -> n | None -> failwith "Lean.Int.to_int"
+    match to_int_opt n with
+    | Some n -> n
+    | None -> failwith "Lean_types.Int.to_int"
 
   let to_string = Lean_nat.int_to_decimal
 
@@ -70,7 +73,7 @@ module Array = struct
 
   let get (a : 'a t) i : 'a =
     if i < 0 || i >= Lean_array.size a
-    then invalid_arg "Lean.Array.get"
+    then invalid_arg "Lean_types.Array.get"
     else Obj.obj (Lean_array.get a i)
 
   let of_list (l : 'a list) : 'a t = Lean_array.of_list (List.map Obj.repr l)
