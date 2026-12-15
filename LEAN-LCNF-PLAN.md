@@ -253,7 +253,17 @@ checker enforces its sharing rules.
   columns are approximate.
 - `@[specialize]` and `@[macro_inline]` are not carried across (Lean has
   already acted on them).
-- `lcErased` could probably become void too.
+- **Erased and void without `()`** (low priority). Void parameters of Lean
+  functions are already nullary unboxed products. Still to do:
+  - parameters typed `lcErased` are passed as a tagged zero; they can be
+    dropped at direct calls as void ones are (Lean's `_boxed` versions cover
+    closure calls). Erased values that land in an object slot stay as zero;
+  - a runtime function left with no parameters takes `unit`; it should take
+    `unit#`;
+  - the `.mli` shows `unit` for such parameters because it describes the
+    `_boxed` version. With `unit#` it could describe the function itself.
+    Unchecked: how a function whose only parameter is `unit#` behaves as a
+    first-class value.
 
 ### 4.4 Units and building
 
