@@ -46,7 +46,14 @@
   (:standard
    (:include %{project_root}/ocamlopt_flags.sexp)))
  (libraries unix)
- (modules lean_nat lean_io lean_array lean_runtime lean_types))
+ (modules
+  lean_nat
+  lean_sarray
+  lean_io
+  lean_array
+  lean_expr
+  lean_runtime
+  lean_types))
 
 (rule
  (enabled_if

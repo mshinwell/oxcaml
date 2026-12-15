@@ -278,6 +278,9 @@ let[@inline] lean_st_ref_put (r : Obj.t ref) (a : Obj.t) = r := a
 (* There is no ownership to take. *)
 let[@inline] lean_st_ref_take (r : Obj.t ref) = !r
 
+let[@inline] lean_st_ref_ptr_eq (a : Obj.t ref) (b : Obj.t ref) =
+  untag (Bool.to_int (a == b))
+
 let[@inline] lean_st_ref_swap (r : Obj.t ref) (a : Obj.t) =
   let old = !r in
   r := a;
@@ -287,8 +290,8 @@ let[@inline] lean_st_ref_swap (r : Obj.t ref) (a : Obj.t) =
 
 type stream =
   { flush : unit -> unit io;
-    read : nativeint -> unit -> bytes io;
-    write : bytes -> unit -> unit io;
+    read : nativeint -> unit -> Lean_sarray.Byte_array.t io;
+    write : Lean_sarray.Byte_array.t -> unit -> unit io;
     get_line : unit -> string io;
     put_str : string -> unit -> unit io;
     is_tty : unit -> bool
@@ -324,7 +327,13 @@ let read_bytes ?(wait = no_wait) channel count =
       | n -> loop (read + n))
   in
   let read = loop 0 in
-  if read = count then buffer else Bytes.sub buffer 0 read
+  Lean_sarray.Byte_array.of_buffer
+    (if read = count then buffer else Bytes.sub buffer 0 read)
+
+let output_byte_array channel bytes =
+  Out_channel.output channel
+    (Lean_sarray.Byte_array.buffer bytes)
+    0 (Lean_sarray.size bytes)
 
 let unsupported () : _ io =
   Error (Unsupported_operation ("unsupported operation", untag 0))
@@ -334,7 +343,7 @@ let output_stream channel =
     read = (fun _ () -> unsupported ());
     write =
       (fun bytes () ->
-        protect (fun () -> Out_channel.output_bytes channel bytes));
+        protect (fun () -> output_byte_array channel bytes));
     get_line = (fun () -> unsupported ());
     put_str =
       (fun string () ->
@@ -527,7 +536,7 @@ let lean_io_prim_handle_get_line handle =
   input_of handle (fun ~wait input -> input_line_raw ~wait input)
 
 let lean_io_prim_handle_write handle bytes =
-  output_of handle (fun output -> Out_channel.output_bytes output bytes)
+  output_of handle (fun output -> output_byte_array output bytes)
 
 let lean_io_prim_handle_put_str handle string =
   output_of handle (fun output -> Out_channel.output_string output string)
@@ -752,12 +761,12 @@ let lean_io_mono_ms_now () = Lean_nat.nat_of_int (now_nanos () / 1_000_000)
 let lean_io_get_random_bytes count =
   let count = usize_to_int count in
   if count = 0
-  then Ok Bytes.empty
+  then Ok (Lean_sarray.Byte_array.create ~capacity:0)
   else
     protect ~file:"/dev/urandom" (fun () ->
         In_channel.with_open_bin "/dev/urandom" (fun input ->
             let bytes = read_bytes input count in
-            if Bytes.length bytes < count then raise End_of_file;
+            if Lean_sarray.size bytes < count then raise End_of_file;
             bytes))
 
 (* [IO.sleep] and [dbgSleep]: at least [ms] milliseconds by the clock of
@@ -788,7 +797,11 @@ let lean_io_timeit message (f : unit -> 'a io) =
 (* Allocations are not profiled. *)
 let lean_io_allocprof (_message : string) (f : unit -> 'a io) = f ()
 
-let lean_io_initializing () = untag 0
+let initializing = ref true
+
+let lean_io_mark_end_initialization () = initializing := false
+
+let lean_io_initializing () = untag (Bool.to_int !initializing)
 
 (* There are no heartbeats, which count allocations in Lean. *)
 let lean_io_get_num_heartbeats () = Lean_nat.nat_of_int 0
@@ -1103,45 +1116,127 @@ external sys_exit : int -> 'a = "caml_sys_exit"
 
 let lean_io_force_exit code = sys_exit (tag code)
 
-(* Tasks. Each task is run to completion when it is created, so [Task.get]
-   never waits, no task is ever cancelled and the priorities and the [sync]
-   flags make no difference. *)
+(* Tasks. Each task is run to completion when it is created, so no task is
+   ever cancelled and the priorities and the [sync] flags make no
+   difference. The exception is the task of a promise, which is finished by
+   resolving the promise: until then, tasks made from it wait for it, and
+   getting its value fails, as nothing else can be running that would
+   resolve it. A promise that is dropped is never resolved.
+
+   A finished task is Lean's [Task.pure], a block of one field. A task that
+   was made waiting has more fields, the first being its value once it has
+   one. *)
 
 type 'a task = { value : 'a }
+
+type 'a waiting_task =
+  { mutable result : 'a;
+    mutable waiting : ('a -> unit) list;
+    mutable finished : bool
+  }
+
+type 'a task_state =
+  | Finished of 'a
+  | Waiting of 'a waiting_task
+
+let[@inline] task_state (t : 'a task) =
+  if Obj.size (Obj.repr t) = 1
+  then Finished t.value
+  else
+    let w : 'a waiting_task = Obj.magic t in
+    if w.finished then Finished w.result else Waiting w
+
+let new_waiting_task () : 'a task =
+  Obj.magic { result = Obj.repr 0; waiting = []; finished = false }
+
+let finish_task (t : 'a task) (value : 'a) =
+  match task_state t with
+  | Finished _ -> ()
+  | Waiting w ->
+    let waiting = List.rev w.waiting in
+    w.result <- value;
+    w.finished <- true;
+    w.waiting <- [];
+    List.iter (fun k -> k value) waiting
+
+(** Calls [k] on the value of [t] when it has one, and returns the task that
+    [k] finishes. *)
+let task_then (t : 'a task) (k : 'a -> 'b task) : 'b task =
+  match task_state t with
+  | Finished value -> k value
+  | Waiting w ->
+    let result = new_waiting_task () in
+    let forward value =
+      let next = k value in
+      match task_state next with
+      | Finished value -> finish_task result value
+      | Waiting w -> w.waiting <- finish_task result :: w.waiting
+    in
+    w.waiting <- forward :: w.waiting;
+    result
+
+let task_get (t : 'a task) =
+  match task_state t with
+  | Finished value -> value
+  | Waiting _ ->
+    failwith "Lean runtime: waiting for a promise that is never resolved"
 
 let lean_task_pure value = { value }
 
 let lean_task_spawn (f : unit -> 'a) (_prio : Lean_nat.nat) = { value = f () }
 
-let lean_task_get t = t.value
+let lean_task_get t = task_get t
 
-let lean_task_get_own t = t.value
+let lean_task_get_own t = task_get t
 
 let lean_task_map f t (_prio : Lean_nat.nat) (_sync : int#) =
-  { value = f t.value }
+  task_then t (fun value -> { value = f value })
 
-let lean_task_bind t f (_prio : Lean_nat.nat) (_sync : int#) = f t.value
+let lean_task_bind t f (_prio : Lean_nat.nat) (_sync : int#) = task_then t f
 
 let lean_io_as_task (act : unit -> 'a) (_prio : Lean_nat.nat) =
   { value = act () }
 
 let lean_io_map_task f t (_prio : Lean_nat.nat) (_sync : int#) =
-  { value = f t.value () }
+  task_then t (fun value -> { value = f value () })
 
 let lean_io_bind_task t f (_prio : Lean_nat.nat) (_sync : int#) =
-  f t.value ()
+  task_then t (fun value -> f value ())
 
-let lean_io_wait t = t.value
+let lean_io_wait t = task_get t
 
 let lean_io_wait_any tasks =
-  match tasks with
-  | t :: _ -> t.value
-  | [] -> failwith "Lean runtime: IO.waitAny of no tasks"
+  let finished t =
+    match task_state t with Finished value -> Some value | Waiting _ -> None
+  in
+  match List.find_map finished tasks, tasks with
+  | Some value, _ -> value
+  | None, [] -> failwith "Lean runtime: IO.waitAny of no tasks"
+  | None, t :: _ -> task_get t
 
 let lean_io_cancel (_ : _ task) = ()
 
-(* [IO.TaskState.finished] *)
-let lean_io_get_task_state (_ : _ task) = untag 2
+(* [IO.TaskState]: waiting or finished. *)
+let lean_io_get_task_state t =
+  match task_state t with Finished _ -> untag 2 | Waiting _ -> untag 0
+
+(* Promises. A promise is the task that it resolves, whose value is
+   optional. *)
+
+let lean_io_promise_new () : Obj.t option task = new_waiting_task ()
+
+let lean_io_promise_resolve (value : Obj.t) (promise : Obj.t option task) =
+  finish_task promise (Some value)
+
+let lean_io_promise_result_opt (promise : Obj.t option task) = promise
+
+let lean_option_get_or_block (value : Obj.t option) =
+  match value with
+  | Some value -> value
+  | None ->
+    failwith
+      "PANIC: Promise.result!: promise has been dropped without ever being \
+       resolved"
 
 let lean_io_check_canceled () = untag 0
 
@@ -1149,7 +1244,36 @@ let lean_io_check_canceled () = untag 0
 
 (* Not a function of Lean's runtime: the compiler calls it on the result of
    each action run when a module is initialised. *)
+let describe_error (error : io_error) =
+  let with_file file details =
+    match file with None -> details | Some file -> file ^ ": " ^ details
+  in
+  match error with
+  | Other_error (details, _)
+  | Resource_busy (details, _)
+  | Resource_vanished (details, _)
+  | Unsupported_operation (details, _)
+  | Hardware_fault (details, _)
+  | Unsatisfied_constraints (details, _)
+  | Illegal_operation (details, _)
+  | Protocol_error (details, _)
+  | Time_expired (details, _)
+  | User_error details ->
+    details
+  | Interrupted (file, details, _) | No_file_or_directory (file, details, _) ->
+    with_file (Some file) details
+  | Already_exists (file, details, _)
+  | Invalid_argument (file, details, _)
+  | Permission_denied (file, details, _)
+  | Resource_exhausted (file, details, _)
+  | Inappropriate_type (file, details, _)
+  | No_such_thing (file, details, _) ->
+    with_file file details
+  | Unexpected_eof -> "end of file"
+
 let lean_run_init (result : Obj.t io) =
   match result with
   | Ok value -> value
-  | Error _ -> failwith "Lean runtime: a module initialiser failed"
+  | Error error ->
+    failwith
+      ("Lean runtime: a module initialiser failed: " ^ describe_error error)

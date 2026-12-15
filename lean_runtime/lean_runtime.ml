@@ -45,10 +45,10 @@
      parameters takes [unit].
 
    Representations: for [Nat] and [Int] see [lean_nat.ml]; a [String] is an
-   OxCaml string of UTF-8, a [ByteArray] is [bytes] and a [FloatArray] a
-   [floatarray]; an [Array] is an OxCaml block with tag zero (never a flat
-   float array); a [Thunk] is a lazy value. There is no reference counting,
-   so every update of an array or a string makes a copy. *)
+   OxCaml string of UTF-8, for a [ByteArray] and a [FloatArray] see
+   [lean_sarray.ml] and for an [Array] see [lean_array.ml]; a [Thunk] is a
+   lazy value. There is no reference counting, so every update of a string
+   makes a copy. *)
 
 include Lean_nat
 include Lean_io
@@ -819,36 +819,7 @@ let lean_uint64_mix_hash h k =
   let k = Int64.logxor (Int64.logxor k (Int64.shift_right_logical k 47)) m in
   u64 (Int64.mul (Int64.logxor (b64 h) k) m)
 
-let lean_uint32_mix_hash h k =
-  let k = tag k * 0xcc9e_2d51 land 0xffff_ffff in
-  let k = k lxor (k lsr 15) in
-  let k = k * 0x1b87_3593 land 0xffff_ffff in
-  let h = tag h lxor k in
-  let h = ((h lsl 13) lor (h lsr 19)) land 0xffff_ffff in
-  u32 ((h * 5) + 0xe654_6b64)
-
-(** MurmurHash64A, as in Lean's runtime. *)
-let murmur_hash (s : string) ~pos ~len (seed : int64) =
-  let m = 0xc6a4_a793_5bd1_e995L in
-  let h = ref (Int64.logxor seed (Int64.mul (Int64.of_int len) m)) in
-  let blocks = len / 8 in
-  for i = 0 to blocks - 1 do
-    let k = Int64.mul (String.get_int64_le s (pos + (i * 8))) m in
-    let k = Int64.mul (Int64.logxor k (Int64.shift_right_logical k 47)) m in
-    h := Int64.mul (Int64.logxor !h k) m
-  done;
-  let tail = pos + (blocks * 8) in
-  let rest = len land 7 in
-  if rest > 0 then begin
-    for i = rest - 1 downto 0 do
-      let byte = Int64.of_int (Char.code (String.unsafe_get s (tail + i))) in
-      h := Int64.logxor !h (Int64.shift_left byte (8 * i))
-    done;
-    h := Int64.mul !h m
-  end;
-  let h = !h in
-  let h = Int64.mul (Int64.logxor h (Int64.shift_right_logical h 47)) m in
-  Int64.logxor h (Int64.shift_right_logical h 47)
+let lean_uint32_mix_hash h k = u32 (mix_hash32 (tag h) (tag k))
 
 let lean_string_hash s = u64 (murmur_hash s ~pos:0 ~len:(String.length s) 11L)
 
@@ -1050,12 +1021,6 @@ let lean_string_memcmp_compare a b apos bpos len =
   ordering (nat_memcmp a b apos bpos len)
 
 let lean_string_of_usize n = Printf.sprintf "%nu" (bsz n)
-
-let lean_string_to_utf8 s = Bytes.of_string s
-
-let lean_string_from_utf8_unchecked b = Bytes.to_string b
-
-let lean_string_validate_utf8 b = of_bool (Bytes.is_valid_utf_8 b)
 
 let[@inline] lean_string_mark_linear (s : string) = s
 
@@ -1304,25 +1269,31 @@ let[@inline] lean_array_propagate_mark (_ : 'a lean_array) (a : 'b lean_array)
 
 (* Byte arrays *)
 
-let[@inline] bytes_set b i v =
-  let r = Bytes.copy b in
-  Bytes.unsafe_set r i (Char.unsafe_chr (tag v));
-  r
+module Byte_array = Lean_sarray.Byte_array
 
-let lean_mk_empty_byte_array (_ : nat) = Bytes.empty
+type byte_array = Byte_array.t
+
+let[@inline] byte v = Char.unsafe_chr (tag v)
+
+let[@inline] byte_size (b : byte_array) = Lean_sarray.size b
+
+let lean_mk_empty_byte_array (n : nat) : byte_array =
+  Byte_array.create ~capacity:(if is_small n then small_nat_to_int n else 0)
 
 let lean_byte_array_mk (a : int lean_array) =
-  Bytes.init (Lean_array.size a) (fun i ->
-      Char.unsafe_chr (Obj.obj (Lean_array.get a i)))
+  Byte_array.of_buffer
+    (Bytes.init (Lean_array.size a) (fun i ->
+         Char.unsafe_chr (Obj.obj (Lean_array.get a i))))
 
 let lean_byte_array_data b : int lean_array =
-  Lean_array.init (Bytes.length b) (fun i ->
-      Obj.repr (Char.code (Bytes.unsafe_get b i)))
+  let buffer = Byte_array.buffer b in
+  Lean_array.init (byte_size b) (fun i ->
+      Obj.repr (Char.code (Bytes.unsafe_get buffer i)))
 
-let[@inline] lean_byte_array_size b = nat_of_int (Bytes.length b)
+let[@inline] lean_byte_array_size b = nat_of_int (byte_size b)
 
 let[@inline] bytes_get b i =
-  if i < Bytes.length b then Char.code (Bytes.unsafe_get b i) else 0
+  if i < byte_size b then Char.code (Byte_array.get b i) else 0
 
 let[@inline] lean_byte_array_uget b i = untag (bytes_get b (usize_to_int i))
 
@@ -1330,15 +1301,14 @@ let[@inline] lean_byte_array_fget b i = untag (bytes_get b (index i))
 
 let byte_array_get b i =
   let i = index i in
-  if i < Bytes.length b then Char.code (Bytes.unsafe_get b i)
-  else index_panic 0
+  if i < byte_size b then Char.code (Byte_array.get b i) else index_panic 0
 
 let[@inline] lean_byte_array_get b i = untag (byte_array_get b i)
 
 let[@inline] lean_byte_array_get_as_nat b i = nat_of_int (byte_array_get b i)
 
 let[@inline] bytes_update b i v =
-  if i < Bytes.length b then bytes_set b i v else b
+  if i < byte_size b then Byte_array.set b i (byte v) else b
 
 let lean_byte_array_uset b i v = bytes_update b (usize_to_int i) v
 
@@ -1346,80 +1316,115 @@ let lean_byte_array_fset b i v = bytes_update b (index i) v
 
 let lean_byte_array_set b i v =
   let i = index i in
-  if i < Bytes.length b then bytes_set b i v else index_panic b
+  if i < byte_size b then Byte_array.set b i (byte v) else index_panic b
 
-let lean_byte_array_push b v =
-  let n = Bytes.length b in
-  let r = Bytes.extend b 0 1 in
-  Bytes.unsafe_set r n (Char.unsafe_chr (tag v));
-  r
+let lean_byte_array_push b v = Byte_array.push b (byte v)
 
 let lean_byte_array_replicate n v =
-  Bytes.make (count n) (Char.unsafe_chr (tag v))
+  Byte_array.of_buffer (Bytes.make (count n) (byte v))
 
 let lean_byte_array_shrink b n =
   let n = index n in
-  if n >= Bytes.length b then b else Bytes.sub b 0 n
+  if n >= byte_size b
+  then b
+  else Byte_array.of_buffer (Bytes.sub (Byte_array.buffer b) 0 n)
 
 let lean_byte_array_copy_slice src src_off dest dest_off len (_ : int#) =
-  let ssz = Bytes.length src and dsz = Bytes.length dest in
+  let ssz = byte_size src and dsz = byte_size dest in
   let src_off = index src_off in
-  if src_off > ssz then dest
+  if src_off > ssz
+  then dest
   else
     let len = min (index len) (ssz - src_off) in
-    let dest_off = min (index dest_off) dsz in
-    let r = Bytes.extend dest 0 (max 0 (dest_off + len - dsz)) in
-    Bytes.blit src src_off r dest_off len;
-    r
+    let pos = min (index dest_off) dsz in
+    let source = Byte_array.buffer src in
+    Byte_array.overwrite dest ~pos ~len
+      ~size:(max dsz (pos + len))
+      (fun buffer -> Bytes.blit source src_off buffer pos len)
+
+let[@inline] bytes_as_string b = Bytes.unsafe_to_string (Byte_array.buffer b)
 
 let lean_byte_array_hash b =
-  u64 (murmur_hash (Bytes.unsafe_to_string b) ~pos:0 ~len:(Bytes.length b) 11L)
+  u64 (murmur_hash (bytes_as_string b) ~pos:0 ~len:(byte_size b) 11L)
 
-let lean_byte_array_compare a b = ordering (Bytes.compare a b)
+let byte_array_compare a b =
+  let asz = byte_size a and bsz = byte_size b in
+  let c = memcmp (bytes_as_string a) (bytes_as_string b) 0 0 (min asz bsz) in
+  if c <> 0 then c else Int.compare asz bsz
 
-let lean_byte_array_dec_lt a b = of_bool (Bytes.compare a b < 0)
+let lean_byte_array_compare a b = ordering (byte_array_compare a b)
 
-let lean_sarray_dec_eq a b = of_bool (Bytes.equal a b)
+let lean_byte_array_dec_lt a b = of_bool (byte_array_compare a b < 0)
+
+let lean_sarray_dec_eq a b =
+  of_bool (byte_size a = byte_size b && byte_array_compare a b = 0)
 
 let lean_byte_array_uget_uint16_le b i =
-  untag (Bytes.get_uint16_le b (usize_to_int i))
+  untag (Bytes.get_uint16_le (Byte_array.buffer b) (usize_to_int i))
 
 let lean_byte_array_uget_uint32_le b i =
-  u32 (Int32.to_int (Bytes.get_int32_le b (usize_to_int i)))
+  u32
+    (Int32.to_int (Bytes.get_int32_le (Byte_array.buffer b) (usize_to_int i)))
 
 let lean_byte_array_uget_uint64_le b i =
-  u64 (Bytes.get_int64_le b (usize_to_int i))
+  u64 (Bytes.get_int64_le (Byte_array.buffer b) (usize_to_int i))
+
+let[@inline] bytes_overwrite b i ~len write =
+  let pos = usize_to_int i in
+  if pos + len > byte_size b
+  then invalid_arg "Lean runtime: byte array index out of bounds"
+  else
+    Byte_array.overwrite b ~pos ~len ~size:(byte_size b) (fun buffer ->
+        write buffer pos)
 
 let lean_byte_array_uset_uint16_le b i v =
-  let r = Bytes.copy b in
-  Bytes.set_uint16_le r (usize_to_int i) (tag v);
-  r
+  let v = tag v in
+  bytes_overwrite b i ~len:2 (fun buffer pos ->
+      Bytes.set_uint16_le buffer pos v)
 
 let lean_byte_array_uset_uint32_le b i v =
-  let r = Bytes.copy b in
-  Bytes.set_int32_le r (usize_to_int i) (Int32.of_int (tag v));
-  r
+  let v = Int32.of_int (tag v) in
+  bytes_overwrite b i ~len:4 (fun buffer pos ->
+      Bytes.set_int32_le buffer pos v)
 
 let lean_byte_array_uset_uint64_le b i v =
-  let r = Bytes.copy b in
-  Bytes.set_int64_le r (usize_to_int i) (b64 v);
-  r
+  let v = b64 v in
+  bytes_overwrite b i ~len:8 (fun buffer pos ->
+      Bytes.set_int64_le buffer pos v)
+
+let lean_string_to_utf8 s = Byte_array.of_buffer (Bytes.of_string s)
+
+let lean_string_from_utf8_unchecked b =
+  Bytes.sub_string (Byte_array.buffer b) 0 (byte_size b)
+
+let lean_string_validate_utf8 b =
+  of_bool (Bytes.is_valid_utf_8 (Byte_array.exact_buffer b))
 
 (* Float arrays *)
 
-let lean_mk_empty_float_array (_ : nat) = Float.Array.create 0
+module Float_array = Lean_sarray.Float_array
+
+type float_array = Float_array.t
+
+let[@inline] floats_size (a : float_array) = Lean_sarray.size a
+
+let lean_mk_empty_float_array (n : nat) : float_array =
+  Float_array.create ~capacity:(if is_small n then small_nat_to_int n else 0)
 
 let lean_float_array_mk (a : float lean_array) =
-  Float.Array.init (Lean_array.size a) (fun i -> Obj.obj (Lean_array.get a i))
+  Float_array.of_buffer
+    (Float.Array.init (Lean_array.size a) (fun i ->
+         Obj.obj (Lean_array.get a i)))
 
 let lean_float_array_data a : float lean_array =
-  Lean_array.init (Float.Array.length a) (fun i ->
-      Obj.repr (Float.Array.unsafe_get a i))
+  let buffer = Float_array.buffer a in
+  Lean_array.init (floats_size a) (fun i ->
+      Obj.repr (Float.Array.unsafe_get buffer i))
 
-let[@inline] lean_float_array_size a = nat_of_int (Float.Array.length a)
+let[@inline] lean_float_array_size a = nat_of_int (floats_size a)
 
 let[@inline] floats_get a i =
-  if i < Float.Array.length a then Float.Array.unsafe_get a i else 0.
+  if i < floats_size a then Float_array.get a i else 0.
 
 let[@inline] lean_float_array_uget a i = uf (floats_get a (usize_to_int i))
 
@@ -1427,18 +1432,12 @@ let[@inline] lean_float_array_fget a i = uf (floats_get a (index i))
 
 let float_array_get a i =
   let i = index i in
-  if i < Float.Array.length a then Float.Array.unsafe_get a i
-  else index_panic 0.
+  if i < floats_size a then Float_array.get a i else index_panic 0.
 
 let[@inline] lean_float_array_get a i = uf (float_array_get a i)
 
-let float_array_set a i x =
-  let r = Float.Array.copy a in
-  Float.Array.unsafe_set r i x;
-  r
-
 let[@inline] floats_update a i x =
-  if i < Float.Array.length a then float_array_set a i x else a
+  if i < floats_size a then Float_array.set a i x else a
 
 let lean_float_array_uset a i x = floats_update a (usize_to_int i) (f x)
 
@@ -1446,25 +1445,19 @@ let lean_float_array_fset a i x = floats_update a (index i) (f x)
 
 let lean_float_array_set a i x =
   let i = index i in
-  if i < Float.Array.length a then float_array_set a i (f x)
-  else index_panic a
+  if i < floats_size a then Float_array.set a i (f x) else index_panic a
 
-let lean_float_array_push a x =
-  let n = Float.Array.length a in
-  let r = Float.Array.create (n + 1) in
-  Float.Array.blit a 0 r 0 n;
-  Float.Array.unsafe_set r n (f x);
-  r
+let lean_float_array_push a x = Float_array.push a (f x)
 
 (** The size of a [ByteArray] or of a [FloatArray]. *)
-let lean_sarray_size (a : Obj.t) =
-  nativeint_u_of_int
-    (if Obj.tag a = Obj.string_tag then Bytes.length (Obj.obj a)
-     else Obj.size a)
+let lean_sarray_size (a : (_, _) Lean_sarray.t) =
+  nativeint_u_of_int (Lean_sarray.size a)
 
-let[@inline] lean_sarray_mark_linear (a : Obj.t) = a
+let[@inline] lean_sarray_mark_linear (a : (_, _) Lean_sarray.t) = a
 
-let[@inline] lean_sarray_propagate_mark (_ : Obj.t) (a : Obj.t) = a
+let[@inline] lean_sarray_propagate_mark (_ : (_, _) Lean_sarray.t)
+    (a : (_, _) Lean_sarray.t) =
+  a
 
 (* Thunks *)
 
@@ -1488,6 +1481,52 @@ let rec name_eq (a : Obj.t) (b : Obj.t) =
      && name_eq (Obj.field a 0) (Obj.field b 0))
 
 let lean_name_eq a b = of_bool (name_eq (Obj.repr a) (Obj.repr b))
+
+(* Levels and expressions: see [lean_expr.ml]. *)
+
+let lean_level_mk_data = Lean_expr.lean_level_mk_data
+
+let lean_level_eq = Lean_expr.lean_level_eq
+
+let lean_expr_data = Lean_expr.lean_expr_data
+
+let lean_expr_mk_data = Lean_expr.lean_expr_mk_data
+
+let lean_expr_mk_app_data = Lean_expr.lean_expr_mk_app_data
+
+let lean_expr_has_loose_bvar = Lean_expr.lean_expr_has_loose_bvar
+
+let lean_expr_lift_loose_bvars = Lean_expr.lean_expr_lift_loose_bvars
+
+let lean_expr_lower_loose_bvars = Lean_expr.lean_expr_lower_loose_bvars
+
+let lean_expr_instantiate1 = Lean_expr.lean_expr_instantiate1
+
+let lean_expr_instantiate = Lean_expr.lean_expr_instantiate
+
+let lean_expr_instantiate_rev = Lean_expr.lean_expr_instantiate_rev
+
+let lean_expr_instantiate_range = Lean_expr.lean_expr_instantiate_range
+
+let lean_expr_instantiate_rev_range = Lean_expr.lean_expr_instantiate_rev_range
+
+let lean_expr_abstract = Lean_expr.lean_expr_abstract
+
+let lean_expr_abstract_range = Lean_expr.lean_expr_abstract_range
+
+let lean_expr_eqv = Lean_expr.lean_expr_eqv
+
+let lean_expr_equal = Lean_expr.lean_expr_equal
+
+let lean_expr_eqv_budgeted = Lean_expr.lean_expr_eqv_budgeted
+
+let lean_expr_equal_budgeted = Lean_expr.lean_expr_equal_budgeted
+
+let lean_expr_quick_lt = Lean_expr.lean_expr_quick_lt
+
+let lean_expr_lt = Lean_expr.lean_expr_lt
+
+let lean_expr_dbg_to_string = Lean_expr.lean_expr_dbg_to_string
 
 (* Debugging *)
 
@@ -1715,6 +1754,23 @@ let lean_io_process_spawn (a : spawn_args) =
     ~env:(lean_array_to_list a.env) ~inherit_env:(tag a.inherit_env <> 0)
     ~setsid:(tag a.setsid <> 0)
 
+(* Sharing common subterms changes nothing that Lean code can observe
+   except through [ptrEq], so the value is returned as it is. *)
+let[@inline] lean_sharecommon_quick (a : 'a) = a
+
+let[@inline] lean_void_mk (_ : 'a) = ()
+
+(* What the compiler makes of a function that is not in this runtime, under
+   [-lean-stub-missing-externs]. *)
+
+let[@inline never] lean_missing_extern c_name : Obj.t =
+  if Sys.opaque_identity true
+  then failwith (c_name ^ ": not implemented in the OxCaml Lean runtime")
+  else Obj.repr 0
+
+let lean_missing_extern_closure c_name (_ : Obj.t) : Obj.t =
+  lean_missing_extern c_name
+
 (* Object identity *)
 
 let[@inline] lean_is_scalar (x : 'a) = of_bool (Obj.is_int (Obj.repr x))
@@ -1725,9 +1781,16 @@ let[@inline] lean_is_exclusive_obj (_ : 'a) = of_bool true
 
 external address_bits : 'a -> int = "%identity"
 
-(* Objects move, so this is only good for comparing two addresses taken
-   together, as [ptrEq] does. *)
-let[@inline] lean_ptr_addr (x : 'a) = nativeint_u_of_int (address_bits x)
+external is_old : Obj.t -> bool = "caml_obj_is_shared" [@@noalloc]
+
+(* Lean code keeps addresses, as keys of hash tables for instance, and
+   expects the address of an object never to change. An object in the minor
+   heap is therefore moved out of it first; after that it stays where it is,
+   as the major heap is only compacted on request. *)
+let lean_ptr_addr (x : 'a) =
+  let x = Sys.opaque_identity (Obj.repr x) in
+  if not (is_old x) then Gc.minor ();
+  nativeint_u_of_int (address_bits x)
 
 (* Numerals in syntax: decimal digits, with underscores anywhere. *)
 
@@ -1751,6 +1814,9 @@ let lean_version_get_patch () = nat_of_int 0
 let lean_version_get_is_release () = of_bool false
 
 let lean_version_get_special_desc () = "nightly-2026-12-14"
+
+(* No reference manual is configured. *)
+let lean_manual_get_root () = ""
 
 let lean_get_githash () = "253896bd3a512273d1a65f9a2c1e137725feff79"
 

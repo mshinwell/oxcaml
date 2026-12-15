@@ -98,6 +98,8 @@ let cfg_copy_propagation = ref false    (* -[no]-cfg-copy-propagation *)
 
 let reorder_blocks_random = ref None    (* -reorder-blocks-random seed *)
 let align_loops = ref false             (* -[no-]align-loops *)
+(* -[no-]lean-stub-missing-externs *)
+let lean_stub_missing_externs = ref false
 (* -module-entry-functions-section *)
 let module_entry_functions_section = ref false
 

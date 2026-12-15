@@ -69,6 +69,12 @@ type global =
       { decl : L.decl;
         symbol : Symbol.t
       }
+  | Missing_extern of
+      { decl : L.decl;
+        c_name : string
+      }
+      (** A function that the Lean runtime lacks, under
+          [-lean-stub-missing-externs]: calling it fails. *)
   | Unsupported_global of string
 
 (** A constructor with its number at run time: see [number_ctors]. *)
@@ -489,7 +495,11 @@ type call =
     call_kind : Call_kind.t;
     args : Simple.t list;
     args_arity : [`Complex] Flambda_arity.t;
-    result : L.ty
+    result : L.ty;
+    returns : bool
+        (** If not, the callee is an OxCaml function that only raises. It is
+            called as a function that returns a value, so that nothing is
+            deduced from the call, and that value is dropped. *)
   }
 
 type application =
@@ -519,7 +529,8 @@ let closure_call' ~callee args =
     args;
     args_arity =
       Flambda_arity.create_singletons (List.map (fun _ -> KS.any_value) args);
-    result = Tobject
+    result = Tobject;
+    returns = true
   }
 
 let closure_call ~callee args = Call (closure_call' ~callee args)
@@ -532,7 +543,8 @@ let imported_call closure_symbol (decl : L.decl) args =
       call_kind = Call_kind.indirect_function_call_known_arity ~code_ids:Unknown;
       args = non_void_args decl.params args;
       args_arity = param_arity decl.params;
-      result = decl.result
+      result = decl.result;
+      returns = true
     }
 
 let direct_call ~callee code_id (decl : L.decl) args =
@@ -541,7 +553,8 @@ let direct_call ~callee code_id (decl : L.decl) args =
       call_kind = Call_kind.direct_function_call code_id;
       args = non_void_args decl.params args;
       args_arity = param_arity decl.params;
-      result = decl.result
+      result = decl.result;
+      returns = true
     }
 
 (** A call to a C function. *)
@@ -555,7 +568,8 @@ let c_call symbol (decl : L.decl) args =
           ~fat_ptr_arg_starts:[];
       args;
       args_arity = param_arity params;
-      result = decl.result
+      result = decl.result;
+      returns = true
     }
 
 (** A call to a function of the Lean runtime that is implemented in OxCaml.
@@ -572,8 +586,23 @@ let runtime_call t field (decl : L.decl) args =
       call_kind = Call_kind.indirect_function_call_known_arity ~code_ids:Unknown;
       args;
       args_arity;
-      result = decl.result
+      result = decl.result;
+      returns = true
     }
+
+(** What stands for a function that the runtime lacks: a call of the runtime
+    function [stub] on the name of the missing one. *)
+let missing_extern_call t ~stub ~c_name ~result ~returns =
+  match runtime_field stub with
+  | None -> Unsupported_application ("the Lean runtime lacks " ^ stub)
+  | Some field ->
+    Call
+      { (closure_call' ~callee:(Runtime_field field)
+           [Simple.symbol (string_symbol t c_name)])
+        with
+        result;
+        returns
+      }
 
 (** Whether a function takes and returns only boxed values. *)
 let is_boxed_only (decl : L.decl) =
@@ -611,6 +640,10 @@ let full_application t env name args =
     check_arity decl (fun () -> runtime_call t field decl args)
   | Some (External { decl; symbol }) ->
     check_arity decl (fun () -> c_call symbol decl args)
+  | Some (Missing_extern { decl; c_name }) ->
+    check_arity decl (fun () ->
+        missing_extern_call t ~stub:"lean_missing_extern" ~c_name
+          ~result:decl.result ~returns:false)
   | Some (Unsupported_global reason) ->
     Unsupported_application (name ^ ": " ^ reason)
   | None -> Unsupported_application ("unknown declaration " ^ name)
@@ -628,6 +661,10 @@ let partial_application t env name args =
     apply (Closure (Simple.symbol closure_symbol))
   | Some (Runtime { decl; field }) when is_closure_compatible decl ->
     apply (Runtime_field field)
+  | Some (Missing_extern { c_name; decl = _ }) ->
+    (* The closure fails when it is called, so the arguments are dropped. *)
+    missing_extern_call t ~stub:"lean_missing_extern_closure" ~c_name
+      ~result:Tobject ~returns:true
   | Some
       (Imported _ | Runtime _ | Constant _ | External _ | Unsupported_global _)
   | None ->
@@ -655,22 +692,32 @@ let bind_callee t env callee ~body =
       (block_load t ~field (Simple.symbol (Lazy.force runtime_symbol)))
       ~body
 
-let create_apply t env { callee; call_kind; args; args_arity; result }
+let create_apply t env { callee; call_kind; args; args_arity; result; returns }
     ~continuation =
-  bind_callee t env callee ~body:(fun callee ->
-      let apply =
-        Flambda.Apply.create ~callee:(Some callee)
-          ~continuation:(Return continuation) env.exn_continuation ~args
-          ~args_arity ~return_arity:(result_arity result) ~call_kind
-          ~return_mode:
-            (Alloc_mode.For_applications.not_alloc_stack
-               ~alloc_region:env.alloc_region)
-          env.dbg ~callsite_counter:None ~inlined:Default_inlined
-          ~inlining_state:(Inlining_state.default ~round:0)
-          ~probe:None ~position:Normal ~yielding:May_yield
-          ~relative_history:Inlining_history.Relative.empty
-      in
-      RE.create_apply are_rebuilding ~is_cold:false apply)
+  let apply ~continuation ~result =
+    bind_callee t env callee ~body:(fun callee ->
+        let apply =
+          Flambda.Apply.create ~callee:(Some callee)
+            ~continuation:(Return continuation) env.exn_continuation ~args
+            ~args_arity ~return_arity:(result_arity result) ~call_kind
+            ~return_mode:
+              (Alloc_mode.For_applications.not_alloc_stack
+                 ~alloc_region:env.alloc_region)
+            env.dbg ~callsite_counter:None ~inlined:Default_inlined
+            ~inlining_state:(Inlining_state.default ~round:0)
+            ~probe:None ~position:Normal ~yielding:May_yield
+            ~relative_history:Inlining_history.Relative.empty
+        in
+        RE.create_apply are_rebuilding ~is_cold:false apply)
+  in
+  if returns
+  then apply ~continuation ~result
+  else
+    let raised = Continuation.create ~name:"raised" () in
+    let _, param = fresh_param "raised" KS.any_value in
+    let_cont raised [param]
+      ~handler:(apply_cont continuation [zero_of_ty t result])
+      ~body:(apply ~continuation:raised ~result:Tobject)
 
 (* Matching on constructors *)
 
@@ -1235,6 +1282,8 @@ let make_global compilation_unit (decl : L.decl) =
   | _ :: _, Extern c_name -> (
     match runtime_field c_name with
     | Some field -> Runtime { decl; field }
+    | None when !Oxcaml_flags.lean_stub_missing_externs ->
+      Missing_extern { decl; c_name }
     | None ->
       External
         { decl;
@@ -1366,7 +1415,7 @@ let function_definition t (decl : L.decl) =
   | Function { code_id; function_slot; closure_symbol; decl = _ }, Code body ->
     Some { decl; code_id; function_slot; closure_symbol; body }
   | ( ( Function _ | Imported _ | Constant _ | Runtime _ | External _
-      | Unsupported_global _ ),
+      | Missing_extern _ | Unsupported_global _ ),
       (Code _ | Init _ | Import _ | Extern _ | Extern_unsupported _) ) ->
     None
 
@@ -1377,7 +1426,7 @@ let constant_definition t (decl : L.decl) =
   | Constant { symbol; decl = _ }, Init action ->
     Constant_definition { decl; symbol; body = Initialise action }
   | ( ( Function _ | Imported _ | Constant _ | Runtime _ | External _
-      | Unsupported_global _ ),
+      | Missing_extern _ | Unsupported_global _ ),
       (Code _ | Init _ | Import _ | Extern _ | Extern_unsupported _) ) ->
     No_definition
 
@@ -1476,7 +1525,7 @@ let defined_symbols t (decls : L.decl list) =
       | Function { closure_symbol; _ }, (Code _ | Init _) -> Some closure_symbol
       | Constant { symbol; _ }, (Code _ | Init _) -> Some symbol
       | ( ( Function _ | Imported _ | Constant _ | Runtime _ | External _
-          | Unsupported_global _ ),
+          | Missing_extern _ | Unsupported_global _ ),
           (Code _ | Init _ | Import _ | Extern _ | Extern_unsupported _) ) ->
         None)
     decls
@@ -1490,7 +1539,8 @@ let define_module_block t ~module_symbol (roots : L.decl list) ~hidden
     | Some (Function { closure_symbol; _ }) ->
       Some (Simple.symbol closure_symbol)
     | Some
-        (Imported _ | Constant _ | Runtime _ | External _ | Unsupported_global _)
+        ( Imported _ | Constant _ | Runtime _ | External _ | Missing_extern _
+        | Unsupported_global _ )
     | None ->
       None
   in
@@ -1507,7 +1557,8 @@ let define_module_block t ~module_symbol (roots : L.decl list) ~hidden
       match String_map.find_opt decl.name constant_values with
       | Some value -> value
       | None -> tagged_int t 0)
-    | Imported _ | Runtime _ | External _ | Unsupported_global _ ->
+    | Imported _ | Runtime _ | External _ | Missing_extern _
+    | Unsupported_global _ ->
       tagged_int t 0
   in
   create_static_let t
@@ -1568,7 +1619,8 @@ let required_globals t =
       match global with
       | Imported { closure_symbol = symbol; _ } | Constant { symbol; _ } ->
         Compilation_unit.Set.add (Symbol.compilation_unit symbol) units
-      | Runtime _ -> Compilation_unit.Set.add runtime_unit units
+      | Runtime _ | Missing_extern _ ->
+        Compilation_unit.Set.add runtime_unit units
       | Function _ | External _ | Unsupported_global _ -> units)
     t.globals Compilation_unit.Set.empty
   |> Compilation_unit.Set.remove t.compilation_unit
@@ -1581,8 +1633,8 @@ let code_slot_offsets t =
       match global with
       | Function { code_id; _ } ->
         Code_id.Map.add code_id Slot_offsets.empty offsets
-      | Imported _ | Constant _ | Runtime _ | External _ | Unsupported_global _
-        ->
+      | Imported _ | Constant _ | Runtime _ | External _ | Missing_extern _
+      | Unsupported_global _ ->
         offsets)
     t.globals Code_id.Map.empty
 

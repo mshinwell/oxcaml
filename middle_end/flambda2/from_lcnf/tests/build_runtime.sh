@@ -69,9 +69,12 @@ $ocamlopt -c -g unix.ml
 $ocamlopt -a -o unix.cmxa unix.cmx -cclib -lunix_stubs
 
 cp "$runtime"/*.ml "$runtime"/*.mli .
-for f in lean_nat.ml lean_io.ml lean_array.ml lean_runtime.ml lean_types.mli \
-  lean_types.ml; do
-  $ocamlopt -c -O3 "$f"
+modules="lean_nat lean_sarray lean_io lean_array lean_expr lean_runtime"
+objects=
+for m in $modules; do
+  $ocamlopt -c -O3 "$m.ml"
+  objects="$objects $m.cmx"
 done
-$ocamlopt -a -o lean_runtime.cmxa lean_nat.cmx lean_io.cmx lean_array.cmx \
-  lean_runtime.cmx lean_types.cmx
+$ocamlopt -c -O3 lean_types.mli
+$ocamlopt -c -O3 lean_types.ml
+$ocamlopt -a -o lean_runtime.cmxa $objects lean_types.cmx

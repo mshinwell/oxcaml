@@ -90,6 +90,8 @@ module type Oxcaml_options = sig
   val reorder_blocks_random : int -> unit
   val align_loops : unit -> unit
   val no_align_loops : unit -> unit
+  val lean_stub_missing_externs : unit -> unit
+  val no_lean_stub_missing_externs : unit -> unit
   val module_entry_functions_section : unit -> unit
   val dasm_comments : unit -> unit
   val dno_asm_comments : unit -> unit
