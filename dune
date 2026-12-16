@@ -852,6 +852,7 @@
   optpackager
   ;; driver/
   opterrors
+  lean_frontend
   optmaindriver
   compiler_hooks
   ;; printer/

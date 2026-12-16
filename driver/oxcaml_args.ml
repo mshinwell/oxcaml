@@ -352,6 +352,27 @@ let mk_no_lean_stub_missing_externs f =
     " When compiling Lean code, call an extern that the OxCaml Lean runtime \
      does not implement as a C function (default)" )
 
+let mk_lean f =
+  ( "-lean",
+    Arg.String f,
+    "<command>  The Lean executable used to compile .lean files (default: lean)"
+  )
+
+let mk_leanopt f = ("-leanopt", Arg.String f, "<opt>  Pass option <opt> to Lean")
+
+let mk_lean_dir f =
+  ( "-lean-dir",
+    Arg.String f,
+    "<dir>  Where to keep what is made from Lean's libraries when compiling \
+     .lean files, including the archive lean_lib to link against (default: \
+     _lean)" )
+
+let mk_lean_root f =
+  ( "-lean-root",
+    Arg.String f,
+    "<dir>  The directory below which the path of a .lean file gives the name \
+     of its module (default: the directory of the file)" )
+
 let mk_module_entry_functions_section f =
   if Config.function_sections then
     ( "-module-entry-functions-section",
@@ -1609,6 +1630,10 @@ module type Oxcaml_options = sig
   val no_align_loops : unit -> unit
   val lean_stub_missing_externs : unit -> unit
   val no_lean_stub_missing_externs : unit -> unit
+  val lean : string -> unit
+  val leanopt : string -> unit
+  val lean_dir : string -> unit
+  val lean_root : string -> unit
   val module_entry_functions_section : unit -> unit
   val dasm_comments : unit -> unit
   val dno_asm_comments : unit -> unit
@@ -1840,6 +1865,10 @@ module Make_oxcaml_options (F : Oxcaml_options) = struct
       mk_no_align_loops F.no_align_loops;
       mk_lean_stub_missing_externs F.lean_stub_missing_externs;
       mk_no_lean_stub_missing_externs F.no_lean_stub_missing_externs;
+      mk_lean F.lean;
+      mk_leanopt F.leanopt;
+      mk_lean_dir F.lean_dir;
+      mk_lean_root F.lean_root;
       mk_module_entry_functions_section F.module_entry_functions_section;
       mk_dasm_comments F.dasm_comments;
       mk_dno_asm_comments F.dno_asm_comments;
@@ -2241,6 +2270,14 @@ module Oxcaml_options_impl = struct
 
   let no_lean_stub_missing_externs =
     clear' Oxcaml_flags.lean_stub_missing_externs
+
+  let lean command = Oxcaml_flags.lean_executable := command
+
+  let leanopt option =
+    Oxcaml_flags.lean_options := option :: !Oxcaml_flags.lean_options
+
+  let lean_dir dir = Oxcaml_flags.lean_dir := dir
+  let lean_root dir = Oxcaml_flags.lean_root := Some dir
 
   let reorder_blocks_random seed =
     Oxcaml_flags.reorder_blocks_random := Some seed
