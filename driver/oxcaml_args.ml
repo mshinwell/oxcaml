@@ -343,8 +343,9 @@ let mk_lean_stub_missing_externs f =
   ( "-lean-stub-missing-externs",
     Arg.Unit f,
     " When compiling Lean code, make a call to an extern that the OxCaml Lean \
-     runtime does not implement fail when it is run, instead of a call to a C \
-     function" )
+     runtime does not implement, and any construct that is not supported, fail \
+     when it is run, instead of a call to a C function and a compilation error"
+  )
 
 let mk_no_lean_stub_missing_externs f =
   ( "-no-lean-stub-missing-externs",

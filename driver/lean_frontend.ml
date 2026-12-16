@@ -160,6 +160,20 @@ let record_library_units ~dir units =
       write_lines file all;
       (all, true)
 
+(** Whether the unit has initialisers of its own to run. Lean runs those of
+    every module that a program imports, so such a unit has to be linked even
+    when no code refers to it. *)
+let has_initialisers lcnf =
+  List.exists
+    (fun line ->
+      String.starts_with ~prefix:"(init-order" line && String.contains line '"')
+    (read_lines lcnf)
+
+let with_link_everything value f =
+  let saved = !Clflags.link_everything in
+  Clflags.link_everything := value;
+  Fun.protect f ~finally:(fun () -> Clflags.link_everything := saved)
+
 let compile ~interface ~implementation ~create_archive ~obj_ext ~lib_ext file =
   let dir = !Oxcaml_flags.lean_dir in
   let root, components = module_components file in
@@ -205,7 +219,9 @@ let compile ~interface ~implementation ~create_archive ~obj_ext ~lib_ext file =
     (fun unit ->
       let output_prefix = dir / unit in
       if not (Sys.file_exists (output_prefix ^ obj_ext)) then
-        compile_unit ~output_prefix unit)
+        with_link_everything
+          (has_initialisers (output_prefix ^ ".lcnf"))
+          (fun () -> compile_unit ~output_prefix unit))
     library_units;
   let all_library_units, changed = record_library_units ~dir library_units in
   let archive = dir / ("lean_lib" ^ lib_ext) in
