@@ -109,7 +109,9 @@ nor static analysis:
 
 Linear use is never copied; non-linear use is copied about as often as in
 Lean, at a different moment. The costs are an indirection and a tag check per
-access, two small allocations per update, and no safety across domains.
+access, two small allocations per update, and, for use from several domains, a
+visit at task creation that marks each reachable array as shared (an update
+of a shared array copies).
 
 After: sieve up to 10^7 in 1.5s, 10^7 pushes in 0.7s. The `Sharedarrays` test
 reads every version of arrays updated non-linearly and agrees with Lean.

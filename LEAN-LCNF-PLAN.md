@@ -1,6 +1,6 @@
 # Linking Lean code into OxCaml via Flambda 2: plan
 
-Status as of 2026-12-15.
+Status as of 2026-12-16. `LEAN-USER-GUIDE.md` says how to use it.
 
 The aim is to compile Lean code to ordinary OxCaml compilation units (`.cmx`,
 `.o`, `.cmi`) by translating Lean's LCNF intermediate language straight into
@@ -12,12 +12,15 @@ See `LEAN-LCNF-NOTES.md` for background notes (in-place updates).
 ## 1. How it works
 
 ```
-Foo.lean --lean--> Foo.olean
-LcnfExport.lean --closure DIR Foo
-    --> DIR/Foo.lcnf, Foo.mli and the same for every module Foo refers to
-        (Init__Prelude.lcnf, ...), plus DIR/ORDER
-for each unit in ORDER:  ocamlopt -c U.mli;  ocamlopt -c U.lcnf
-ocamlopt unix.cmxa lean_runtime.cmxa <units in ORDER> main.cmx
+ocamlopt -c Foo.lean
+    lean                      Foo.lean --> _lean/Foo.olean
+    lean --run LcnfExport     --> _lean/Foo.lcnf, _lean/Foo.mli, and the same
+                              for every module of Lean's libraries that Foo
+                              needs (Init__Prelude.lcnf, ...)
+    each new library unit U:  U.mli --> _lean/U.cmi;  U.lcnf --> _lean/U.cmx
+                              and the archive _lean/lean_lib.cmxa is remade
+    Foo.mli --> Foo.cmi;  Foo.lcnf --> Foo.cmx, Foo.o
+ocamlopt unix.cmxa lean_runtime.cmxa _lean/lean_lib.cmxa Foo.cmx main.cmx
 ```
 
 1. **Export (Lean side).** `middle_end/flambda2/from_lcnf/export/` holds a
@@ -34,9 +37,18 @@ ocamlopt unix.cmxa lean_runtime.cmxa <units in ORDER> main.cmx
    those already exported to the directory, and writes the link order. A
    module is always compiled whole. Nothing depends on Dune.
 3. **Translation (OxCaml side).** `from_lcnf/lcnf.ml` reads the file;
-   `from_lcnf/lcnf_to_flambda.ml` builds a `Flambda_unit.t` directly.
-4. **Driver.** `ocamlopt -c foo.lcnf` runs the translation, then Simplify,
-   To_cmm and the backend as usual, and writes the `.cmx`.
+   `from_lcnf/lcnf_to_flambda.ml` translates code and declarations, building
+   a `Flambda_unit.t` directly. Its helpers are modules beside it: names and
+   symbols (`lcnf_names`), kinds (`lcnf_types`), constructor layout
+   (`lcnf_ctor`), runtime lookup (`lcnf_runtime`), tables of globals
+   (`lcnf_globals`), the environment (`lcnf_env`), term building
+   (`lcnf_build`), calls (`lcnf_calls`), matching (`lcnf_match`), dependency
+   order (`lcnf_dependencies`) and the unit as a whole (`lcnf_unit`).
+4. **Driver.** `ocamlopt` accepts `.lean` files (`driver/lean_frontend.ml`):
+   it runs Lean and the exporter, which is installed with the compiler, and
+   compiles what they produce. Options: `-lean`, `-leanopt`, `-lean-dir`,
+   `-lean-root`. A `.lcnf` file can also be compiled by itself: the
+   translation, then Simplify, To_cmm and the backend as usual.
 5. **Runtime.** Lean's runtime functions are written in OxCaml, in
    `lean_runtime/` (the installed library `lean_runtime`, which needs
    `unix`). The translator looks each `@[extern "c_name"]` up by name in the
@@ -46,14 +58,19 @@ ocamlopt unix.cmxa lean_runtime.cmxa <units in ORDER> main.cmx
    a C function of that name. `Lean_types` has the types OxCaml code needs
    (`Lean_types.Nat.t`, ...).
 
-Scripts: `from_lcnf/demo/run.sh` (a small OxCaml client of a Lean module) and
-`from_lcnf/tests/run.sh` (differential tests: each Lean test module defines
-`results : List String` or `main`; the output of the OxCaml-compiled code is
-compared with what Lean itself prints). Both use the boot compiler;
-`tests/build_runtime.sh` builds `unix` and the runtime with it.
+Tests: `from_lcnf/tests/run.sh` compiles each test module with the driver
+and compares what it prints with what Lean itself prints; a test defines
+`results : List String` or `main`. `tests/run_benchmarks.sh` does the same
+for the benchmark programs of Lean's repository, against the expected
+output kept there. `make runtest-lean` runs both against the installed
+compiler, and CI runs it in one job. `from_lcnf/lean-toolchain` names the
+Lean version. `tests/build_runtime.sh` builds `unix` and the runtime for the
+boot compiler, which has neither.
 
-Licences: the runtime and the exporter follow Lean's code in places and are
-under the Apache License 2.0, as Lean is; the rest is MIT.
+Licences: files that follow Lean's code are under the Apache License 2.0, as
+Lean is: the exporter, and in the runtime the externs, IO, `Expr` functions,
+hashing, tasks, references and thunks. The rest is MIT, including the
+runtime's arrays, bignums, sharing walk and identity tables.
 
 ### Representation
 
@@ -106,7 +123,9 @@ Other points:
   `T.ctorIdx` reads the object tag, which is not the constructor index here,
   so that operation is exported as "constructor index of x at type T" and
   expanded by the translator.
-- Anything unsupported is reported on stderr and compiled to `Invalid`.
+- Anything unsupported is a compilation error that lists every such
+  construct of the unit; with `-lean-stub-missing-externs` it is compiled to a
+  call that fails when run. `Invalid` is used for Lean's `unreach` only.
 
 ### Interface generation
 
@@ -257,7 +276,8 @@ rules for those are unbuilt; the tests build the runtime with a script).
   every frame of the stack and looks up its frame descriptor, so a program
   100,000 frames deep pays for all of them at each collection. Two remedies:
   - a larger minor heap by default for Lean programs, which is cheap and
-    gives 2 to 4 times;
+    gives 2 to 4 times. Done: `Lean_types.Program.start` sets 8M words
+    unless `OCAMLRUNPARAM` sets a size;
   - in the OxCaml runtime, scanning only the frames that have run since the
     previous minor collection. A frame that has not been returned into since
     then holds no pointer into the minor heap, so the scan can stop at a
@@ -276,6 +296,12 @@ rules for those are unbuilt; the tests build the runtime with a script).
   domains, then run in the pool; a dropped promise resolves only when the
   collector finalises it; standard-stream redirection is per domain, not per
   task.
+- **Blocked tasks stay on their worker's stack.** When no domain can be
+  added and every worker is blocked, a blocked worker runs a queued task
+  itself, and cannot go back to its own until that one finishes. A task run
+  that way which waits on something suspended beneath it deadlocks, and the
+  nesting uses stack. The remedy is to take blocked tasks off the stack
+  (effects), or to have no limit on domains.
 - **Approximations:** `getTID` is the PID; file locks are per process
   (`lockf`), not per handle; the monotonic clock is the wall clock, clamped;
   the platform target is a constant; `ShareCommon` is the identity; standard
@@ -335,11 +361,16 @@ rules for those are unbuilt; the tests build the runtime with a script).
 - **A prebuilt library.** Lean's libraries could be exported and compiled
   once (about 1,200 modules for `Init` and `Std`) into an installed `.cmxa`,
   instead of on demand per program. Needs a Lean toolchain at that point.
-- **Build tool.** The scripts drive `--closure` and a loop over `ORDER`. A
-  real build wants per-unit dependencies (the `.deps` files) and parallel
-  compilation.
-- **Stale exports.** A module is skipped when its `.deps` file exists;
-  nothing notices that the Lean source changed.
+- **Build tool.** The driver compiles library units one at a time, in one
+  process, and keeps them in `_lean`. A real build wants per-unit
+  dependencies (the `.deps` files) and parallel compilation.
+- **Stale exports.** A library module is skipped when its `.deps` file
+  exists, and `_lean` is tied to one compiler and one Lean version by a
+  version file; nothing notices that a library source changed.
+- **Link order of user modules.** Units given on the command line are
+  initialised in that order, so imported modules have to be listed in
+  Lean's import order. Library units that have initialisers are always
+  linked, in the order they were first compiled, which need not be Lean's.
 
 ### 4.5 Memory management
 
@@ -366,39 +397,84 @@ allocation.
   `LcnfInterface.lean` (about 580 lines) chooses what is exported to OxCaml
   and writes the `.mli`. Later, perhaps: export before lowering and lower in
   OxCaml (notes).
-- **How `ocamlopt` gets the LCNF.** A file works. Alternatives: a pipe, or
-  `ocamlopt` running `lean` itself.
-- **Lean version coupling.** The exporter uses Lean compiler internals; known
-  to work with nightly 2026-12-14. The file format has a version number but
-  nothing checks the Lean version.
-- **Flambda modes.** Only normal mode works.
-- **Other backends.** Native only.
-- **Tests** are run by a script and need a Lean toolchain; nothing is in the
-  testsuite. The `chmod` test assumes it is not run as root.
-- **Merlin.** No new compiler flags so far.
+- **Lean version coupling.** The exporter uses Lean compiler internals; the
+  version it works with is in `from_lcnf/lean-toolchain`, a nightly. Nothing
+  checks that the Lean in use is that one.
+- **Flambda modes.** Only normal mode works; classic mode is refused.
+- **Other backends.** Native only; `ocamlc` refuses these files.
+- **Tests** need a Lean toolchain, so they are a `make` target and a CI
+  step, not part of the testsuite. The `chmod` test assumes it is not run
+  as root.
+- **Never run:** `make ci`; anything on Linux or x86-64 before the CI step's
+  first run.
+
+### 4.7 Left from the code review
+
+A review of the whole prototype (2026-12-16) found no miscompilation of
+supported input. What mattered is fixed; these are left.
+
+Runtime:
+
+- String append, push and set are quadratic (a growable representation is
+  needed), and so is conversion of big numbers to and from decimal.
+- Error codes of file operations come from the text of `Sys_error`; opening
+  files with `Unix.openfile` would give them exactly.
+- Handles opened for reading and writing seek, so they fail on files that
+  cannot.
+- A blocking read from a child process runs a full major collection while
+  one of that child's input pipes is open, and collects unreachable input
+  pipes only if the child has not yet written: a parent that drops the
+  pipe late can wait for ever.
+- Panics are written to the process's standard error, not to Lean's
+  redirectable stream.
+- An unfinished task that is dropped is not cancelled.
+- The visit at task creation goes through immutable data again each time.
+- At exit, the pool can look idle just before a woken worker resumes.
+- Running out of file descriptors is handled by collecting and retrying
+  once; no test reaches it.
+- `Lean_runtime` has no `.mli`, so any change to it recompiles every unit.
+- `lean_spawn.c` still has a bytecode entry point, now unused.
+
+Translator:
+
+- Large literals: a 20,000-element array literal takes a minute to compile
+  and 100,000 does not finish, in the backend after code generation.
+- Signed narrow arguments to C functions are not sign-extended.
+
+Exporter:
+
+- `@[export]` is honoured when the target is in an imported module. Lean's
+  forward declarations across a module cycle (`lean_whnf` and about forty
+  others) are not; they need a table filled at initialisation.
+- Closed terms are no longer hoisted, so each use recomputes them. Lean's
+  sharing could come back as lazily initialised constants.
+- The exporter runs the initialisers of the modules it loads.
+- A declaration without code is recorded as `(missing ...)`, not an error.
+- The list of names that the runtime itself exports is kept by hand.
+- Modules imported for metaprogramming only are exported like others.
 
 ## 5. Test status
 
-All pass (`from_lcnf/tests/run.sh`, arm64 macOS):
+`from_lcnf/tests/run.sh`:
 
 | Area | Tests |
 |---|---|
 | Data and control | `Data`, `Closures`, `Programs`, `Jsons` (Lean's JSON library) |
 | Numbers | `Nats`, `Bignats`, `Ints`, `Scalars`, `Fixedwidth`, `Floats` |
 | Strings and arrays | `Strings`, `Stringops`, `Arrays`, `Sharedarrays`, `Bytearrays`, `Sharedscalararrays` |
-| Runtime | `Runtime`, `Misc`, `Identity`, `Exprs` (Lean's `Expr` and `Level`) |
-| Initialisation and modules | `Inits`, `Usesshapes` (imports `Shapes`) |
+| Runtime | `Runtime`, `Runtimeedges`, `Misc`, `Identity`, `Exprs` (Lean's `Expr` and `Level`) |
+| Initialisation and modules | `Inits`, `Initorder`, `Closedterms`, `Exports`, `Usesshapes` (imports `Shapes`), `Plugins` (imports modules for their initialisers only) |
 | IO (`main` programs) | `Hello`, `Console`, `Files`, `Processes` |
-| Tasks | `Tasks`, `Taskarrays`, `Taskrefs` (imports `Taskglobals`), `Taskwait`, `Promises` |
+| Tasks | `Tasks`, `Taskarrays`, `Taskrefs` (imports `Taskglobals`), `Taskwait`, `Promises`, `Taskdrops`, `Tasklimits`, `Taskidentity`, `Taskprocesses` |
 
 `Taskwait` needs two workers, so it fails on a tree without multiple
 domains.
 
 ## 6. Suggested order from here
 
-1. Performance of deep recursion: stack scanning, and default stack and
-   minor heap sizes for Lean programs.
+1. The first CI run on Linux, and `make ci`.
 2. A generated `main`, and a prebuilt library of Lean's `Init` and `Std`.
-3. Review the array scheme (with it, the visit at task creation).
-4. More third-party programs.
-5. Tests in the testsuite; Linux; a full build and install of the runtime.
+3. Stack scanning under deep recursion.
+4. Review the array scheme (with it, the visit at task creation), and
+   blocked tasks off the worker stack.
+5. More third-party programs.
