@@ -3,7 +3,20 @@
 (library
  (name flambda2_from_lcnf)
  (wrapped true)
- (modules lcnf lcnf_to_flambda)
+ (modules
+  lcnf
+  lcnf_names
+  lcnf_types
+  lcnf_ctor
+  lcnf_runtime
+  lcnf_globals
+  lcnf_env
+  lcnf_build
+  lcnf_calls
+  lcnf_match
+  lcnf_dependencies
+  lcnf_unit
+  lcnf_to_flambda)
  (instrumentation (backend bisect_ppx))
  (flags
   (:standard

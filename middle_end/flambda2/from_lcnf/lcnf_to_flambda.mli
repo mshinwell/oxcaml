@@ -29,9 +29,13 @@
 (** Translation of Lean's LCNF (see {!Lcnf}) directly into Flambda 2.
 
     Lean values are represented as OxCaml values: constructors without fields
-    are immediates holding the constructor index, other constructors are blocks
-    tagged with it. Scalar fields are currently stored boxed after the pointer
-    fields. *)
+    are immediates, other constructors are blocks, both numbered as OxCaml
+    numbers the constructors of a variant. Unboxed scalar fields are stored
+    after the pointer fields, in a mixed block.
+
+    Code that cannot be translated is an error, reported with the errors of
+    {!Lcnf}. With [-lean-stub-missing-externs] it is instead compiled to code
+    that fails when it is reached. *)
 
 type result =
   { unit : Flambda_unit.t;
@@ -39,6 +43,9 @@ type result =
     module_block_size : int;
         (** The module block starts with one field per root declaration, in the
             order of the input file. *)
+    exported_symbols : Symbol.t list;
+        (** The symbols that units compiled from other Lean modules may refer
+            to. *)
     required_globals : Compilation_unit.t list
         (** The other units that this one refers to. *)
   }

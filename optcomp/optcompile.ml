@@ -203,17 +203,24 @@ module Make (Backend : Optcomp_intf.Backend) : S = struct
     then Emitaux.binary_backend_available := true;
     Compilenv.reset info.target;
     match Backend.compile_lcnf with
-    | None -> Misc.fatal_error "This backend cannot compile LCNF files"
+    | None ->
+      Location.raise_errorf
+        ~loc:(Location.in_file source_file)
+        "This compiler cannot compile LCNF files"
     | Some compile_lcnf ->
-      let main_module_block_format =
-        compile_lcnf ~keep_symbol_tables ~source_file
-          ~prefixname:(Unit_info.prefix info.target)
-          ~ppf_dump:info.ppf_dump ~compilation_unit:info.module_name
-      in
-      Compilenv.save_unit_info
-        (Unit_info.Artifact.filename
-           (Unit_info.artifact info.target ~extension:Backend.ext_flambda_obj))
-        ~main_module_block_format ~static_data:(Slambda.CU_data.empty ())
+      Misc.try_finally ?always:None
+        ~exceptionally:Misc.remove_successful_output_files (fun () ->
+          let main_module_block_format =
+            compile_lcnf ~keep_symbol_tables ~source_file
+              ~prefixname:(Unit_info.prefix info.target)
+              ~ppf_dump:info.ppf_dump ~compilation_unit:info.module_name
+          in
+          Compilenv.save_unit_info
+            (Unit_info.Artifact.filename
+               (Unit_info.artifact info.target
+                  ~extension:Backend.ext_flambda_obj))
+            ~main_module_block_format ~static_data:(Slambda.CU_data.empty ());
+          Warnings.check_fatal ())
 
   let implementation ~start_from ~source_file ~output_prefix ~keep_symbol_tables
       =
@@ -338,7 +345,9 @@ let native ?lcnf_to_cmm unix
             ~sourcefile:(Some source_file) ~prefixname ~ppf_dump program;
           match !main_module_block_format with
           | Some format -> format
-          | None -> program.main_module_block_format)
+          | None ->
+            Misc.fatal_error
+              "Optcompile.compile_lcnf: the LCNF file was not translated")
         lcnf_to_cmm
 
     let link_partial target objfiles =

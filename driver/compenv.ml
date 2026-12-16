@@ -958,6 +958,8 @@ let process_action
       end
       else if Filename.check_suffix name ".lcnf" then begin
         (* Lean code exported as LCNF; see middle_end/flambda2/from_lcnf *)
+        if not (target_is_native ()) then
+          raise (Arg.Bad ("This compiler cannot compile LCNF files: " ^ name));
         Location.input_name := name;
         impl ~start_from:Compiler_pass.Parsing name
       end

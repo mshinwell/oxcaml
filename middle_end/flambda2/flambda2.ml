@@ -438,9 +438,17 @@ let lambda_to_cmm ~ppf_dump ~prefixname ~machine_width ~keep_symbol_tables
 let lcnf_to_cmm ~ppf_dump ~prefixname ~machine_width ~keep_symbol_tables
     ~compilation_unit ~source_file =
   let run () =
+    (* The translation makes Flambda terms for Simplify, which classic mode does
+       not run. *)
+    if Flambda_features.classic_mode ()
+    then
+      Location.raise_errorf
+        ~loc:(Location.in_file source_file)
+        "LCNF files cannot be compiled in classic mode (-Oclassic)";
     let { Lcnf_to_flambda.unit;
           code_slot_offsets;
           module_block_size;
+          exported_symbols;
           required_globals
         } =
       Profile.record_call "lcnf_to_flambda" (fun () ->
@@ -451,6 +459,14 @@ let lcnf_to_cmm ~ppf_dump ~prefixname ~machine_width ~keep_symbol_tables
     let { flambda; all_code; offsets; reachable_names } =
       flambda_to_flambda ~ppf_dump ~prefixname ~machine_width ~code_slot_offsets
         unit
+    in
+    (* Other units refer to these symbols directly, whatever this unit's .cmx
+       file says (under -opaque, nothing). *)
+    let reachable_names =
+      List.fold_left
+        (fun names symbol ->
+          NO.add_symbol names symbol Flambda2_nominal.Name_mode.normal)
+        reachable_names exported_symbols
     in
     let cmm =
       Flambda2_to_cmm.To_cmm.unit flambda ~machine_width ~all_code ~offsets
