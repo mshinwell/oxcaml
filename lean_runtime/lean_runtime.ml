@@ -1778,18 +1778,13 @@ let[@inline] lean_is_scalar (x : 'a) = of_bool (Obj.is_int (Obj.repr x))
    shared, and nothing else is updated in place. *)
 let[@inline] lean_is_exclusive_obj (_ : 'a) = of_bool true
 
-external address_bits : 'a -> int = "%identity"
-
-external is_old : Obj.t -> bool = "caml_obj_is_shared" [@@noalloc]
-
 (* Lean code keeps addresses, as keys of hash tables for instance, and
-   expects the address of an object never to change. An object in the minor
-   heap is therefore moved out of it first; after that it stays where it is,
-   as the major heap is only compacted on request. *)
+   expects the address of an object never to change: see [Lean_identity]. *)
 let lean_ptr_addr (x : 'a) =
   let x = Sys.opaque_identity (Obj.repr x) in
-  if not (is_old x) then Gc.minor ();
-  nativeint_u_of_int (address_bits x)
+  if Obj.is_int x
+  then nativeint_u_of_int (Obj.obj x : int)
+  else nativeint_u_of_int (Lean_identity.id x)
 
 (* Numerals in syntax: decimal digits, with underscores anywhere. *)
 
