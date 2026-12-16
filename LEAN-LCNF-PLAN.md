@@ -253,9 +253,19 @@ rules for those are unbuilt; the tests build the runtime with a script).
 
 ### 4.1 Runtime
 
-- **Performance**, as listed in section 3: stack scanning under deep
-  recursion (and a default stack and minor heap size for Lean programs),
-  arrays, bignum conversion to and from text.
+- **Stack scanning under deep recursion.** Every minor collection visits
+  every frame of the stack and looks up its frame descriptor, so a program
+  100,000 frames deep pays for all of them at each collection. Two remedies:
+  - a larger minor heap by default for Lean programs, which is cheap and
+    gives 2 to 4 times;
+  - in the OxCaml runtime, scanning only the frames that have run since the
+    previous minor collection. A frame that has not been returned into since
+    then holds no pointer into the minor heap, so the scan can stop at a
+    watermark (kept, for instance, by replacing the return address at the
+    watermark with a stub that lowers it). This would help any deeply
+    recursive OxCaml program, and is a project of its own.
+- **Default stack size** for Lean programs.
+- **Arrays** and **bignum conversion to and from text**, as in section 3.
 - **`main`:** there is no generated entry point. An OxCaml client calls
   `Lean_types.Program.start ()` and then `Foo.main`; command-line arguments
   are passed by hand and the exit code is not wired up.
