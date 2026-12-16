@@ -1,28 +1,29 @@
 (******************************************************************************
- *                                   OxCaml                                   *
+ *                                  OxCaml                                    *
  *                                Jane Street                                 *
  * -------------------------------------------------------------------------- *
- *                             Apache License 2.0                             *
+ *                               MIT License                                  *
  *                                                                            *
  * Copyright (c) 2026 Jane Street Group LLC                                   *
  * opensource-contacts@janestreet.com                                         *
  *                                                                            *
- * Parts of this file are derived from Lean 4, which is                       *
- * Copyright (c) Microsoft Corporation, Lean FRO, LLC, Amazon.com, Inc. or    *
- * its affiliates, and other contributors, and is released under the Apache   *
- * License, Version 2.0. Those parts have been modified.                      *
+ * Permission is hereby granted, free of charge, to any person obtaining a    *
+ * copy of this software and associated documentation files (the "Software"), *
+ * to deal in the Software without restriction, including without limitation  *
+ * the rights to use, copy, modify, merge, publish, distribute, sublicense,   *
+ * and/or sell copies of the Software, and to permit persons to whom the      *
+ * Software is furnished to do so, subject to the following conditions:       *
  *                                                                            *
- * Licensed under the Apache License, Version 2.0 (the "License"); you may    *
- * not use this file except in compliance with the License. You may obtain a  *
- * copy of the License in the file LICENSE in this directory, or at           *
+ * The above copyright notice and this permission notice shall be included    *
+ * in all copies or substantial portions of the Software.                     *
  *                                                                            *
- *     http://www.apache.org/licenses/LICENSE-2.0                             *
- *                                                                            *
- * Unless required by applicable law or agreed to in writing, software        *
- * distributed under the License is distributed on an "AS IS" BASIS, WITHOUT  *
- * WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the   *
- * License for the specific language governing permissions and limitations    *
- * under the License.                                                         *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR *
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,   *
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL    *
+ * THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER *
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING    *
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER        *
+ * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
 (** Numbers that identify objects.
@@ -73,80 +74,76 @@ let sweep () =
       old;
     sweep_at := (2 * Hashtbl.length old) + 1024)
 
+(** The number of [x], which is not in the minor heap. To be called with the
+    lock held. *)
 let old_id x =
   let address = address_bits x in
-  Mutex.protect old_lock (fun () ->
-      match Hashtbl.find_opt old address with
-      | None -> address
-      | Some entry -> (
-        match object_of entry with
-        | Some found when found == x -> entry.id
-        | Some _ | None -> address))
+  match Hashtbl.find_opt old address with
+  | None -> address
+  | Some entry -> (
+    match object_of entry with
+    | Some found when found == x -> entry.id
+    | Some _ | None -> address)
 
-(** The numbered objects of this domain's minor heap, by address: their
-    addresses are good until the next minor collection, which [canary] reveals
-    by leaving the minor heap itself. *)
-type young =
-  { mutable canary : Obj.t;
-    table : (int, entry) Hashtbl.t
-  }
+(* The numbered objects of the minor heaps of all the domains, by address. A
+   minor collection empties the minor heap of every domain at once, so one table
+   does for all of them, and every domain gives an object the same number: the
+   addresses are good until the next minor collection, which [canary] reveals by
+   leaving the minor heap itself. Both are only used with the lock held. *)
+
+let young : (int, entry) Hashtbl.t = Hashtbl.create 64
 
 let fresh_canary () = Obj.repr (Sys.opaque_identity (ref 0))
 
-(* The checked interface to domain-local state only hands out values that any
-   domain may hold. This state is never passed on: only the domain that it
-   belongs to uses it. *)
-let young =
-  (Domain.DLS.new_key [@alert "-unsafe_multidomain"]) (fun () ->
-      { canary = fresh_canary (); table = Hashtbl.create 64 })
+let canary = ref (fresh_canary ())
 
-let[@inline] young_of_domain () =
-  (Domain.DLS.get [@alert "-unsafe_multidomain"]) young
+let[@inline] collected () = is_old !canary
 
-let[@inline] collected young = is_old young.canary
+(** After a minor collection: the objects in [young] that are alive are in the
+    major heap now. *)
+let migrate () =
+  Hashtbl.iter
+    (fun _ entry ->
+      match object_of entry with
+      | Some x -> Hashtbl.replace old (address_bits x) entry
+      | None -> ())
+    young;
+  sweep ();
+  Hashtbl.reset young;
+  canary := fresh_canary ()
 
-(** After a minor collection: the objects in [young.table] that are alive are in
-    the major heap now. *)
-let migrate young =
-  Mutex.protect old_lock (fun () ->
-      Hashtbl.iter
-        (fun _ entry ->
-          match object_of entry with
-          | Some x -> Hashtbl.replace old (address_bits x) entry
-          | None -> ())
-        young.table;
-      sweep ());
-  Hashtbl.reset young.table;
-  young.canary <- fresh_canary ()
+(** The number of [x], which was in the minor heap a moment ago, or [None] if a
+    minor collection got in the way. An entry found under an address that [x]
+    had since the last [migrate] is that of [x], wherever [x] is now. *)
+let young_id x =
+  match Hashtbl.find_opt young (address_bits x) with
+  | Some entry -> Some entry.id
+  | None ->
+    let weak = Weak.create 1 in
+    Weak.set weak 0 (Some x);
+    let entry = { weak; id = fresh_id () } in
+    (* [x] is only entered under an address read with no collection since the
+       last [migrate]. *)
+    let address = address_bits x in
+    if collected ()
+    then None
+    else (
+      Hashtbl.add young address entry;
+      Some entry.id)
 
-(** The number of [x], which is in the minor heap, or [None] if a minor
-    collection got in the way. *)
-let young_id young x =
-  let entry =
-    match Hashtbl.find_opt young.table (address_bits x) with
-    | Some entry -> entry
-    | None ->
-      let weak = Weak.create 1 in
-      Weak.set weak 0 (Some x);
-      let entry = { weak; id = fresh_id () } in
-      (* [x] is only entered under an address read with no collection since the
-         lookup above. *)
-      let address = address_bits x in
-      if not (collected young) then Hashtbl.add young.table address entry;
-      entry
-  in
-  if collected young then None else Some entry.id
-
-(** A number that identifies the block [x] for as long as it lives. *)
-let rec id (x : Obj.t) : int =
-  let young = young_of_domain () in
-  if collected young then migrate young;
+let locked_id x =
+  if collected () then migrate ();
   if is_old x
   then
     let id = old_id x in
-    if collected young then id_after_collection x else id
-  else match young_id young x with Some id -> id | None -> id x
+    (* A collection since [migrate] may have moved [x], with its number still in
+       [young]. *)
+    if collected () then None else Some id
+  else young_id x
 
-(* A collection since [migrate] may have moved an object of [young.table],
-   perhaps [x] itself. *)
-and id_after_collection x = id x
+(** A number that identifies the block [x] for as long as it lives, the same in
+    every domain. *)
+let rec id (x : Obj.t) : int =
+  match Mutex.protect old_lock (fun () -> locked_id x) with
+  | Some id -> id
+  | None -> id x

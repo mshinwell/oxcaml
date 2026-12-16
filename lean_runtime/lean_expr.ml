@@ -36,6 +36,7 @@
     equality, once they are deep enough for sharing to matter. *)
 
 open Lean_nat
+open Lean_hash
 
 (* The types below are Lean's, constructor for constructor and field for field:
    the compiler lays out Lean's constructors as OxCaml does these. The [data]
@@ -290,11 +291,12 @@ let lean_level_mk_data h (depth : nat) has_mvar has_param =
   if (not (is_small depth)) || small_nat_to_int depth > 0xff_ffff
   then internal_panic "universe level depth is too big";
   unbox_int64
-    (Int64.of_int
-       (low32 (box_int64 h)
-       lor (tag has_mvar lsl 32)
-       lor (tag has_param lsl 33)
-       lor (small_nat_to_int depth lsl 40)))
+    (Int64.logor
+       (Int64.of_int
+          (low32 (box_int64 h)
+          lor (tag has_mvar lsl 32)
+          lor (tag has_param lsl 33)))
+       (Int64.shift_left (Int64.of_int (small_nat_to_int depth)) 40))
 
 let rec level_eq a b =
   a == b

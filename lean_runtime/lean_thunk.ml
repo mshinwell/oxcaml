@@ -58,6 +58,8 @@ let run t f delayed =
     Atomic.Loc.set [%atomic.loc t.state] (Value value);
     value
   | exception exn ->
+    (* The visit that shared [t] found it empty, and so never saw [f]. *)
+    if is_shared t then Lean_share.share_value (Obj.repr f);
     Atomic.Loc.set [%atomic.loc t.state] delayed;
     raise exn
 

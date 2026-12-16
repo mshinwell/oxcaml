@@ -66,8 +66,12 @@ external tag : int# -> int = "%tag_int"
 external box_nativeint : nativeint_u -> nativeint = "%box_nativeint"
 
 let usize_to_int i =
-  let i = Nativeint.to_int (box_nativeint i) in
-  if i < 0 then max_int else i
+  let n = box_nativeint i in
+  if Nativeint.compare n 0n < 0
+  then max_int
+  else
+    let i = Nativeint.to_int n in
+    if i < 0 then max_int else i
 
 let other_error message : _ io = Error (Other_error (message, untag 0))
 
@@ -310,21 +314,31 @@ let input_line_raw ?(wait = no_wait) channel =
   loop ();
   Buffer.contents buffer
 
-(* Like [fread], reads until there are [count] bytes or the input ends. *)
+(* Like [fread], reads until there are [count] bytes or the input ends. As in
+   Lean, a count too big for a byte array is [ENOMEM]. The buffer grows as
+   the bytes come. *)
 let read_bytes ?(wait = no_wait) channel count =
-  let buffer = Bytes.create count in
-  let rec loop read =
+  if count < 0 || count > Sys.max_string_length
+  then raise (Unix.Unix_error (ENOMEM, "read", ""));
+  let rec loop buffer read =
     if read = count
-    then read
-    else (
+    then buffer, read
+    else
+      let buffer =
+        if read < Bytes.length buffer
+        then buffer
+        else Bytes.extend buffer 0 (min (count - read) (Bytes.length buffer))
+      in
       wait ();
-      match In_channel.input channel buffer read (count - read) with
-      | 0 -> read
-      | n -> loop (read + n))
+      match
+        In_channel.input channel buffer read (Bytes.length buffer - read)
+      with
+      | 0 -> buffer, read
+      | n -> loop buffer (read + n)
   in
-  let read = loop 0 in
+  let buffer, read = loop (Bytes.create (min count 65536)) 0 in
   Lean_sarray.Byte_array.of_buffer
-    (if read = count then buffer else Bytes.sub buffer 0 read)
+    (if read = Bytes.length buffer then buffer else Bytes.sub buffer 0 read)
 
 let output_byte_array channel bytes =
   Out_channel.output channel
@@ -334,16 +348,21 @@ let output_byte_array channel bytes =
 let unsupported () : _ io =
   Error (Unsupported_operation ("unsupported operation", untag 0))
 
-let output_stream channel =
+(* An [unbuffered] stream flushes after each write, as C's [stderr] does. *)
+let output_stream ?(unbuffered = false) channel =
+  let output f =
+    protect (fun () ->
+        f channel;
+        if unbuffered then Out_channel.flush channel)
+  in
   { flush = (fun () -> protect (fun () -> Out_channel.flush channel));
     read = (fun _ () -> unsupported ());
     write =
-      (fun bytes () ->
-        protect (fun () -> output_byte_array channel bytes));
+      (fun bytes () -> output (fun channel -> output_byte_array channel bytes));
     get_line = (fun () -> unsupported ());
     put_str =
       (fun string () ->
-        protect (fun () -> Out_channel.output_string channel string));
+        output (fun channel -> Out_channel.output_string channel string));
     is_tty = (fun () -> Out_channel.isatty channel)
   }
 
@@ -356,7 +375,10 @@ let input_stream channel =
       (fun count () ->
         protect (fun () ->
             before ();
-            read_bytes channel (Nativeint.to_int count)));
+            read_bytes channel
+              (if Nativeint.compare count 0n < 0
+               then max_int
+               else Nativeint.to_int count)));
     write = (fun _ () -> unsupported ());
     get_line =
       (fun () ->
@@ -401,7 +423,7 @@ let default_stdin () = input_stream In_channel.stdin
 
 let default_stdout () = output_stream Out_channel.stdout
 
-let default_stderr () = output_stream Out_channel.stderr
+let default_stderr () = output_stream ~unbuffered:true Out_channel.stderr
 
 let lean_get_stdin () = current stdin_stream default_stdin
 
@@ -457,6 +479,23 @@ let make_handle ?(pipe = false) ~input ~output () =
   Gc.finalise close handle;
   handle
 
+let is_out_of_files = function
+  | Unix.Unix_error ((EMFILE | ENFILE), _, _) -> true
+  | Sys_error message ->
+    String.ends_with ~suffix:"Too many open files" message
+    || String.ends_with ~suffix:"Too many open files in system" message
+  | _ -> false
+
+(* Lean closes a handle once it is unreachable, so a program may open many
+   files one after the other. When the descriptors run out, collecting
+   closes those of the unreachable handles. *)
+let retry_out_of_files f =
+  match f () with
+  | result -> result
+  | exception e when is_out_of_files e ->
+    Gc.full_major ();
+    f ()
+
 (* Before reading from a child process blocks while a pipe to the input of
    a child is open, the pipes that are unreachable are closed by collecting
    them: the child may be waiting for the end of its input. *)
@@ -484,15 +523,16 @@ let open_handle path ~input ~output =
       flags
   in
   protect ~file:path (fun () ->
-      let input = open_input () in
-      let output =
-        match open_output output () with
-        | output -> output
-        | exception e ->
-          Option.iter In_channel.close_noerr input;
-          raise e
-      in
-      make_handle ~input ~output ())
+      retry_out_of_files (fun () ->
+          let input = open_input () in
+          let output =
+            match open_output output () with
+            | output -> output
+            | exception e ->
+              Option.iter In_channel.close_noerr input;
+              raise e
+          in
+          make_handle ~input ~output ()))
 
 (* [Handle.mk]: the modes are [read], [write], [writeNew], [readWrite] and
    [append]. *)
@@ -740,7 +780,8 @@ let temp_dir_name () = Filename.get_temp_dir_name ()
 let lean_io_create_tempfile () =
   match
     protect (fun () ->
-        Filename.temp_file ~temp_dir:(temp_dir_name ()) "tmp." "")
+        retry_out_of_files (fun () ->
+            Filename.temp_file ~temp_dir:(temp_dir_name ()) "tmp." ""))
   with
   | Error _ as error -> error
   | Ok path -> (
@@ -795,7 +836,12 @@ let lean_io_get_random_bytes count =
   then Ok (Lean_sarray.Byte_array.create ~capacity:0)
   else
     protect ~file:"/dev/urandom" (fun () ->
-        In_channel.with_open_bin "/dev/urandom" (fun input ->
+        let input =
+          retry_out_of_files (fun () -> In_channel.open_bin "/dev/urandom")
+        in
+        Fun.protect
+          ~finally:(fun () -> In_channel.close_noerr input)
+          (fun () ->
             let bytes = read_bytes input count in
             if Lean_sarray.size bytes < count then raise End_of_file;
             bytes))
@@ -820,9 +866,12 @@ let lean_io_timeit message (f : unit -> 'a io) =
   let result = f () in
   let seconds = now () -. start in
   Out_channel.flush Out_channel.stdout;
-  if seconds < 1.
-  then Printf.eprintf "%s %.3gms\n%!" message (seconds *. 1e3)
-  else Printf.eprintf "%s %.3gs\n%!" message seconds;
+  let text =
+    if seconds < 1.
+    then Printf.sprintf "%s %.3gms\n" message (seconds *. 1e3)
+    else Printf.sprintf "%s %.3gs\n" message seconds
+  in
+  let (_ : unit io) = (lean_get_stderr ()).put_str text () in
   result
 
 (* Allocations are not profiled. *)
@@ -855,9 +904,10 @@ let lean_io_get_tid () = unbox_int64 (Int64.of_int (Unix.getpid ()))
    after the three fields that Lean sees. A stream that is not [piped] is
    [()] there.
 
-   As tasks run when they are created, [IO.Process.output] reads standard
-   output to the end before standard error: a child that fills the pipe of
-   its standard error first (about 64KiB) waits for ever. *)
+   When tasks run where they are created (before [lean_init_task_manager],
+   or without parallelism: see [Lean_task]), [IO.Process.output] reads
+   standard output to the end before standard error, so a child that fills
+   the pipe of its standard error first (about 64KiB) waits for ever. *)
 
 type stdio_config =
   { stdin_mode : int#;
@@ -974,6 +1024,12 @@ let parent_stream i = function
          ~input:(Some (Unix.in_channel_of_descr fd))
          ~output:None ())
 
+(* Held from the making of a child's pipes until the child exists. Where a
+   pipe cannot be made with its ends already closed on [exec], a child made
+   by another domain in between would inherit them, and the reader of the
+   pipe would wait for that child too. *)
+let spawn_lock = Mutex.create ()
+
 (* [IO.Process.spawn], with [args] and [env] as lists. *)
 let spawn config ~cmd ~args ~cwd ~env ~inherit_env ~setsid : child io =
   let strings =
@@ -993,11 +1049,13 @@ let spawn config ~cmd ~args ~cwd ~env ~inherit_env ~setsid : child io =
   let parent_end i =
     Option.map (fun (r, w) -> if i = 0 then w else r) pipes.(i)
   in
+  let null = ref [] in
+  let close_null () =
+    let fds = !null in
+    null := [];
+    List.iter close_noerr fds
+  in
   let start () =
-    Array.iteri
-      (fun i mode ->
-        if mode = 0 then pipes.(i) <- Some (Unix.pipe ~cloexec:true ()))
-      modes;
     let env =
       if inherit_env && env = []
       then None
@@ -1005,7 +1063,6 @@ let spawn config ~cmd ~args ~cwd ~env ~inherit_env ~setsid : child io =
     in
     Out_channel.flush Out_channel.stdout;
     Out_channel.flush Out_channel.stderr;
-    let null = ref [] in
     let fd i mode =
       match mode, child_end i with
       | 0, Some fd -> fd
@@ -1016,11 +1073,16 @@ let spawn config ~cmd ~args ~cwd ~env ~inherit_env ~setsid : child io =
         fd
       | _ -> [| Unix.stdin; Unix.stdout; Unix.stderr |].(i)
     in
-    let fds = Array.mapi fd modes in
     let pid =
-      spawn_process cmd (Array.of_list (cmd :: args)) env cwd fds setsid
+      Mutex.protect spawn_lock (fun () ->
+          Array.iteri
+            (fun i mode ->
+              if mode = 0 then pipes.(i) <- Some (Unix.pipe ~cloexec:true ()))
+            modes;
+          let fds = Array.mapi fd modes in
+          spawn_process cmd (Array.of_list (cmd :: args)) env cwd fds setsid)
     in
-    List.iter close_noerr !null;
+    close_null ();
     if pid < 0
     then raise (Unix.Unix_error (error_of_errno (-pid), "exec", cmd))
     else pid
@@ -1040,6 +1102,7 @@ let spawn config ~cmd ~args ~cwd ~env ~inherit_env ~setsid : child io =
       }
   in
   let failed error =
+    close_null ();
     Array.iter
       (Option.iter (fun (r, w) ->
            close_noerr r;
@@ -1058,22 +1121,11 @@ let spawn config ~cmd ~args ~cwd ~env ~inherit_env ~setsid : child io =
     | exception Unix.Unix_error (error, _, _) ->
       failed (Error (decode_unix_error error)))
 
-(* Codes of the signals that [Sys] names, on macOS and on Linux. *)
-let signals =
-  Sys.
-    [ sighup, 1, 1; sigint, 2, 2; sigquit, 3, 3; sigill, 4, 4;
-      sigtrap, 5, 5; sigabrt, 6, 6; sigbus, 10, 7; sigfpe, 8, 8;
-      sigkill, 9, 9; sigusr1, 30, 10; sigsegv, 11, 11; sigusr2, 31, 12;
-      sigpipe, 13, 13; sigalrm, 14, 14; sigterm, 15, 15; sigchld, 20, 17;
-      sigcont, 19, 18; sigstop, 17, 19; sigtstp, 18, 20; sigttin, 21, 21;
-      sigttou, 22, 22; sigurg, 16, 23; sigxcpu, 24, 24; sigxfsz, 25, 25;
-      sigvtalrm, 26, 26; sigprof, 27, 27; sigsys, 12, 31 ]
-
+(* The platform's number for the signal. *)
 let signal_code signal =
-  match List.find_opt (fun (s, _, _) -> s = signal) signals with
-  | Some (_, macos, linux_code) ->
-    if linux then linux_code else macos
-  | None -> signal
+  match Sys.signal_to_int signal with
+  | code -> code
+  | exception Invalid_argument _ -> signal
 
 (* As in Lean, a child killed by a signal exits with 128 plus its code. *)
 let exit_code (status : Unix.process_status) =

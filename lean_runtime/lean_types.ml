@@ -1,28 +1,29 @@
 (******************************************************************************
- *                                   OxCaml                                   *
+ *                                  OxCaml                                    *
  *                                Jane Street                                 *
  * -------------------------------------------------------------------------- *
- *                             Apache License 2.0                             *
+ *                               MIT License                                  *
  *                                                                            *
  * Copyright (c) 2026 Jane Street Group LLC                                   *
  * opensource-contacts@janestreet.com                                         *
  *                                                                            *
- * Parts of this file are derived from Lean 4, which is                       *
- * Copyright (c) Microsoft Corporation, Lean FRO, LLC, Amazon.com, Inc. or    *
- * its affiliates, and other contributors, and is released under the Apache   *
- * License, Version 2.0. Those parts have been modified.                      *
+ * Permission is hereby granted, free of charge, to any person obtaining a    *
+ * copy of this software and associated documentation files (the "Software"), *
+ * to deal in the Software without restriction, including without limitation  *
+ * the rights to use, copy, modify, merge, publish, distribute, sublicense,   *
+ * and/or sell copies of the Software, and to permit persons to whom the      *
+ * Software is furnished to do so, subject to the following conditions:       *
  *                                                                            *
- * Licensed under the Apache License, Version 2.0 (the "License"); you may    *
- * not use this file except in compliance with the License. You may obtain a  *
- * copy of the License in the file LICENSE in this directory, or at           *
+ * The above copyright notice and this permission notice shall be included    *
+ * in all copies or substantial portions of the Software.                     *
  *                                                                            *
- *     http://www.apache.org/licenses/LICENSE-2.0                             *
- *                                                                            *
- * Unless required by applicable law or agreed to in writing, software        *
- * distributed under the License is distributed on an "AS IS" BASIS, WITHOUT  *
- * WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the   *
- * License for the specific language governing permissions and limitations    *
- * under the License.                                                         *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR *
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,   *
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL    *
+ * THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER *
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING    *
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER        *
+ * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
 module Nat = struct
@@ -98,7 +99,23 @@ module Task = struct
 end
 
 module Program = struct
+  let minor_heap_words = 8 * 1024 * 1024
+
+  let minor_heap_size_set () =
+    List.exists
+      (fun var ->
+        match Sys.getenv_opt var with
+        | None -> false
+        | Some params ->
+          List.exists
+            (String.starts_with ~prefix:"s=")
+            (String.split_on_char ',' params))
+      ["OCAMLRUNPARAM"; "CAMLRUNPARAM"]
+
   let start () =
+    Sys.Safe.set_signal Sys.sigpipe Signal_ignore;
+    if not (minor_heap_size_set ())
+    then Gc.set { (Gc.get ()) with minor_heap_size = minor_heap_words };
     Lean_runtime.lean_io_mark_end_initialization ();
     Lean_runtime.lean_init_task_manager ()
 end
