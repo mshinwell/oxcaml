@@ -34,7 +34,7 @@
  (enabled_if
   (= %{context_name} main))
  (wrapped false)
- (modes byte native)
+ (modes native)
  (flags
   (:standard
    -strict-sequence
@@ -56,6 +56,7 @@
  (modules
   lean_mark
   lean_identity
+  lean_hash
   lean_nat
   lean_sarray
   lean_array
@@ -78,9 +79,7 @@
     (echo "version = \"%{ocaml_version}\"\n")
     (echo "description = \"Runtime of Lean code compiled by OxCaml\"\n")
     (echo "requires = \"unix\"\n")
-    (echo "archive(byte) = \"lean_runtime.cma\"\n")
     (echo "archive(native) = \"lean_runtime.cmxa\"\n")
-    (echo "plugin(byte) = \"lean_runtime.cma\"\n")
     (echo "plugin(native) = \"lean_runtime.cmxs\"\n")))))
 
 (install

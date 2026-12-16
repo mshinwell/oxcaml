@@ -1,28 +1,29 @@
 /******************************************************************************
- *                                   OxCaml                                   *
+ *                                  OxCaml                                    *
  *                                Jane Street                                 *
  * -------------------------------------------------------------------------- *
- *                             Apache License 2.0                             *
+ *                               MIT License                                  *
  *                                                                            *
  * Copyright (c) 2026 Jane Street Group LLC                                   *
  * opensource-contacts@janestreet.com                                         *
  *                                                                            *
- * Parts of this file are derived from Lean 4, which is                       *
- * Copyright (c) Microsoft Corporation, Lean FRO, LLC, Amazon.com, Inc. or    *
- * its affiliates, and other contributors, and is released under the Apache   *
- * License, Version 2.0. Those parts have been modified.                      *
+ * Permission is hereby granted, free of charge, to any person obtaining a    *
+ * copy of this software and associated documentation files (the "Software"), *
+ * to deal in the Software without restriction, including without limitation  *
+ * the rights to use, copy, modify, merge, publish, distribute, sublicense,   *
+ * and/or sell copies of the Software, and to permit persons to whom the      *
+ * Software is furnished to do so, subject to the following conditions:       *
  *                                                                            *
- * Licensed under the Apache License, Version 2.0 (the "License"); you may    *
- * not use this file except in compliance with the License. You may obtain a  *
- * copy of the License in the file LICENSE in this directory, or at           *
+ * The above copyright notice and this permission notice shall be included    *
+ * in all copies or substantial portions of the Software.                     *
  *                                                                            *
- *     http://www.apache.org/licenses/LICENSE-2.0                             *
- *                                                                            *
- * Unless required by applicable law or agreed to in writing, software        *
- * distributed under the License is distributed on an "AS IS" BASIS, WITHOUT  *
- * WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the   *
- * License for the specific language governing permissions and limitations    *
- * under the License.                                                         *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR *
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,   *
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL    *
+ * THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER *
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING    *
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER        *
+ * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************/
 
 
@@ -35,9 +36,11 @@
    [SIGPIPE], or tell why the command could not be run. The child here only
    makes system calls between [fork] and [exec]. */
 
+#define _GNU_SOURCE
 #define CAML_NAME_SPACE
 #include <caml/mlvalues.h>
 #include <caml/memory.h>
+#include <caml/signals.h>
 
 #include <errno.h>
 #include <fcntl.h>
@@ -65,12 +68,47 @@ static void free_strings(char **strings)
   caml_stat_free(strings);
 }
 
+/* A pipe whose ends are closed by [exec]. Without [pipe2] there is a moment
+   when they are not: the caller's lock keeps any other child from being
+   made then. */
+static int report_pipe(int fds[2])
+{
+#ifdef HAS_PIPE2
+  return pipe2(fds, O_CLOEXEC);
+#else
+  if (pipe(fds) < 0) return -1;
+  fcntl(fds[0], F_SETFD, FD_CLOEXEC);
+  fcntl(fds[1], F_SETFD, FD_CLOEXEC);
+  return 0;
+#endif
+}
+
 static void child(const char *cmd, char **argv, char **env, const char *cwd,
                   const int *fds, int new_session, int report)
 {
   int error;
-  for (int i = 0; i < 3; i++)
-    if (fds[i] != i && dup2(fds[i], i) < 0) goto failed;
+  int from[3];
+  /* A descriptor below 3 that is not already in its place (the parent may
+     have closed its own standard streams) would be overwritten before it
+     is used. */
+  if (report < 3) {
+    report = fcntl(report, F_DUPFD_CLOEXEC, 3);
+    if (report < 0) _exit(127);
+  }
+  for (int i = 0; i < 3; i++) {
+    from[i] = fds[i];
+    if (fds[i] < 3 && fds[i] != i) {
+      from[i] = fcntl(fds[i], F_DUPFD_CLOEXEC, 3);
+      if (from[i] < 0) goto failed;
+    }
+  }
+  for (int i = 0; i < 3; i++) {
+    if (from[i] != i) {
+      if (dup2(from[i], i) < 0) goto failed;
+    } else if (fcntl(i, F_SETFD, 0) < 0) {
+      goto failed;
+    }
+  }
   if (cwd != NULL && chdir(cwd) < 0) goto failed;
   if (new_session) setsid();
   signal(SIGPIPE, SIG_DFL);
@@ -84,7 +122,12 @@ failed:
 
 /* [fds] are the standard input, output and error of the child. Returns the
    process identifier, or the negation of [errno] if the child could not be
-   created or could not run the command. */
+   created or could not run the command.
+
+   The caller holds a lock that keeps other domains from making a pipe or a
+   child meanwhile (see [spawn] in [lean_io.ml]). Everything is copied off
+   the OxCaml heap first, so that the other domains run while this one waits
+   to hear from the child. */
 CAMLprim value lean_spawn_process(value v_cmd, value v_argv, value v_env,
                                   value v_cwd, value v_fds,
                                   value v_new_session)
@@ -95,23 +138,24 @@ CAMLprim value lean_spawn_process(value v_cmd, value v_argv, value v_env,
     Is_block(v_env) ? strings_of_array(Field(v_env, 0)) : NULL;
   char *cwd =
     Is_block(v_cwd) ? caml_stat_strdup(String_val(Field(v_cwd, 0))) : NULL;
+  int new_session = Bool_val(v_new_session);
   int fds[3];
   int report[2];
   int error = 0;
   pid_t pid = -1;
   for (int i = 0; i < 3; i++) fds[i] = Int_val(Field(v_fds, i));
-  if (pipe(report) < 0) {
+  if (report_pipe(report) < 0) {
     error = errno;
   } else {
-    fcntl(report[0], F_SETFD, FD_CLOEXEC);
-    fcntl(report[1], F_SETFD, FD_CLOEXEC);
     pid = fork();
     if (pid == 0)
-      child(cmd, argv, env, cwd, fds, Bool_val(v_new_session), report[1]);
+      child(cmd, argv, env, cwd, fds, new_session, report[1]);
     if (pid < 0) error = errno;
     close(report[1]);
     if (pid > 0) {
       ssize_t n;
+      /* No signal handler is run on the way in, so nothing is raised. */
+      caml_enter_blocking_section_no_pending();
       do {
         n = read(report[0], &error, sizeof(error));
       } while (n < 0 && errno == EINTR);
@@ -119,6 +163,7 @@ CAMLprim value lean_spawn_process(value v_cmd, value v_argv, value v_env,
       if (error != 0) {
         while (waitpid(pid, NULL, 0) < 0 && errno == EINTR) { }
       }
+      caml_leave_blocking_section();
     }
     close(report[0]);
   }

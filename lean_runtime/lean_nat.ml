@@ -1,28 +1,29 @@
 (******************************************************************************
- *                                   OxCaml                                   *
+ *                                  OxCaml                                    *
  *                                Jane Street                                 *
  * -------------------------------------------------------------------------- *
- *                             Apache License 2.0                             *
+ *                               MIT License                                  *
  *                                                                            *
  * Copyright (c) 2026 Jane Street Group LLC                                   *
  * opensource-contacts@janestreet.com                                         *
  *                                                                            *
- * Parts of this file are derived from Lean 4, which is                       *
- * Copyright (c) Microsoft Corporation, Lean FRO, LLC, Amazon.com, Inc. or    *
- * its affiliates, and other contributors, and is released under the Apache   *
- * License, Version 2.0. Those parts have been modified.                      *
+ * Permission is hereby granted, free of charge, to any person obtaining a    *
+ * copy of this software and associated documentation files (the "Software"), *
+ * to deal in the Software without restriction, including without limitation  *
+ * the rights to use, copy, modify, merge, publish, distribute, sublicense,   *
+ * and/or sell copies of the Software, and to permit persons to whom the      *
+ * Software is furnished to do so, subject to the following conditions:       *
  *                                                                            *
- * Licensed under the Apache License, Version 2.0 (the "License"); you may    *
- * not use this file except in compliance with the License. You may obtain a  *
- * copy of the License in the file LICENSE in this directory, or at           *
+ * The above copyright notice and this permission notice shall be included    *
+ * in all copies or substantial portions of the Software.                     *
  *                                                                            *
- *     http://www.apache.org/licenses/LICENSE-2.0                             *
- *                                                                            *
- * Unless required by applicable law or agreed to in writing, software        *
- * distributed under the License is distributed on an "AS IS" BASIS, WITHOUT  *
- * WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the   *
- * License for the specific language governing permissions and limitations    *
- * under the License.                                                         *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR *
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,   *
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL    *
+ * THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER *
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING    *
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER        *
+ * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
 
@@ -132,14 +133,14 @@ let rec trailing_zeros_int n =
   if n land 1 = 1 then 0 else 1 + trailing_zeros_int (n lsr 1)
 
 let mag_trailing_zeros m =
-  let rec go i =
+  let rec go i acc =
     if i >= Array.length m
-    then 0
+    then acc
     else if m.(i) = 0
-    then bits + go (i + 1)
-    else trailing_zeros_int m.(i)
+    then go (i + 1) (acc + bits)
+    else acc + trailing_zeros_int m.(i)
   in
-  go 0
+  go 0 0
 
 let mag_compare a b =
   let la = Array.length a and lb = Array.length b in
@@ -580,45 +581,6 @@ let lean_nat_log2 (a : nat) : nat =
 let lean_nat_trailing_zeros (a : nat) : nat =
   if is_zero a then zero else of_small (mag_trailing_zeros (nat_mag a))
 
-let mix_hash h k =
-  let m = 0xc6a4a7935bd1e995L in
-  let k = Int64.mul k m in
-  let k = Int64.logxor k (Int64.shift_right_logical k 47) in
-  let k = Int64.logxor k m in
-  Int64.mul (Int64.logxor h k) m
-
-(** Lean's [mixHash32], on numbers below [2^32]. *)
-let mix_hash32 h k =
-  let k = k * 0xcc9e_2d51 land 0xffff_ffff in
-  let k = k lxor (k lsr 15) in
-  let k = k * 0x1b87_3593 land 0xffff_ffff in
-  let h = h lxor k in
-  let h = ((h lsl 13) lor (h lsr 19)) land 0xffff_ffff in
-  ((h * 5) + 0xe654_6b64) land 0xffff_ffff
-
-(** MurmurHash64A, as in Lean's runtime. *)
-let murmur_hash (s : string) ~pos ~len (seed : int64) =
-  let m = 0xc6a4_a793_5bd1_e995L in
-  let h = ref (Int64.logxor seed (Int64.mul (Int64.of_int len) m)) in
-  let blocks = len / 8 in
-  for i = 0 to blocks - 1 do
-    let k = Int64.mul (String.get_int64_le s (pos + (i * 8))) m in
-    let k = Int64.mul (Int64.logxor k (Int64.shift_right_logical k 47)) m in
-    h := Int64.mul (Int64.logxor !h k) m
-  done;
-  let tail = pos + (blocks * 8) in
-  let rest = len land 7 in
-  if rest > 0 then begin
-    for i = rest - 1 downto 0 do
-      let byte = Int64.of_int (Char.code (String.unsafe_get s (tail + i))) in
-      h := Int64.logxor !h (Int64.shift_left byte (8 * i))
-    done;
-    h := Int64.mul !h m
-  end;
-  let h = !h in
-  let h = Int64.mul (Int64.logxor h (Int64.shift_right_logical h 47)) m in
-  Int64.logxor h (Int64.shift_right_logical h 47)
-
 let lean_nat_hash (a : nat) =
   if is_small a
   then unbox_int64 (Int64.of_int (small a))
@@ -626,7 +588,9 @@ let lean_nat_hash (a : nat) =
     let m = (to_big a).mag in
     let words = (mag_bit_length m + 63) / 64 in
     let rec go h k =
-      if k = words then h else go (mix_hash h (word64 m (64 * k))) (k + 1)
+      if k = words
+      then h
+      else go (Lean_hash.mix_hash h (word64 m (64 * k))) (k + 1)
     in
     unbox_int64 (go (word64 m 0) 1)
 

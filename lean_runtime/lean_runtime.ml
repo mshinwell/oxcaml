@@ -52,6 +52,7 @@
 
 include Lean_nat
 include Lean_io
+open Lean_hash
 
 external tag : int# -> int = "%tag_int"
 
@@ -107,8 +108,11 @@ let[@inline] nativeint_u_of_int i = usz (Nativeint.of_int i)
 
 (** A [USize] as an index: one above [max_int] is out of bounds. *)
 let[@inline] usize_to_int i =
-  let i = Nativeint.to_int (bsz i) in
-  if i < 0 then max_int else i
+  let n = bsz i in
+  if Nativeint.compare n 0n < 0 then max_int
+  else
+    let i = Nativeint.to_int n in
+    if i < 0 then max_int else i
 
 (** A [Nat] as an index: a big one is out of bounds of everything. *)
 let[@inline] index (n : nat) =
@@ -280,15 +284,20 @@ let lean_float_to_bits a =
     (if Float.is_nan x then 0x7ff8_0000_0000_0000L
      else Int64.bits_of_float x)
 
-(* Lean's small [Int]s are 32-bit: anything bigger is out of range anyway. *)
-let[@inline] scale_exponent (i : lean_int) =
-  let i : int = Obj.obj (Obj.repr i) in
-  if i > 100_000 then 100_000 else if i < -100_000 then -100_000 else i
-
+(* Lean's small [Int]s are 32-bit; it treats a bigger one as big. *)
 let scaleb x (i : lean_int) =
-  if Obj.is_int (Obj.repr i) then Float.ldexp x (scale_exponent i)
-  else if x = 0. || to_bool (lean_int_dec_lt i (int_of_int 0)) then 0.
-  else x *. Float.infinity
+  let small =
+    if Obj.is_int (Obj.repr i) then
+      let n : int = Obj.obj (Obj.repr i) in
+      if n >= -0x8000_0000 && n <= 0x7fff_ffff then Some n else None
+    else None
+  in
+  match small with
+  | Some n -> Float.ldexp x n
+  | None ->
+    if Float.equal x 0. || to_bool (lean_int_dec_lt i (int_of_int 0))
+    then 0.
+    else x *. Float.infinity
 
 let lean_float_scaleb a i = uf (scaleb (f a) i)
 
@@ -874,15 +883,20 @@ let[@inline] decode s i =
   if c < 0x80 then c else decode_slow s i c
 
 let[@inline] get s i =
-  if i >= String.length s then default_char
+  if i < 0 || i >= String.length s then default_char
   else
     let c = decode s i in
     if c < 0 then default_char else c
 
 let add_char buf c = Buffer.add_utf_8_uchar buf (Uchar.unsafe_of_int c)
 
+(** [a + b] for non-negative [a] and [b], saturating at [max_int]. *)
+let[@inline] sat_add a b =
+  let r = a + b in
+  if r < 0 then max_int else r
+
 let[@inline] next s i =
-  if i >= String.length s then i + 1 else i + char_width (byte s i)
+  if i >= String.length s then sat_add i 1 else i + char_width (byte s i)
 
 let prev s i =
   if i = 0 then 0
@@ -939,7 +953,8 @@ let lean_string_utf8_get_bang s i =
          "Error: invalid `String.Pos` at `String.get!`")
 
 let lean_string_utf8_next s i =
-  if is_small i then nat_of_int (next s (small_nat_to_int i))
+  if is_small i && small_nat_to_int i < String.length s then
+    nat_of_int (next s (small_nat_to_int i))
   else lean_nat_add i (nat_of_int 1)
 
 let[@inline] lean_string_utf8_next_fast s i = lean_string_utf8_next s i
@@ -982,7 +997,8 @@ let lean_string_is_valid_pos s i =
   let i = index i and size = String.length s in
   of_bool (i = size || (i < size && is_first_byte (byte s i)))
 
-let[@inline] string_byte s i = if i < String.length s then byte s i else 0
+let[@inline] string_byte s i =
+  if i >= 0 && i < String.length s then byte s i else 0
 
 let[@inline] lean_string_get_byte_fast s i = untag (string_byte s (index i))
 
@@ -1152,14 +1168,18 @@ let lean_substring_isempty ss =
 
 let lean_substring_get ss i =
   let s, start, _ = substring_bounds ss in
-  untag (get s (start + index i))
+  untag (get s (sat_add start (index i)))
 
 let lean_substring_front ss = lean_substring_get ss (nat_of_int 0)
 
 let lean_substring_prev ss i =
   let s, start, _ = substring_bounds ss in
-  let i = small_nat_to_int i in
-  if i = 0 then nat_of_int 0 else nat_of_int (prev s (start + i) - start)
+  if not (is_small i) then lean_nat_sub i (nat_of_int 1)
+  else
+    let i = small_nat_to_int i in
+    if i = 0 then nat_of_int 0
+    else if i > String.length s - start then nat_of_int (i - 1)
+    else nat_of_int (prev s (start + i) - start)
 
 let lean_substring_drop ss n =
   let s, start, stop = substring_bounds ss in
@@ -1170,7 +1190,7 @@ let lean_substring_extract ss b e =
   let s, start, stop = substring_bounds ss in
   let b = index b and e = index e in
   if b >= e then substring "" 0 0
-  else substring s (min stop (start + b)) (min stop (start + e))
+  else substring s (min stop (sat_add start b)) (min stop (sat_add start e))
 
 let lean_substring_takewhile ss p =
   let s, start, stop = substring_bounds ss in
@@ -1359,20 +1379,32 @@ let lean_byte_array_dec_lt a b = of_bool (byte_array_compare a b < 0)
 let lean_sarray_dec_eq a b =
   of_bool (byte_size a = byte_size b && byte_array_compare a b = 0)
 
+(* Unchecked accesses tolerate being out of bounds: a read gives 0, a write
+   does nothing. *)
+let[@inline] bytes_in_bounds b pos ~len = pos <= byte_size b - len
+
 let lean_byte_array_uget_uint16_le b i =
-  untag (Bytes.get_uint16_le (Byte_array.buffer b) (usize_to_int i))
+  let pos = usize_to_int i in
+  if bytes_in_bounds b pos ~len:2
+  then untag (Bytes.get_uint16_le (Byte_array.buffer b) pos)
+  else untag 0
 
 let lean_byte_array_uget_uint32_le b i =
-  u32
-    (Int32.to_int (Bytes.get_int32_le (Byte_array.buffer b) (usize_to_int i)))
+  let pos = usize_to_int i in
+  if bytes_in_bounds b pos ~len:4
+  then u32 (Int32.to_int (Bytes.get_int32_le (Byte_array.buffer b) pos))
+  else untag 0
 
 let lean_byte_array_uget_uint64_le b i =
-  u64 (Bytes.get_int64_le (Byte_array.buffer b) (usize_to_int i))
+  let pos = usize_to_int i in
+  if bytes_in_bounds b pos ~len:8
+  then u64 (Bytes.get_int64_le (Byte_array.buffer b) pos)
+  else u64 0L
 
 let[@inline] bytes_overwrite b i ~len write =
   let pos = usize_to_int i in
-  if pos + len > byte_size b
-  then invalid_arg "Lean runtime: byte array index out of bounds"
+  if not (bytes_in_bounds b pos ~len)
+  then b
   else
     Byte_array.overwrite b ~pos ~len ~size:(byte_size b) (fun buffer ->
         write buffer pos)
@@ -1568,7 +1600,7 @@ let lean_system_platform_osx () = of_bool is_osx
 
 let lean_system_platform_linux () = of_bool ((not Sys.win32) && not is_osx)
 
-let lean_runtime_deep_copy (a : 'a) = a
+let lean_runtime_deep_copy (a : 'a) : 'a io = Ok a
 
 (* The C mathematical functions *)
 
@@ -1779,12 +1811,18 @@ let[@inline] lean_is_scalar (x : 'a) = of_bool (Obj.is_int (Obj.repr x))
 let[@inline] lean_is_exclusive_obj (_ : 'a) = of_bool true
 
 (* Lean code keeps addresses, as keys of hash tables for instance, and
-   expects the address of an object never to change: see [Lean_identity]. *)
+   expects the address of an object never to change: see [Lean_identity].
+   As in Lean, a scalar [n] is at the odd address [2n + 1]; an object gets
+   twice its number, which is even. *)
 let lean_ptr_addr (x : 'a) =
   let x = Sys.opaque_identity (Obj.repr x) in
   if Obj.is_int x
-  then nativeint_u_of_int (Obj.obj x : int)
-  else nativeint_u_of_int (Lean_identity.id x)
+  then
+    usz
+      (Nativeint.add
+         (Nativeint.shift_left (Nativeint.of_int (Obj.obj x : int)) 1)
+         1n)
+  else nativeint_u_of_int (2 * Lean_identity.id x)
 
 (* Numerals in syntax: decimal digits, with underscores anywhere. *)
 

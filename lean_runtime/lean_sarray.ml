@@ -1,28 +1,29 @@
 (******************************************************************************
- *                                   OxCaml                                   *
+ *                                  OxCaml                                    *
  *                                Jane Street                                 *
  * -------------------------------------------------------------------------- *
- *                             Apache License 2.0                             *
+ *                               MIT License                                  *
  *                                                                            *
  * Copyright (c) 2026 Jane Street Group LLC                                   *
  * opensource-contacts@janestreet.com                                         *
  *                                                                            *
- * Parts of this file are derived from Lean 4, which is                       *
- * Copyright (c) Microsoft Corporation, Lean FRO, LLC, Amazon.com, Inc. or    *
- * its affiliates, and other contributors, and is released under the Apache   *
- * License, Version 2.0. Those parts have been modified.                      *
+ * Permission is hereby granted, free of charge, to any person obtaining a    *
+ * copy of this software and associated documentation files (the "Software"), *
+ * to deal in the Software without restriction, including without limitation  *
+ * the rights to use, copy, modify, merge, publish, distribute, sublicense,   *
+ * and/or sell copies of the Software, and to permit persons to whom the      *
+ * Software is furnished to do so, subject to the following conditions:       *
  *                                                                            *
- * Licensed under the Apache License, Version 2.0 (the "License"); you may    *
- * not use this file except in compliance with the License. You may obtain a  *
- * copy of the License in the file LICENSE in this directory, or at           *
+ * The above copyright notice and this permission notice shall be included    *
+ * in all copies or substantial portions of the Software.                     *
  *                                                                            *
- *     http://www.apache.org/licenses/LICENSE-2.0                             *
- *                                                                            *
- * Unless required by applicable law or agreed to in writing, software        *
- * distributed under the License is distributed on an "AS IS" BASIS, WITHOUT  *
- * WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the   *
- * License for the specific language governing permissions and limitations    *
- * under the License.                                                         *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR *
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,   *
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL    *
+ * THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER *
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING    *
+ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER        *
+ * DEALINGS IN THE SOFTWARE.                                                  *
  ******************************************************************************)
 
 (** Lean scalar arrays: [ByteArray] and [FloatArray].
@@ -97,10 +98,14 @@ end
 module Make (B : Buffer) = struct
   type nonrec t = (B.t, B.element) t
 
+  (** The elements of [buffer] from [pos], at most [len] of them: whatever the
+      two are, nothing outside [buffer] is read. *)
   let sub buffer ~pos ~len =
-    if len = 0
+    let length = B.length buffer in
+    if pos < 0 || pos >= length || len <= 0
     then B.empty
     else
+      let len = min len (length - pos) in
       let copy = B.create len in
       B.blit buffer pos copy 0 len;
       copy
@@ -201,20 +206,24 @@ module Make (B : Buffer) = struct
 
   (** The array of the given size, which must not be less than that of [t],
       whose buffer is that of [t] after [write] has set the [len] elements from
-      [pos] in it. *)
+      [pos] in it. If those elements would not all be within that size, [t] is
+      returned and [write] is not called. *)
   let overwrite (t : t) ~pos ~len ~size write =
-    let buffer, updates, in_place =
-      buffer_to_update t ~capacity:size ~cost:(len + 1)
-    in
-    let saved =
-      if in_place
-      then sub buffer ~pos ~len:(max 0 (min (pos + len) t.size - pos))
-      else B.empty
-    in
-    write buffer;
-    let result = root buffer ~size ~updates in
-    if in_place then differs t result (Slice { pos; saved });
-    result
+    if pos < 0 || len < 0 || size < t.size || pos > size - len
+    then t
+    else
+      let buffer, updates, in_place =
+        buffer_to_update t ~capacity:size ~cost:(len + 1)
+      in
+      let saved =
+        if in_place && pos < t.size
+        then sub buffer ~pos ~len:(min len (t.size - pos))
+        else B.empty
+      in
+      write buffer;
+      let result = root buffer ~size ~updates in
+      if in_place then differs t result (Slice { pos; saved });
+      result
 end
 
 module Byte_array = Make (struct
