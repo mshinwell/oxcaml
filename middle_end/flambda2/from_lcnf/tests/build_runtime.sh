@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 
 # OxCaml
 # Jane Street
@@ -36,7 +36,7 @@
 # (after "make boot-compiler" in OXCAML_ROOT; the runtime sources default to
 # OXCAML_ROOT/lean_runtime)
 
-set -eu
+set -eu -o pipefail
 
 root=$1
 dir=$2
@@ -73,8 +73,8 @@ $cc -c -O2 -fno-strict-aliasing -fwrapv -I "$root/runtime" \
   -o lean_spawn.o lean_spawn.c
 ar rc liblean_runtime_stubs.a lean_spawn.o
 ranlib liblean_runtime_stubs.a
-modules="lean_mark lean_identity lean_nat lean_sarray lean_array lean_share \
-  lean_ref lean_thunk lean_task lean_io lean_expr lean_runtime"
+modules="lean_mark lean_identity lean_hash lean_nat lean_sarray lean_array \
+  lean_share lean_ref lean_thunk lean_task lean_io lean_expr lean_runtime"
 objects=
 for m in $modules; do
   $ocamlopt -c -O3 "$m.ml"

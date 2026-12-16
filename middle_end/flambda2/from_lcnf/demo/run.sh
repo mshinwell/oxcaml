@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 
 # OxCaml
 # Jane Street
@@ -26,44 +26,28 @@
 # FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 # DEALINGS IN THE SOFTWARE.
 
-# Exports Demo.lean as LCNF, compiles it with the boot ocamlopt, links it with
-# an OxCaml client and runs the result.
+# Compiles Demo.lean with OxCaml, links it with an OxCaml client and runs
+# the result.
 #
-# Usage: run.sh LEAN_BIN_DIR OXCAML_ROOT [WORK_DIR]
-# (after "make boot-compiler" in OXCAML_ROOT)
+# Usage: run.sh [WORK_DIR]
 #
-# The exporter also writes the module's OxCaml interface, demo.mli.
+# Environment, as for ../tests/run.sh: OCAMLOPT (default: ocamlopt -I +unix
+# -I +lean_runtime), LEAN (default: lean) and LEAN_TEST_LIBS (default:
+# unix.cmxa lean_runtime.cmxa).
+#
+# The generated interface of the Lean module is left in WORK_DIR/_lean.
 
-set -eu
+set -eu -o pipefail
 
-lean_bin=$1
-root=$2
-work=${3:-$(mktemp -d)}
+work=${1:-$(mktemp -d)}
 here=$(cd "$(dirname "$0")" && pwd)
-export_dir=$(cd "$here/../export" && pwd)
+ocamlopt=${OCAMLOPT:-ocamlopt -I +unix -I +lean_runtime}
+lean=${LEAN:-lean}
+libs=${LEAN_TEST_LIBS:-unix.cmxa lean_runtime.cmxa}
 
-ocamlopt="$root/_build/_bootinstall/bin/ocamlopt -nostdlib \
-  -I $root/_build/default/stdlib/build -I $root/_build/default/runtime"
-
+mkdir -p "$work"
 cp "$here/Demo.lean" "$here/main.ml" "$work"
 cd "$work"
-# The Unix library and the runtime, in their own directory.
-sh "$here/../tests/build_runtime.sh" "$root" runtime
-ocamlopt="$ocamlopt -I $(pwd)/runtime"
-
-PATH="$lean_bin:$PATH" lean -o Demo.olean Demo.lean
-# The exporter is run as a script; what it imports has to be compiled.
-PATH="$lean_bin:$PATH" lean --root="$export_dir" -o LcnfInterface.olean \
-  "$export_dir/LcnfInterface.lean"
-# Demo and every module of Lean's libraries that it refers to: each is a unit.
-PATH="$lean_bin:$PATH" LEAN_PATH=. \
-  lean --run "$export_dir/LcnfExport.lean" --closure . Demo
-
-for unit in $(cat ORDER); do
-  $ocamlopt -c "$unit.mli"
-  $ocamlopt -c -O3 "$unit.lcnf"
-done
-$ocamlopt -c -O3 main.ml
-$ocamlopt -o demo.exe stdlib.cmxa unix.cmxa lean_runtime.cmxa \
-  $(sed 's/$/.cmx/' ORDER) main.cmx
+$ocamlopt -O3 -I _lean -lean "$lean" -o demo.exe $libs _lean/lean_lib.cmxa \
+  Demo.lean main.ml
 ./demo.exe
