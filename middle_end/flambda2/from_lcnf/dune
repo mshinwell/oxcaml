@@ -49,3 +49,15 @@
   flambda2_simplify
   flambda2_simplify_shared
   flambda2_ui))
+
+; The exporter, which the driver runs with Lean on .lean files.
+
+(install
+ (enabled_if
+  (= %{context_name} main))
+ (files
+  (export/LcnfExport.lean as lean_export/LcnfExport.lean)
+  (export/LcnfInterface.lean as lean_export/LcnfInterface.lean)
+  (export/LICENSE as lean_export/LICENSE))
+ (section lib)
+ (package ocaml))

@@ -918,7 +918,11 @@ let ocaml_ignored_flags =
   ]
 
 let ocaml_ignored_parametrized_flags =
-  [ "-experimental-universe";
+  [ "-lean";
+    "-leanopt";
+    "-lean-dir";
+    "-lean-root";
+    "-experimental-universe";
     "-cc";
     "-cclib";
     "-ccopt";
