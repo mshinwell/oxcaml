@@ -130,16 +130,15 @@ def main : IO Unit := do
 END
       lean --run "Run$test.lean" > "$test.expected"
       cat > "${unit}_main.ml" <<END
-let () = Lean_runtime.lean_init_task_manager ()
+let () = Lean_types.Program.start ()
 let () = List.iter print_endline $test.results
 END
     else
       lean --run "$test.lean" < "$input" > "$test.expected" \
         2> "$test.lean.stderr" || exit 1
       cat > "${unit}_main.ml" <<END
-let () = Lean_runtime.lean_init_task_manager ()
 let () =
-  Lean_runtime.lean_io_mark_end_initialization ();
+  Lean_types.Program.start ();
   match $test.main () with
   | Ok () -> ()
   | Error _ -> prerr_endline "main failed"; exit 1
