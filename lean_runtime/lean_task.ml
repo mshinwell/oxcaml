@@ -316,7 +316,7 @@ let rec start cell =
   then start_dedicated cell
   else enqueue cell
 
-and enqueue cell =
+and enqueue (cell : cell) =
   let action =
     update (fun s ->
         if s.worker_limit = 0
@@ -352,7 +352,7 @@ and spawn_worker () =
     in
     if workers = 0 then run_queued ()
 
-and start_dedicated cell =
+and start_dedicated (cell : cell) =
   update (fun s -> { s with dedicated_running = s.dedicated_running + 1 }, ());
   let finish () =
     let shutting_down =
@@ -419,7 +419,7 @@ and run_queued () =
     run_queued ()
 
 (** Runs [cell] if it can run and nothing else has started it. *)
-and run cell =
+and run (cell : cell) =
   match Atomic.Loc.get [%atomic.loc cell.state] with
   | Done _ | Failed _ | Pending { stage = Running | Promised; _ } -> ()
   | Pending { stage = Waiting job; dependents } as old ->
@@ -431,7 +431,7 @@ and run cell =
       then run_claimed cell job
       else run cell
 
-and run_claimed cell job =
+and run_claimed (cell : cell) job =
   let context = context () in
   let outer = Atomic.Loc.exchange [%atomic.loc context.current] (Some cell) in
   let outcome =
@@ -448,7 +448,7 @@ and run_claimed cell job =
   | Ok (Task next) -> forward cell next
 
 (** [cell] is to finish as [next] does. *)
-and forward cell next =
+and forward (cell : cell) next =
   Lean_share.share_value (Obj.repr next);
   match Atomic.Loc.get [%atomic.loc cell.state] with
   | Done _ | Failed _ -> ()
@@ -460,7 +460,7 @@ and forward cell next =
     else forward cell next
 
 (** Starts [cell] when [source] has finished. *)
-and add_dependent source cell =
+and add_dependent (source : cell) (cell : cell) =
   match Atomic.Loc.get [%atomic.loc source.state] with
   | Done _ | Failed _ -> start cell
   | Pending { stage; dependents } as old ->
@@ -472,7 +472,7 @@ and add_dependent source cell =
 
 (** Finishes [cell], unless it has finished already (as a promise that is
     resolved twice has), and starts the tasks that depend on it. *)
-and finish cell (final : state) =
+and finish (cell : cell) (final : state) =
   match Atomic.Loc.get [%atomic.loc cell.state] with
   | Done _ | Failed _ -> ()
   | Pending { dependents; _ } as old ->
