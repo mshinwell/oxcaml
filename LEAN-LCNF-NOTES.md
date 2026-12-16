@@ -144,3 +144,78 @@ Deferred until it is known how often the pass workarounds break across Lean
 versions. Longer term an official, stable dump of the compiler's IR from Lean
 itself would be better than either.
 
+## Functional arrays: survey (2026-12-16)
+
+A literature survey, to inform the array decision. Citations marked (?) were
+not checked.
+
+- **What we have** is Baker's shallow binding ("Shallow binding makes
+  functional arrays fast", 1991), as in Conchon and Filliâtre's persistent
+  arrays (ML Workshop 2007); copying an old version instead of rerooting is
+  their semi-persistence (ESOP 2008). Haskell's `DiffArray` was the same
+  idea with a lock per operation, and was abandoned as too slow: the
+  per-operation indirection and synchronisation cost more than the
+  asymptotics saved.
+- **Fully persistent arrays with better bounds** (Dietz 1989; Chuang 1992;
+  O'Neill and Burton 1997; fat nodes, Driscoll et al. 1989) improve access
+  to old versions, which Lean code rarely does, and keep the indirection.
+  Kumar, Blelloch and Harper, "Parallel functional arrays" (POPL 2017), is
+  the one to borrow from for sharing between domains: version stamps
+  instead of diff chains, wait-free reads of the newest version.
+- **Tree vectors** (Clojure and Scala tries, RRB vectors, random-access
+  lists, finger trees) pay several dependent loads per read and a path copy
+  per update. Far from flat arrays for linear code.
+- **Static approaches**: uniqueness and linear types (Clean, Linear
+  Haskell, Futhark) need the programmer's cooperation; update analyses
+  (Hudak and Bloss 1985; Sastry, Clinger and Ariola 1993; Wand and Clinger
+  1998/2001; Shankar 2001, for a collected runtime; Dimoulas and Wand 2009)
+  report proofs and small benchmarks, not coverage of large programs.
+  Futhark's authors found uniqueness fragile with higher-order code.
+- **One-bit reference counts** (Wise and Friedman 1977): a sticky
+  "possibly shared" bit, set where Lean's reference-counting pass would
+  emit `inc` and never cleared.
+
+Assessment:
+
+1. *A flat array with a compiler-maintained sticky shared bit* is the best
+   fit. Reads are flat; a linear update is a flag test and a store; a
+   shared array is copied once per sharing episode (Lean's count can drop
+   back to one, the bit cannot). The mark points come from Lean's borrow
+   inference and `inc` placement. The bit only goes from clear to set, so
+   no atomic operation is needed, and marking at task creation stays as
+   now. The pitfall: a field moved out of a unique, dying parent must not
+   be marked, or `{ s with arr := s.arr.push x }` goes quadratic; so
+   parents holding arrays need the bit too. A cheap pre-check: count, in
+   Lean's own runtime, the updates in place on objects whose count was
+   once above one; that is what the bit would lose.
+2. *Static uniqueness analysis* as an accelerator on top (removing marks
+   and tests in hot loops), not as the foundation. OxCaml's `unique` mode
+   could check what the analysis claims.
+3. *If the versioned scheme stays*: an update that the compiler knows
+   kills the old handle can mutate it in place (no allocation); the old
+   handle can become the diff node (one allocation, not two); the buffer
+   load can be hoisted out of loops; unboxed element layouts avoid the
+   write barrier.
+
+## Candidate programs (2026-12-16)
+
+Existing Lean programs to try, from a search of GitHub; none has been run.
+Best first. All need the Lean version brought up to date unless noted.
+
+| Program | What | Timing | Notes |
+|---|---|---|---|
+| digama0/mm-lean4 | Metamath verifier, 4 files | `set.mm`, about 10s under Lean | no licence file |
+| pandaman64/lean-regex | verified regex engine | `regex/scripts/Bench.lean` on committed texts | current Lean; Apache 2.0 |
+| bergmannjg/regex | PCRE-style regex engine | `Benchmark.lean` | needs Batteries and four small libraries; MIT |
+| Lean's `Std` LRAT checker | proof checker for SAT | SAT-competition proofs | needs a 50-line driver |
+| lean4 `tests/bench` beyond `compile_bench` | `rbmap*`, `states35`, `mergeSort`, `qsort` | inputs generated | twins in other languages there |
+| gdncc/Cryptography | SHA-3 in Lean | its `perftest` | MIT |
+| cedar-policy/cedar-spec (`cedar-lean`) | Cedar policy evaluator and validator | unit tests on committed data | large, mostly proofs; Batteries |
+| zxygentoo/mal-lean4 | Lisp interpreter | mal's `perf*.mal` | MPL 2.0 |
+| ngrislain/lean-adventofcode-2025 | Advent of Code | inputs committed | small |
+| kim-em/lean-zip | verified DEFLATE | lean-zip-benchmark, Canterbury corpus | C externs with Lean bodies to strip; three IO primitives to supply |
+
+Unsuitable: digama0/lean4lean (loads `.olean` files); anything needing
+Mathlib (talos, c0deine, Saturn); programs with C bindings (LeanBoy,
+Blake3.lean). No Lean versions of the Benchmarks Game programs were found.
+

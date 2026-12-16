@@ -286,9 +286,9 @@ rules for those are unbuilt; the tests build the runtime with a script).
     recursive OxCaml program, and is a project of its own.
 - **Default stack size** for Lean programs.
 - **Arrays** and **bignum conversion to and from text**, as in section 3.
-- **`main`:** there is no generated entry point. An OxCaml client calls
-  `Lean_types.Program.start ()` and then `Foo.main`; command-line arguments
-  are passed by hand and the exit code is not wired up.
+- **`main`:** done. When the last unit of a program comes from a Lean
+  module that defines `main`, the driver generates the entry point; it also
+  adds the libraries Lean code needs to the link.
 - **Whole-library initialisation.** Lean's `main` initialises every module of
   the Lean library; here only imported modules are linked. Programs that
   rely on registrations made elsewhere (the parser) do not work.
@@ -510,8 +510,9 @@ domains.
 ## 6. Suggested order from here
 
 1. The first CI run on Linux, and `make ci`.
-2. A generated `main`, and a prebuilt library of Lean's `Init` and `Std`.
+2. A prebuilt library of Lean's `Init` and `Std` (waiting; the generated
+   `main` is done).
 3. Stack scanning under deep recursion.
 4. Review the array scheme (with it, the visit at task creation), and
    blocked tasks off the worker stack.
-5. More third-party programs.
+5. More third-party programs: candidates are listed in the notes.
