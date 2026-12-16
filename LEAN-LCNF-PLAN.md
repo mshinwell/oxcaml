@@ -409,6 +409,25 @@ rules for those are unbuilt; the tests build the runtime with a script).
   Lean's import order. Library units that have initialisers are always
   linked, in the order they were first compiled, which need not be Lean's.
 
+- **Linking every imported module.** Lean links and initialises every
+  module in the import closure of the program's root, used or not. Here a
+  library module is linked only if something refers to it or it has
+  `initialize` declarations, so the top-level constants of an unused module
+  are never evaluated. That shows only when evaluating one has an effect (a
+  panic, `dbgTrace`) or a cost. The driver could require the whole closure,
+  from the `.deps` files it already reads (not `ui_force_link`, which would
+  take everything in the archive, including modules that this program does
+  not import). The cost is compiling and linking all of `Init`, and of
+  `Std` or `Lean` when imported, for every program, so this waits on how
+  the build of Lean's library turns out: with a prebuilt library only the
+  size of the executable is at stake. It is listed in
+  `LEAN-SEMANTIC-DIFFERENCES.md`.
+- **Going through `LEAN-SEMANTIC-DIFFERENCES.md`** for differences that
+  are cheap to remove (low priority). In hand: backtraces on panics, real
+  sharing in `ShareCommon.shareCommon'`, a failing initialiser reported as
+  Lean reports it, reaping children that nobody waits for, and
+  `Runtime.releaseFreeMemory` as `Gc.compact`.
+
 ### 4.5 Memory management
 
 Arrays: done as described in the notes, pending review of the approach. A
