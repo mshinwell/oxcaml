@@ -104,6 +104,8 @@ let lean_executable = ref "lean"        (* -lean *)
 let lean_options = ref []               (* -leanopt, last first *)
 let lean_dir = ref "_lean"              (* -lean-dir *)
 let lean_root = ref None                (* -lean-root *)
+
+let lean_required_units = ref []
 (* -module-entry-functions-section *)
 let module_entry_functions_section = ref false
 

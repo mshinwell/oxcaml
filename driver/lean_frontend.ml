@@ -169,10 +169,45 @@ let has_initialisers lcnf =
       String.starts_with ~prefix:"(init-order" line && String.contains line '"')
     (read_lines lcnf)
 
-let with_link_everything value f =
-  let saved = !Clflags.link_everything in
-  Clflags.link_everything := value;
-  Fun.protect f ~finally:(fun () -> Clflags.link_everything := saved)
+let unit_of_module name =
+  String.capitalize_ascii (String.concat "__" (String.split_on_char '.' name))
+
+(* The units that Lean initialises before [unit] and that have initialisers
+   of their own: a program with [unit] has to be linked with them, whether or
+   not its code refers to them. *)
+let initialised_imports ~dir =
+  let initialised = Hashtbl.create 16 in
+  let has_initialisers unit =
+    match Hashtbl.find_opt initialised unit with
+    | Some result -> result
+    | None ->
+        let result = has_initialisers (dir / (unit ^ ".lcnf")) in
+        Hashtbl.add initialised unit result;
+        result
+  in
+  fun unit ->
+    let seen = Hashtbl.create 16 in
+    let rec visit found unit =
+      if Hashtbl.mem seen unit then found
+      else (
+        Hashtbl.add seen unit ();
+        let deps = dir / (unit ^ ".deps") in
+        if not (Sys.file_exists deps) then found
+        else
+          List.fold_left
+            (fun found name ->
+              let import = unit_of_module name in
+              let found = visit found import in
+              if has_initialisers import && not (List.mem import found) then
+                import :: found
+              else found)
+            found (read_lines deps))
+    in
+    List.filter (fun import -> not (String.equal import unit)) (visit [] unit)
+
+let with_required_units units f =
+  Oxcaml_flags.lean_required_units := units;
+  Fun.protect f ~finally:(fun () -> Oxcaml_flags.lean_required_units := [])
 
 let compile ~interface ~implementation ~create_archive ~obj_ext ~lib_ext file =
   let dir = !Oxcaml_flags.lean_dir in
@@ -211,17 +246,17 @@ let compile ~interface ~implementation ~create_archive ~obj_ext ~lib_ext file =
       (fun unit -> not (Sys.file_exists (dir / (unit ^ ".user"))))
       (read_lines (dir / "ORDER"))
   in
+  let initialised_imports = initialised_imports ~dir in
   let compile_unit ~output_prefix unit =
     interface ~source_file:(dir / (unit ^ ".mli")) ~output_prefix;
-    implementation ~source_file:(dir / (unit ^ ".lcnf")) ~output_prefix
+    with_required_units (initialised_imports unit) (fun () ->
+        implementation ~source_file:(dir / (unit ^ ".lcnf")) ~output_prefix)
   in
   List.iter
     (fun unit ->
       let output_prefix = dir / unit in
       if not (Sys.file_exists (output_prefix ^ obj_ext)) then
-        with_link_everything
-          (has_initialisers (output_prefix ^ ".lcnf"))
-          (fun () -> compile_unit ~output_prefix unit))
+        compile_unit ~output_prefix unit)
     library_units;
   let all_library_units, changed = record_library_units ~dir library_units in
   let archive = dir / ("lean_lib" ^ lib_ext) in
