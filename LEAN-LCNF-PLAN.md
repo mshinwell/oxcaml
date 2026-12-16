@@ -333,7 +333,44 @@ rules for those are unbuilt; the tests build the runtime with a script).
 
 ### 4.3 Translation
 
-- Constructors with more fields than fit in one Lean object.
+- **Large constructors as single blocks** (requested). A constructor with
+  more object fields than fit in one Lean object (`maxCtorNumObjs`) is
+  lowered by Lean's `toImpure` into a chain: the constructor object keeps
+  the first `spillLinkIdx` fields, and its last field points to a "spill"
+  object holding the next ones, and so on. Today that chain is what gets
+  compiled, such a type has no OxCaml declaration (the interface generator
+  gives up on it), and the case is untested. The aim is one OxCaml block
+  with all the fields. Two routes:
+  - *Recognise Lean's pattern in the translator* (preferred). Construction
+    is the easy half: the spill objects are `ctor`s of a constructor named
+    `C.spill`, bound just before the `ctor` of `C` that takes the last of
+    them as its final argument, so they can be flattened into one
+    allocation. Projection is the hard half: `oproj i x` does not say what
+    constructor `x` has, so nothing marks `oproj spillLinkIdx x` as a link
+    and not a field. Possible handles, none tried:
+    - Lean binds every link to a variable named `_spill`
+      (`lowerSpillObjs`), in a `let` chain placed right before the
+      projection or at the head of a `cases` arm. A `_spill` variable bound
+      to `oproj spillLinkIdx x` and used only as the base of further
+      `oproj`s can be removed, rewriting `oproj i spill` at depth `d` to
+      field `d * spillLinkIdx + i` of `x`. This relies on a binder name and
+      on later Lean passes leaving the shape alone, so the translator
+      should refuse a `_spill` variable used in any other way;
+    - inside a `cases` arm the constructor of the discriminant is known, so
+      links can be identified there without the name;
+    - the exporter could mark link projections itself, since it runs
+      `toImpure`; that needs a hook in a Lean pass, or a patch to it.
+
+    Also to check: updates of object fields beyond the first object, and
+    that the mixed-block layout (scalars after all object fields) and the
+    constructor's field offsets in the inductive table are computed from
+    the flat field list.
+  - *A lowering pass of our own*, replacing `toImpure` for these
+    constructors (or altogether; see "export before lowering" in the
+    notes). Robust, but it is the larger piece of work and has to follow
+    Lean's pass as it changes.
+
+  Either way the interface generator can then declare such types.
 - Extern constants (zero-parameter externs).
 - Byte-array literals.
 - Big `Nat` literals are parsed from a string each time they are evaluated.
