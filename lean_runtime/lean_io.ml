@@ -371,10 +371,13 @@ let input_stream channel =
    thread: replacing one does not affect the tasks that other domains run.
    A stream is kept as a [Lean_share.t] that only its domain ever sees, and
    is made when the domain first asks for it. *)
-type stream_key = Lean_share.t option Atomic.t Domain.Safe.DLS.key
+type stream_slot : value mod portable contended =
+  { mutable stream : Lean_share.t option [@atomic] }
+
+type stream_key = stream_slot Domain.Safe.DLS.key
 
 let stream_key () : stream_key =
-  Domain.Safe.DLS.new_key (fun () -> Atomic.make None)
+  Domain.Safe.DLS.new_key (fun () -> { stream = None })
 
 let stdin_stream = stream_key ()
 
@@ -386,12 +389,12 @@ let[@inline] local_stream (stream : stream) =
   Some (Lean_share.local (Obj.repr stream))
 
 let current (key : stream_key) (default : unit -> stream) : stream =
-  let cell = Domain.Safe.DLS.get key in
-  match Atomic.get cell with
+  let slot = Domain.Safe.DLS.get key in
+  match Atomic.Loc.get [%atomic.loc slot.stream] with
   | Some stream -> Obj.obj (Lean_share.get stream)
   | None ->
     let stream = default () in
-    Atomic.set cell (local_stream stream);
+    Atomic.Loc.set [%atomic.loc slot.stream] (local_stream stream);
     stream
 
 let default_stdin () = input_stream In_channel.stdin
@@ -408,7 +411,8 @@ let lean_get_stderr () = current stderr_stream default_stderr
 
 let set (key : stream_key) default (stream : stream) : stream =
   let old = current key default in
-  Atomic.set (Domain.Safe.DLS.get key) (local_stream stream);
+  let slot = Domain.Safe.DLS.get key in
+  Atomic.Loc.set [%atomic.loc slot.stream] (local_stream stream);
   old
 
 let lean_get_set_stdin stream = set stdin_stream default_stdin stream

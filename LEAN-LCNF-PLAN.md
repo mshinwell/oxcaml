@@ -349,6 +349,19 @@ allocation.
 
 ### 4.6 Driver, exporter and testing
 
+- **Where the compiled Lean library comes from.** The modules of `Init`,
+  `Std` and `Lean` that a program uses have to be compiled to OxCaml units
+  too. The first scheme is for the driver to export and compile them on
+  demand into a directory that is reused, with an archive of them to link
+  against. Other possibilities, not yet weighed:
+  - build all of `Init` and `Std` when the compiler is built, and install
+    them as libraries (simplest to use; the compiler's build then needs a
+    Lean toolchain, and takes some twenty minutes longer);
+  - a separate package, built once per Lean toolchain, outside the compiler;
+  - a cache shared between projects, keyed by the Lean and OxCaml versions;
+  - leaving it to the build system (rules that export and compile each
+    library module as an ordinary dependency).
+
 - **Exporter.** `LcnfExport.lean` (about 550 lines) exports code;
   `LcnfInterface.lean` (about 580 lines) chooses what is exported to OxCaml
   and writes the `.mli`. Later, perhaps: export before lowering and lower in
