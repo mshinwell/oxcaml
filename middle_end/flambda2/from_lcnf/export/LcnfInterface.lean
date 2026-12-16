@@ -57,6 +57,18 @@ def foreignUnit? (n : Name) : CoreM (Option (ModuleIdx × String)) := do
   let some modName := env.header.moduleNames[idx]? | return none
   return some (idx, unitName modName)
 
+/-- The constants that a module declares. -/
+def moduleConstants (env : Environment) (modIdx : ModuleIdx) : Array Name :=
+  match env.header.moduleData[modIdx.toNat]? with
+  | some data => data.constNames
+  | none => #[]
+
+/-- The [IO] action that computes the value of a declaration made with
+[initialize], if it is one. -/
+def initFn? (n : Name) : CoreM (Option Name) := do
+  let env ← getEnv
+  return getInitFnNameFor? env n <|> getBuiltinInitFnNameFor? env n
+
 /-- OxCaml types. -/
 inductive Ty where
   | var (name : String)
@@ -250,8 +262,8 @@ and records, in the order in which they are named. -/
 def declaredTypes (modIdx : ModuleIdx) : CoreM (Array (Name × InductiveVal)) := do
   let env ← getEnv
   let mut out := #[]
-  for (n, info) in env.constants.toList do
-    let .inductInfo info := info | continue
+  for n in moduleConstants env modIdx do
+    let some (.inductInfo info) := env.find? n | continue
     if env.getModuleIdxFor? n != some modIdx then continue
     if isRuntimeBuiltinType n || info.numIndices != 0 then continue
     let some none ← trivialStructure? n | continue
@@ -514,9 +526,35 @@ def isUserDecl (n : Name) : CoreM Bool := do
   match env.find? n with
   | some (.defnInfo _) | some (.opaqueInfo _) => pure ()
   | _ => return false
-  if (← findDeclarationRanges? n).isNone then return false
+  return (← findDeclarationRanges? n).isSome
+
+/-- Whether a declaration has a value in the unit: it has code, or it is a
+constant that an [initialize] action computes. -/
+def hasValue (n : Name) : CoreM Bool := do
   let some d ← getMonoDecl? n | return false
-  return d.value matches .code _
+  if d.value matches .code _ then return true
+  return d.params.isEmpty && (← initFn? n).isSome
+
+/-- The declaration compiled in place of one marked [implemented_by], when the
+interface can present it under the name of the latter: it belongs to the same
+module and has code, and the interface would not have a value for it under its
+own name. -/
+def implementation? (modIdx : ModuleIdx) (n : Name) : CoreM (Option Name) := do
+  let env ← getEnv
+  let some impl := getImplementedBy? env n | return none
+  if env.getModuleIdxFor? impl != some modIdx then return none
+  if (← isUserDecl impl) || !(← hasValue impl) then return none
+  return some impl
+
+/-- A declaration that the interface of a module has a value for. -/
+structure Root where
+  /-- The declaration in the code of the unit. -/
+  decl : Name
+  /-- The Lean declaration that the value is presented as: [decl], or the
+  declaration that [decl] implements. -/
+  name : Name
+  /-- The translation of the Lean type of [name]. -/
+  ty : Ty
 
 def mliComment (n : Name) : String :=
   let s := n.toString (escape := false)
@@ -550,16 +588,22 @@ def writeMli (modName : Name) (out : System.FilePath) (state : MliState)
 
 /-- The declarations of a module that its interface has values for, with the
 translations of their Lean types: the user's declarations that are values,
-except for instances whose types cannot be described. Every inductive type of
-the module is declared, named in a fixed order, so that the interfaces of
-other units can refer to them. -/
-def selectRoots (modIdx : ModuleIdx) : CoreM (Array (Name × Ty) × MliState) := do
+except for instances whose types cannot be described. A declaration marked
+[implemented_by] stands for its implementation. Every inductive type of the
+module is declared, named in a fixed order, so that the interfaces of other
+units can refer to them. -/
+def selectRoots (modIdx : ModuleIdx) : CoreM (Array Root × MliState) := do
   let env ← getEnv
-  let mut candidates := #[]
-  for (n, _) in env.constants.toList do
+  let mut candidates : Array (Name × Name) := #[]
+  let mut implementations : NameSet := {}
+  for n in moduleConstants env modIdx do
     if env.getModuleIdxFor? n == some modIdx then
-      if ← isUserDecl n then candidates := candidates.push n
-  candidates := candidates.qsort Name.lt
+      if ← isUserDecl n then
+        if ← hasValue n then candidates := candidates.push (n, n)
+        else if let some impl ← implementation? modIdx n then
+          -- Sorted below, so the first name wins whatever the order here.
+          candidates := candidates.push (n, impl)
+  candidates := candidates.qsort fun a b => Name.lt a.1 b.1
   let mut roots := #[]
   let mut mliState : MliState := {}
   let declare : TyM Unit := do
@@ -567,16 +611,19 @@ def selectRoots (modIdx : ModuleIdx) : CoreM (Array (Name × Ty) × MliState) :=
     let entries ← declared.mapM fun (n, info) => registerType n info
     for (_, info) in declared, entry in entries do
       let body ← dataBody info entry
-      modify fun s => { s with datas := s.datas.push s!"{typeParams entry.vars}{entry.name} ={body}" }
+      let decl := s!"{typeParams entry.vars}{entry.name} ={body}"
+      modify fun s => { s with datas := s.datas.push decl }
   let ((), mliState') ← (declare.run { modIdx } |>.run mliState).run'
   mliState := mliState'
-  for n in candidates do
+  for (n, decl) in candidates do
+    if implementations.contains decl then continue
     let some info := env.find? n | continue
     let act := (toTy info.type).run { modIdx, bind := true } |>.run mliState
     let (ty, mliState') ← act.run'
     if ty.isErased || (Meta.isInstanceCore env n && ty.hasObj) then continue
     mliState := mliState'
-    roots := roots.push (n, ty)
+    if decl != n then implementations := implementations.insert decl
+    roots := roots.push { decl, name := n, ty }
   return (roots, mliState)
 
 end LcnfInterface
