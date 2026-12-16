@@ -55,6 +55,7 @@
     (:include %{project_root}/oc_cppflags.sexp))))
  (modules
   lean_mark
+  lean_identity
   lean_nat
   lean_sarray
   lean_array
