@@ -83,12 +83,12 @@ type value =
   | Plain_object of int * arg list
   | Oproj of int * var * string option
   | Uproj of int * var * string option
-  | Sproj of int * int * var * string option
+  | Sproj of int * var * string option
   | Fap of string * arg list
   | Pap of string * arg list
   | Box of ty * var
   | Unbox of var
-  | Ctor_index of string * var * value
+  | Ctor_index of string * var
   | Unsupported_value of string
 
 type code =
@@ -99,7 +99,7 @@ type code =
   | Ret of var
   | Unreach
   | Uset of var * int * var * code
-  | Sset of var * int * int * var * ty * code
+  | Sset of var * int * var * code
   | Unsupported of string
 
 and alt =
@@ -144,7 +144,8 @@ type decl =
   }
 
 type t =
-  { module_name : string;
+  { file : string;
+    module_name : string;
     decls : decl list;
     inductives : inductive list;
     init_order : string list;
@@ -162,7 +163,22 @@ type sexp =
   | String of string
   | List of sexp list
 
-let fail fmt = Misc.fatal_errorf ("Malformed LCNF file: " ^^ fmt)
+exception Error of string
+
+let error fmt = Format.kasprintf (fun msg -> raise (Error msg)) fmt
+
+let report_errors ~file f =
+  match f () with
+  | result -> result
+  | exception Error msg ->
+    Location.raise_errorf ~loc:(Location.in_file file) "%s" msg
+
+let fail fmt = error ("malformed LCNF: " ^^ fmt)
+
+let line_of_offset s offset =
+  let line = ref 1 in
+  String.iteri (fun i c -> if i < offset && Char.equal c '\n' then incr line) s;
+  !line
 
 let hex_value c =
   match c with
@@ -171,18 +187,23 @@ let hex_value c =
   | 'A' .. 'F' -> Char.code c - Char.code 'A' + 10
   | _ -> fail "bad hex digit %c" c
 
-let parse_sexps (s : string) : sexp list =
+(** The top-level s-expressions of [s], each with the offset it starts at. The
+    nesting depth of the input does not bound the stack used. *)
+let parse_sexps (s : string) : (int * sexp) list =
   let len = String.length s in
+  let fail_at i msg =
+    fail "%s at line %d (offset %d)" msg (line_of_offset s i) i
+  in
   let rec skip i =
     if i < len
     then match s.[i] with ' ' | '\n' | '\t' | '\r' -> skip (i + 1) | _ -> i
     else i
   in
-  let string_lit i =
+  let string_lit start =
     let buf = Buffer.create 16 in
     let rec go i =
       if i >= len
-      then fail "unterminated string"
+      then fail_at start "unterminated string starting"
       else
         match s.[i] with
         | '"' -> String (Buffer.contents buf), i + 1
@@ -199,7 +220,7 @@ let parse_sexps (s : string) : sexp list =
           Buffer.add_char buf c;
           go (i + 1)
     in
-    go i
+    go (start + 1)
   in
   let atom i =
     let rec go j =
@@ -213,45 +234,53 @@ let parse_sexps (s : string) : sexp list =
     let j = go i in
     Atom (String.sub s i (j - i)), j
   in
-  let rec one i =
+  (* [items] holds the elements read so far of the innermost open list, last
+     first; [enclosing] those of the lists around it, with the offsets of their
+     opening parentheses; [starts] the offsets of the top-level items. *)
+  let rec go i ~starts ~enclosing ~items =
     let i = skip i in
+    let starts =
+      match enclosing with
+      | [] when i < len -> i :: starts
+      | [] | _ :: _ -> starts
+    in
     if i >= len
-    then fail "unexpected end of file"
+    then
+      match enclosing with
+      | [] -> List.combine (List.rev starts) (List.rev items)
+      | (opening, _) :: _ -> fail_at opening "missing ')' for the '('"
     else
-      match s.[i] with
-      | '(' ->
-        let items, i = many (i + 1) [] in
-        List items, i
-      | ')' -> fail "unexpected ')' at offset %d" i
-      | '"' -> string_lit (i + 1)
-      | _ -> atom i
-  and many i acc =
-    let i = skip i in
-    if i >= len
-    then fail "missing ')'"
-    else if Char.equal s.[i] ')'
-    then List.rev acc, i + 1
-    else
-      let item, i = one i in
-      many i (item :: acc)
+      match s.[i], enclosing with
+      | '(', _ ->
+        go (i + 1) ~starts ~enclosing:((i, items) :: enclosing) ~items:[]
+      | ')', [] -> fail_at i "unexpected ')'"
+      | ')', (_, outer) :: enclosing ->
+        go (i + 1) ~starts ~enclosing ~items:(List (List.rev items) :: outer)
+      | '"', _ ->
+        let item, i = string_lit i in
+        go i ~starts ~enclosing ~items:(item :: items)
+      | _, _ ->
+        let item, i = atom i in
+        go i ~starts ~enclosing ~items:(item :: items)
   in
-  let rec top i acc =
-    let i = skip i in
-    if i >= len
-    then List.rev acc
-    else
-      let item, i = one i in
-      top i (item :: acc)
-  in
-  top 0 []
+  go 0 ~starts:[] ~enclosing:[] ~items:[]
 
-let rec print_sexp ppf = function
+(** Prints the outline of an s-expression. *)
+let rec print_sexp_to_depth depth ppf = function
   | Atom s -> Format.pp_print_string ppf s
   | String s -> Format.fprintf ppf "%S" s
-  | List l ->
-    Format.fprintf ppf "(%a)"
-      (Format.pp_print_list ~pp_sep:Format.pp_print_space print_sexp)
-      l
+  | List [] -> Format.pp_print_string ppf "()"
+  | List (_ :: _) when depth <= 0 -> Format.pp_print_string ppf "(...)"
+  | List (_ :: _ as l) ->
+    let shown = List.filteri (fun i _ -> i < 8) l in
+    Format.fprintf ppf "(%a%s)"
+      (Format.pp_print_list
+         ~pp_sep:(fun ppf () -> Format.pp_print_char ppf ' ')
+         (print_sexp_to_depth (depth - 1)))
+      shown
+      (if List.compare_length_with l 8 > 0 then " ..." else "")
+
+let print_sexp = print_sexp_to_depth 2
 
 let int = function
   | Atom s -> (
@@ -332,7 +361,7 @@ let ctor_name = function
   | _ :: _ :: _ as sexps ->
     fail "bad constructor name %a" print_sexp (List sexps)
 
-let rec value = function
+let value = function
   | List [Atom "nat"; n] -> Lit (Nat (string n))
   | List [Atom "str"; s] -> Lit (Str (string s))
   | List [Atom "u8"; n] -> Lit (U8 (int n))
@@ -347,10 +376,10 @@ let rec value = function
     Plain_object (int tag, List.map arg args)
   | List (Atom "oproj" :: i :: x :: c) -> Oproj (int i, int x, ctor_name c)
   | List (Atom "uproj" :: i :: x :: c) -> Uproj (int i, int x, ctor_name c)
-  | List (Atom "sproj" :: n :: offset :: x :: c) ->
-    Sproj (int n, int offset, int x, ctor_name c)
-  | List [Atom "ctoridx"; type_name; x; v] ->
-    Ctor_index (string type_name, int x, value v)
+  | List (Atom "sproj" :: _ :: offset :: x :: c) ->
+    Sproj (int offset, int x, ctor_name c)
+  | List [Atom "ctoridx"; type_name; x; _] ->
+    Ctor_index (string type_name, int x)
   | List (Atom "fap" :: f :: args) -> Fap (string f, List.map arg args)
   | List (Atom "pap" :: f :: args) -> Pap (string f, List.map arg args)
   | List [Atom "box"; t; x] -> Box (ty t, int x)
@@ -359,9 +388,28 @@ let rec value = function
   | List [Atom "unsupported"] -> Unsupported_value "unexpected LCNF value"
   | (Atom _ | String _ | List _) as sexp -> fail "bad value %a" print_sexp sexp
 
-let rec code = function
-  | List [Atom "let"; var; hint; t; v; k] ->
-    Let ({ var = int var; hint = string hint; ty = ty t }, value v, code k)
+(* A chain of instructions nests once for each of them, so it is read with a
+   loop. *)
+let rec code sexp =
+  let rec chain instructions = function
+    | List [Atom "let"; var; hint; t; v; k] ->
+      let binder = { var = int var; hint = string hint; ty = ty t } in
+      let value = value v in
+      chain ((fun k -> Let (binder, value, k)) :: instructions) k
+    | List [Atom "uset"; x; i; y; k] ->
+      let x = int x and i = int i and y = int y in
+      chain ((fun k -> Uset (x, i, y, k)) :: instructions) k
+    | List [Atom "sset"; x; _; offset; y; _; k] ->
+      let x = int x and offset = int offset and y = int y in
+      chain ((fun k -> Sset (x, offset, y, k)) :: instructions) k
+    | (Atom _ | String _ | List _) as last ->
+      List.fold_left
+        (fun k instruction -> instruction k)
+        (final last) instructions
+  in
+  chain [] sexp
+
+and final = function
   | List [Atom "jp"; j; List params; body; k] ->
     Jp (int j, List.map param params, code body, code k)
   | List (Atom "jmp" :: j :: args) -> Jmp (int j, List.map arg args)
@@ -370,9 +418,6 @@ let rec code = function
   | List (Atom "cases" :: x :: alts) -> Cases (int x, None, List.map alt alts)
   | List [Atom "ret"; x] -> Ret (int x)
   | List [Atom "unreach"] -> Unreach
-  | List [Atom "uset"; x; i; y; k] -> Uset (int x, int i, int y, code k)
-  | List [Atom "sset"; x; n; offset; y; t; k] ->
-    Sset (int x, int n, int offset, int y, ty t, code k)
   | List [Atom "unsupported"] -> Unsupported "unexpected LCNF code"
   | (Atom _ | String _ | List _) as sexp -> fail "bad code %a" print_sexp sexp
 
@@ -417,45 +462,73 @@ let inline_attribute = function
   | (Atom _ | String _ | List _) as sexp ->
     fail "bad inline attribute %a" print_sexp sexp
 
-let read_file filename =
-  let contents = In_channel.with_open_bin filename In_channel.input_all in
-  match parse_sexps contents with
-  | List [Atom "lcnf"; Atom "4"; module_name] :: items ->
-    let decls, inductives, initialisers, missing =
-      List.fold_left
-        (fun (decls, inductives, initialisers, missing) item ->
-          match item with
-          | List
-              [Atom "decl"; name; Atom root; List params; result; loc; inline; b]
-            ->
-            let decl =
-              { name = string name;
-                is_root = String.equal root "root";
-                params = List.map param params;
-                result = ty result;
-                loc = location loc;
-                inline = inline_attribute inline;
-                body = body b
-              }
-            in
-            decl :: decls, inductives, initialisers, missing
-          | List (Atom "inductive" :: name :: ctors) ->
-            let inductive =
-              { type_name = string name; ctors = List.map ctor ctors }
-            in
-            decls, inductive :: inductives, initialisers, missing
-          | List (Atom "init-order" :: names) ->
-            decls, inductives, initialisers @ List.map string names, missing
-          | List [Atom "missing"; name] ->
-            decls, inductives, initialisers, string name :: missing
-          | (Atom _ | String _ | List _) as sexp ->
-            fail "bad item %a" print_sexp sexp)
-        ([], [], [], []) items
-    in
-    { module_name = string module_name;
-      decls = List.rev decls;
-      inductives = List.rev inductives;
-      init_order = initialisers;
-      missing = List.rev missing
-    }
-  | (Atom _ | String _ | List _) :: _ | [] -> fail "missing (lcnf 4 ...) header"
+let decl = function
+  | List [Atom "decl"; name; Atom root; List params; result; loc; inline; b] ->
+    Some
+      { name = string name;
+        is_root = String.equal root "root";
+        params = List.map param params;
+        result = ty result;
+        loc = location loc;
+        inline = inline_attribute inline;
+        body = body b
+      }
+  | Atom _ | String _ | List _ -> None
+
+let check_no_duplicate_decls decls =
+  let (_ : Misc.Stdlib.String.Set.t) =
+    List.fold_left
+      (fun seen (decl : decl) ->
+        if Misc.Stdlib.String.Set.mem decl.name seen
+        then fail "the declaration %s is given twice" decl.name
+        else Misc.Stdlib.String.Set.add decl.name seen)
+      Misc.Stdlib.String.Set.empty decls
+  in
+  ()
+
+let read_items ~file ~module_name ~line_of items =
+  let item (decls, inductives, initialisers, missing) (offset, sexp) =
+    try
+      match decl sexp, sexp with
+      | Some decl, _ -> decl :: decls, inductives, initialisers, missing
+      | None, List (Atom "inductive" :: name :: ctors) ->
+        let inductive =
+          { type_name = string name; ctors = List.map ctor ctors }
+        in
+        decls, inductive :: inductives, initialisers, missing
+      | None, List (Atom "init-order" :: names) ->
+        ( decls,
+          inductives,
+          List.rev_append (List.map string names) initialisers,
+          missing )
+      | None, List [Atom "missing"; name] ->
+        decls, inductives, initialisers, string name :: missing
+      | None, (Atom _ | String _ | List _) -> fail "bad item %a" print_sexp sexp
+    with Error msg -> error "%s, in the item at line %d" msg (line_of offset)
+  in
+  let decls, inductives, initialisers, missing =
+    List.fold_left item ([], [], [], []) items
+  in
+  let decls = List.rev decls in
+  check_no_duplicate_decls decls;
+  { file;
+    module_name;
+    decls;
+    inductives = List.rev inductives;
+    init_order = List.rev initialisers;
+    missing = List.rev missing
+  }
+
+let format_version = "4"
+
+let read_file file =
+  report_errors ~file (fun () ->
+      let contents = In_channel.with_open_bin file In_channel.input_all in
+      match parse_sexps contents with
+      | (_, List [Atom "lcnf"; Atom version; module_name]) :: items ->
+        if not (String.equal version format_version)
+        then error "LCNF format version %s, expected %s" version format_version;
+        read_items ~file ~module_name:(string module_name)
+          ~line_of:(line_of_offset contents) items
+      | (_, (Atom _ | String _ | List _)) :: _ | [] ->
+        fail "missing (lcnf %s ...) header" format_version)

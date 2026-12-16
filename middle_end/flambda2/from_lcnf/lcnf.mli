@@ -102,16 +102,15 @@ type value =
       (** Projections give the constructor of the block when it is known from
           the type. *)
   | Uproj of int * var * string option
-  | Sproj of int * int * var * string option
+  | Sproj of int * var * string option
+      (** The scalar at the given byte offset of the scalar area. *)
   | Fap of string * arg list  (** Full application of a declaration. *)
   | Pap of string * arg list  (** Partial application of a declaration. *)
   | Box of ty * var
   | Unbox of var
-  | Ctor_index of string * var * value
+  | Ctor_index of string * var
       (** The index of the constructor of a variable of the named type among all
-          constructors of that type, as a natural number. The value is what Lean
-          computes it with: a call to the runtime that reads the tag of the
-          object, to be used when the type is not in the table. *)
+          constructors of that type, as a natural number. *)
   | Unsupported_value of string
 
 type code =
@@ -123,7 +122,10 @@ type code =
   | Ret of var
   | Unreach
   | Uset of var * int * var * code
-  | Sset of var * int * int * var * ty * code
+      (** Sets the word-sized scalar field at the given index of a new block. *)
+  | Sset of var * int * var * code
+      (** Sets the scalar at the given byte offset of the scalar area of a new
+          block. *)
   | Unsupported of string
 
 and alt =
@@ -172,7 +174,9 @@ type decl =
   }
 
 type t =
-  { module_name : string;
+  { file : string;  (** The file this was read from. *)
+    module_name : string;
+        (** The name of the OxCaml compilation unit the file is for. *)
     decls : decl list;
     inductives : inductive list;
     init_order : string list;
@@ -183,4 +187,15 @@ type t =
 
 val ty_is_scalar : ty -> bool
 
+(** Raised for input that cannot be compiled. *)
+exception Error of string
+
+val error : ('a, Format.formatter, unit, 'b) format4 -> 'a
+
+(** Runs the function, reporting any {!Error} as an error in [file] to the user
+    of the compiler. *)
+val report_errors : file:string -> (unit -> 'a) -> 'a
+
+(** Reads a file, whose declarations are known to have distinct names. Errors
+    are reported as by {!report_errors}. *)
 val read_file : string -> t
