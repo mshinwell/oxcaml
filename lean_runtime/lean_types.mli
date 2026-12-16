@@ -102,3 +102,12 @@ end
 module Task : sig
   type 'a t
 end
+
+(** What a program does once, before it calls the [main] of a Lean module. *)
+module Program : sig
+  (** To be called when the modules of the program have been initialised.
+      From then on Lean code sees that initialisation is over (which Lean's
+      [IO.initializing] reports), and tasks run in parallel on other domains
+      instead of where they are created. *)
+  val start : unit -> unit
+end

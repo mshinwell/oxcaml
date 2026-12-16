@@ -96,3 +96,9 @@ end
 module Task = struct
   type 'a t = Obj.t
 end
+
+module Program = struct
+  let start () =
+    Lean_runtime.lean_io_mark_end_initialization ();
+    Lean_runtime.lean_init_task_manager ()
+end

@@ -68,7 +68,8 @@ under the Apache License 2.0, as Lean is; the rest is MIT.
 | `Nat`, `Int` | immediate when it fits an OxCaml `int`, otherwise a boxed bignum |
 | `String` | OxCaml `string` |
 | `Array α` | a versioned array (`lean_runtime/lean_array.ml`): updates happen in place, and an array that has been updated is copied if it is used again |
-| `ByteArray` / `FloatArray` | `bytes` / `floatarray`; updates copy |
+| `ByteArray` / `FloatArray` | versioned buffers on the same scheme (`lean_runtime/lean_sarray.ml`) |
+| `Task`, `IO.Promise`, `IO.Ref`, `Thunk` | cells of the runtime; tasks run on a pool of domains (section 2) |
 | `lcVoid` parameter (the `IO` world) | nullary unboxed product: no variable, no argument |
 | `lcErased` | value (immediate 0) |
 | `BaseIO α` | `unit -> 'a` as seen from OxCaml |
@@ -149,11 +150,33 @@ Settled:
 - **Every Lean module is a unit** (section 1), compiled whole.
 - **IO uses `Unix`.**
 
+- **Tasks run on domains**, using the standard library only (`Domain`,
+  `Mutex`, `Condition`, `Atomic`). The runtime's task, reference and thunk
+  modules are checked as `portable` by the type checker. Lean code is not
+  checked, so, as Lean's runtime does (`lean_mark_mt`), a value is visited
+  before another domain can reach it: the closure of a task, its result, the
+  value of a promise, anything written to a shared reference, and each
+  constant of a module when it is initialised. The arrays, references,
+  thunks and tasks found are marked as shared. A shared array is never
+  updated in place; a shared reference is read and written atomically. The
+  visit (`lean_runtime/lean_share.ml`) is the one place where an unchecked
+  Lean value is declared fit to share. Ordinary immutable data carries no
+  mark, so it is visited again each time it is handed over; this visit is
+  tied to the array scheme and goes if arrays stop being updated in place.
+- **Parallelism needs a tree configured with** `--enable-multidomain
+  --enable-poll-insertion`. Otherwise, or with `LEAN_NUM_THREADS=0`, tasks
+  run where they are created.
+- **Unported externs are a compiler flag.** With
+  `-lean-stub-missing-externs`, a call to an extern that `Lean_runtime` lacks
+  fails when run, naming the function, instead of leaving an undefined
+  symbol. Without it such an extern is a C function, as a user's own would
+  be.
+
 Still to review:
 
 1. **Arrays are versioned** instead of reference counted (see the notes);
-   postponed, since they work. Not safe across domains. `ByteArray` and
-   `FloatArray` still copy on every update.
+   postponed, since they work. `ByteArray` and `FloatArray` use the same
+   scheme. Array-heavy code is 3 to 5 times slower than Lean's (section 3).
 2. **Small fixed-width integers are `int#`** (untagged immediates), not the
    new `uint8_u` etc. types. Signed ones travel as their unsigned bit
    patterns, as in Lean.
@@ -170,62 +193,91 @@ Still to review:
 
 ## 3. What has been shown to work
 
-- `tests/run.sh`: 23 differential tests against Lean itself, all passing
-  (section 5), with `-dflambda-invariants -flambda2-kind-checks` on every
-  compilation and no "unsupported" reports. A full run builds about 160
-  library units once and takes about five minutes.
-- `make -s` and `make -s install`; two tests built and run with the installed
-  compiler and libraries only (`-I +unix -I +lean_runtime`).
-- The bignum code was also tested against Lean on about 1.27 million random
-  and boundary cases outside the checked-in tests.
-- Cross-unit inlining: Lean functions into an OxCaml client, runtime
-  functions into Lean code, and Lean functions of one module into another.
-- `-g` backtraces name Lean source lines.
-- Array loops are linear: a sieve up to 10^7 takes 1.5s and 10^7 pushes take
-  0.7s.
+All on arm64 macOS, with a tree configured for multiple domains.
 
-Not done: `make -s ci`; any test in the testsuite; anything on Linux (the
-error-number table has a Linux column that has never run).
+- **Tests:** `tests/run.sh`, 31 differential tests against Lean itself, all
+  passing (section 5), with `-dflambda-invariants -flambda2-kind-checks` on
+  every compilation and no "unsupported" reports. The task tests were also
+  run 50 times each, and with 0, 1 and 2 workers, without a failure.
+- **Lean's own benchmark programs** (`tests/compile_bench` in Lean's
+  repository): 31 of them build and run; the 27 with an expected output
+  match it. They include the hash map, tree map and persistent hash map
+  benchmarks, a linear arithmetic solver, Lean's new formatter, and a
+  round trip through Lean's language-server data structures (119 units).
+- **A third-party program:** a ray tracer (`kmill/lean4-raytracer`, two
+  modules, floating point, tasks, a shared random generator, file output).
+  Run serially its image is byte for byte that of Lean's single-threaded
+  build.
+- **Lean's parser** (`parser` benchmark, 243 units) compiles, links with
+  `-lean-stub-missing-externs` and initialises, but parses nothing: Lean's
+  own `main` initialises the whole Lean library, where the command parsers
+  are registered, and here only the modules the program imports exist.
+- **Cross-unit inlining:** Lean functions into an OxCaml client, runtime
+  functions into Lean code, Lean functions of one module into another.
+- `-g` backtraces name Lean source lines.
+
+Times against Lean's native code (one run each):
+
+| Program | OxCaml | Lean |
+|---|---|---|
+| ray tracer, 500x333, 10 tasks | 128s | 596s |
+| ray tracer, 60x40, 10 tasks | 1.6s | 8.6s |
+| ray tracer, 60x40, one thread | 15.1s | 25.0s |
+| `rbmap 2000000` | 0.50s | 0.49s |
+| `binarytrees 21` (tasks) | 1.2s | 0.64s |
+| `deriv 10` | 1.6s | 0.57s |
+| `unionfind 3000000` (arrays) | 4.3s | 1.5s |
+| `qsort 400` (arrays) | 7.2s | 1.4s |
+| `const_fold 23` (recursion 4 million deep) | 4.5s | 1.0s |
+| `io_compute` (byte arrays, boxed `UInt64` array sort) | 33s | 2.7s |
+| `nat_string_conversion` (bignums; Lean uses GMP) | 5.4s | 0.18s |
+| `fmtFlatten` (deep recursion) | 48s | 1.0s |
+| `fmtJson` (deep recursion) | 34s | 0.5s |
+
+What the slow ones have in common:
+
+- **Deep recursion.** Lean code recurses deeply without tail calls, and every
+  minor collection scans the whole stack. `fmtFlatten` spends nearly all its
+  time there; a minor heap of 32M words (`OCAMLRUNPARAM=s=32M`) takes it
+  from 48s to 16s. Such programs also need a large stack: Lean runs `main`
+  on a thread with one, and here it takes `ulimit -s` and
+  `OCAMLRUNPARAM=Xmain_stack_size=...`.
+- **Arrays.** Two small allocations and an indirection per update.
+- **Bignum printing and parsing** are quadratic.
+
+Not done: `make -s ci`; any test in the testsuite; anything on Linux; a full
+`make -s` since the runtime gained its task modules and C file (the dune
+rules for those are unbuilt; the tests build the runtime with a script).
 
 ## 4. What remains
 
 ### 4.1 Runtime
 
-- **`main`:** there is no generated entry point; an OxCaml client calls
-  `Foo.main ()` and inspects the `result`. Command-line arguments and the
-  exit code are not wired up.
+- **Performance**, as listed in section 3: stack scanning under deep
+  recursion (and a default stack and minor heap size for Lean programs),
+  arrays, bignum conversion to and from text.
+- **`main`:** there is no generated entry point. An OxCaml client calls
+  `Lean_types.Program.start ()` and then `Foo.main`; command-line arguments
+  are passed by hand and the exit code is not wired up.
+- **Whole-library initialisation.** Lean's `main` initialises every module of
+  the Lean library; here only imported modules are linked. Programs that
+  rely on registrations made elsewhere (the parser) do not work.
+- **Tasks:** dedicated tasks get a domain each while there are fewer than 96
+  domains, then run in the pool; a dropped promise resolves only when the
+  collector finalises it; standard-stream redirection is per domain, not per
+  task.
 - **Approximations:** `getTID` is the PID; file locks are per process
   (`lockf`), not per handle; the monotonic clock is the wall clock, clamped;
-  tasks run synchronously when created, so a child process that fills its
-  stderr pipe before its stdout is read hangs; the platform target is a
-  constant.
-- **Not implemented:** `ShareCommon`, concurrent tasks, the libuv-based
-  asynchronous IO of `Std.Internal`. `lean_ptr_addr` returns the current
-  address, which is only good for comparing two values on the spot.
-- **`ByteArray` / `FloatArray`** updates copy; the array scheme would apply.
+  the platform target is a constant; `ShareCommon` is the identity; standard
+  output is flushed at exit and not at each line.
+- **Not implemented:** Lean's kernel, elaborator, interpreter and module
+  loader (about 55 functions, which `-lean-stub-missing-externs` turns into
+  failures when called); the libuv-based asynchronous IO of `Std.Internal`.
+- **Process creation** is a C function (`lean_spawn.c`), because `Unix.fork`
+  is refused once a second domain exists. It is the only C in the runtime.
 - **Inline-pattern externs** (`@[extern c inline "..."]`) are not supported.
-- **Partial application of an extern with unboxed parameters** needs a
-  wrapper.
 - **User `@[extern]` functions** are called as C functions with OxCaml
   values, through `caml_c_call`, with "arbitrary effects".
-- **Performance** of the runtime has not been looked at beyond the array
-  loops.
-
-### 4.1a Parallel tasks (after the remaining runtime gaps)
-
-Lean's `Task` is to run on OxCaml domains: a pool of domains with a work
-queue, tasks as cells with a mutex and condition variable, using only the
-standard library (`Domain`, `Mutex`, `Condition`, `Atomic`); other
-parallelism libraries are avoided for their dependencies. The runtime's own
-source is to use the `portable` and `contended` modes so that the type
-checker enforces its sharing rules.
-
-- Versioned arrays are not safe across domains. As Lean does when a task is
-  spawned, walk what is reachable from the task's closure and mark each array
-  as shared, so that a later update of it copies.
-- `IO.Ref` needs Lean's atomic behaviour once shared; `Thunk` needs an atomic
-  state; the runtime's globals (clock, standard streams, random generator)
-  need protecting.
 
 ### 4.2 Interface
 
@@ -310,14 +362,20 @@ All pass (`from_lcnf/tests/run.sh`, arm64 macOS):
 |---|---|
 | Data and control | `Data`, `Closures`, `Programs`, `Jsons` (Lean's JSON library) |
 | Numbers | `Nats`, `Bignats`, `Ints`, `Scalars`, `Fixedwidth`, `Floats` |
-| Strings and arrays | `Strings`, `Stringops`, `Arrays`, `Sharedarrays`, `Bytearrays` |
-| Runtime odds and ends | `Runtime`, `Misc` |
+| Strings and arrays | `Strings`, `Stringops`, `Arrays`, `Sharedarrays`, `Bytearrays`, `Sharedscalararrays` |
+| Runtime | `Runtime`, `Misc`, `Identity`, `Exprs` (Lean's `Expr` and `Level`) |
 | Initialisation and modules | `Inits`, `Usesshapes` (imports `Shapes`) |
 | IO (`main` programs) | `Hello`, `Console`, `Files`, `Processes` |
+| Tasks | `Tasks`, `Taskarrays`, `Taskrefs` (imports `Taskglobals`), `Taskwait`, `Promises` |
+
+`Taskwait` needs two workers, so it fails on a tree without multiple
+domains.
 
 ## 6. Suggested order from here
 
-1. A substantial existing Lean program, to find what is missing.
-2. A prebuilt library of Lean's `Init` and `Std`, and a generated `main`.
-3. Tests in the testsuite; Linux.
-4. Review the array scheme.
+1. Performance of deep recursion: stack scanning, and default stack and
+   minor heap sizes for Lean programs.
+2. A generated `main`, and a prebuilt library of Lean's `Init` and `Std`.
+3. Review the array scheme (with it, the visit at task creation).
+4. More third-party programs.
+5. Tests in the testsuite; Linux; a full build and install of the runtime.
