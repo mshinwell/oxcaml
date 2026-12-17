@@ -69,6 +69,10 @@ module type S = sig
       not called. *)
   val overwrite : t -> pos:int -> len:int -> size:int -> (buffer -> unit) -> t
 
+  (** The first [size] elements of the array, which must have more: it is not
+      checked. *)
+  val truncate : t -> size:int -> t
+
   (** Marks the array, which only the calling domain can reach, as shared. Only
       for [Lean_share]. *)
   val share : t -> unit @@ portable

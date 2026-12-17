@@ -47,6 +47,14 @@
     has elements, and 16 more: an array keeps alive at most that many elements
     besides its own.
 
+    What the buffers cost is in proportion to the updates. A buffer that is full
+    is replaced by one with room for as many elements again, so that many
+    elements are pushed before the next one is. The copy that a new log comes
+    with has room for no more than that either, however much the buffer had:
+    it costs what the array has elements, and as many updates were recorded in
+    the log that is given up. An array that has become much smaller than its
+    buffer so loses the room that it no longer uses.
+
     An array whose buffer has only ever held immediate values, as that of an
     array of small numbers does, is known as such. Its log, and the copy of its
     buffer that a new log comes with, are blocks that the collector neither
@@ -189,6 +197,10 @@ let[@inline] may_update t = is_current t && t.size = t.log.size
 (** How many entries a log of an array of this size may have. *)
 let[@inline] limit ~size = size + 16
 
+(** How many elements the buffer made for an array that is to have [size] of
+    them has room for: as many again are pushed before it is full. *)
+let[@inline] room ~size = (2 * size) + 4
+
 (** A new buffer of the given capacity, which is at least the size of [t], that
     holds the elements of [t]. *)
 let contents t ~capacity =
@@ -323,13 +335,15 @@ let[@inline never] renew t ~capacity =
   let size = t.size in
   let scalars = log.scalars in
   if capacity > size
-  then new_log (contents t ~capacity:((2 * capacity) + 4)) ~size ~scalars
+  then new_log (contents t ~capacity:(room ~size:capacity)) ~size ~scalars
   else if may_update t
   then (
-    (* The log is full, so the next one is likely to fill too. *)
-    let renewed =
-      new_log (contents t ~capacity:(Obj.size log.buffer)) ~size ~scalars
-    in
+    (* The log is full, so the next one is likely to fill too. The room that
+       the buffer has is kept, up to what a buffer just made for an array of
+       this size has: copying more than that would cost more than the
+       updates that the log recorded. *)
+    let capacity = Int.min (Obj.size log.buffer) (room ~size:(size + 1)) in
+    let renewed = new_log (contents t ~capacity) ~size ~scalars in
     let capacity = limit ~size in
     renewed.entries
       <- (if scalars

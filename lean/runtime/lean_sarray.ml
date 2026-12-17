@@ -43,6 +43,10 @@ type 'buffer log =
         (** The size of the array that may update the buffer, or -1 if none may.
             With [length] unchanged it only grows. *)
     mutable length : int;  (** How many updates have been recorded. *)
+    mutable capacity : int;
+        (** How many may be recorded before [indices] and [saved] have to be
+            replaced or the log given up: no more than they have room for, nor
+            than the limit for the size of the array. *)
     mutable indices : int array;
         (** Where the update of each number wrote. Unless it is empty this is a
             block that the collector does not look into, and what has not been
@@ -129,7 +133,13 @@ module Make (B : Buffer) = struct
       copy
 
   let[@inline] new_log buffer ~size : B.t log =
-    { buffer; size; length = 0; indices = [||]; saved = B.create 0 }
+    { buffer;
+      size;
+      length = 0;
+      capacity = 0;
+      indices = [||];
+      saved = B.create 0
+    }
 
   let[@inline] first log ~size : t = { mark = B.local; log; position = 0; size }
 
@@ -147,6 +157,10 @@ module Make (B : Buffer) = struct
   (** Whether [t] may update the buffer. At most one array may: see
       [lean_array.ml]. *)
   let[@inline] may_update (t : t) = is_current t && t.size = t.log.size
+
+  (** How many elements the buffer made for an array that is to have [size]
+      of them has room for: as many again are pushed before it is full. *)
+  let[@inline] room ~size = (2 * size) + 8
 
   (** A new buffer of the given capacity that holds the elements of [t]. *)
   let contents (t : t) ~capacity =
@@ -213,6 +227,7 @@ module Make (B : Buffer) = struct
     B.blit log.saved 0 saved 0 length;
     log.indices <- indices;
     log.saved <- saved;
+    log.capacity <- capacity;
     true
 
   (** Whether an update of [t] that records [count] entries may happen in its
@@ -220,8 +235,7 @@ module Make (B : Buffer) = struct
   let[@inline] in_place (t : t) ~count =
     let log = t.log in
     may_update t
-    && (t.position + count <= Array.length log.indices
-       || extend log ~size:t.size ~count)
+    && (t.position + count <= log.capacity || extend log ~size:t.size ~count)
 
   (** A new log for an update of [t] that cannot happen in its buffer: the array
       is not the one that may update it, or the log or the buffer is full. The
@@ -230,14 +244,19 @@ module Make (B : Buffer) = struct
     let log = t.log in
     let size = t.size in
     if capacity > size
-    then new_log (contents t ~capacity:((2 * capacity) + 8)) ~size
+    then new_log (contents t ~capacity:(room ~size:capacity)) ~size
     else if may_update t
     then
-      (* The log is full, so the next one is likely to fill too. *)
+      (* The log is full, so the next one is likely to fill too. The room that
+         the buffer has is kept, up to what a buffer just made for an array of
+         this size has: copying more than that would cost more than the
+         updates that the log recorded. *)
       let limit = B.limit ~size in
-      { buffer = contents t ~capacity:(B.length log.buffer);
+      let capacity = Int.min (B.length log.buffer) (room ~size:(size + 1)) in
+      { buffer = contents t ~capacity;
         size;
         length = 0;
+        capacity = limit;
         indices = new_indices limit;
         saved = B.create limit
       }
@@ -265,14 +284,11 @@ module Make (B : Buffer) = struct
   let set (t : t) index value : t =
     let log = t.log in
     let position = t.position in
-    let indices = log.indices in
-    if
-      position = log.length && t.size = log.size
-      && position < Array.length indices
+    if position = log.length && t.size = log.size && position < log.capacity
     then (
       (* The array may update the buffer and the log has room. *)
       let buffer = log.buffer in
-      Array.unsafe_set indices position index;
+      Array.unsafe_set log.indices position index;
       B.unsafe_set log.saved position (B.unsafe_get buffer index);
       B.unsafe_set buffer index value;
       log.length <- position + 1;
@@ -327,6 +343,28 @@ module Make (B : Buffer) = struct
         write log.buffer;
         log.size <- size;
         first log ~size
+
+  (** The first [size] elements of [t], of which there must be more. Those
+      that are left out are recorded as updates are, as an earlier array may
+      still have them when later ones have written over them; if that is more
+      than the log of the shorter array may have, the elements are copied
+      instead. *)
+  let truncate (t : t) ~size : t =
+    let count = t.size - size in
+    let limit = B.limit ~size in
+    if t.position + count <= limit && in_place t ~count
+    then (
+      let log = t.log in
+      let position = t.position in
+      for n = 0 to count - 1 do
+        Array.unsafe_set log.indices (position + n) (size + n)
+      done;
+      B.blit log.buffer size log.saved position count;
+      log.size <- size;
+      log.length <- position + count;
+      if log.capacity > limit then log.capacity <- limit;
+      { mark = B.local; log; position = position + count; size })
+    else root (sub (buffer t) ~pos:0 ~len:size) ~size
 end
 
 module Byte_array = Make (struct
@@ -400,6 +438,8 @@ module type S = sig
   val push : t -> element -> t
 
   val overwrite : t -> pos:int -> len:int -> size:int -> (buffer -> unit) -> t
+
+  val truncate : t -> size:int -> t
 
   val share : t -> unit @@ portable
 end

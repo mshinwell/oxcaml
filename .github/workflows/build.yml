@@ -466,11 +466,15 @@ jobs:
 
       - name: Install the Lean toolchain
         if: matrix.lean_tests == true && steps.build.conclusion == 'success'
+        # A release of elan, the installer of Lean toolchains, unpacked and
+        # run directly: its installation script always fetches the latest.
         run: |
-          curl -sSfL \
-            https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
-            | sh -s -- -y --default-toolchain \
-              "$(cat lean/tools/lean-toolchain)"
+          set -o pipefail
+          elan=v4.5.0
+          curl -sSfL "https://github.com/leanprover/elan/releases/download/$elan/elan-x86_64-unknown-linux-gnu.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/elan-init" -y --default-toolchain \
+            "$(cat lean/tools/lean-toolchain)"
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
 
       # The compile tests and benchmark programs of Lean's repository, at the
