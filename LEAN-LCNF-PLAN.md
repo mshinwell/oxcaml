@@ -1,6 +1,6 @@
 # Linking Lean code into OxCaml via Flambda 2: plan
 
-Status as of 2026-12-16. `LEAN-USER-GUIDE.md` says how to use it;
+Status as of 2026-12-17. `LEAN-USER-GUIDE.md` says how to use it;
 `LEAN-SEMANTIC-DIFFERENCES.md` lists where compiled Lean code behaves
 differently from Lean's own build.
 
@@ -271,32 +271,46 @@ Still to review:
   OxCaml client writing the PNG.
 - `-g` backtraces name Lean source lines.
 
-Earlier measurements against Lean's native code (before tasks moved to
-fibers and floating-point fusion was turned off; to be measured again): the
-ray tracer was faster than Lean's build (128s against 596s on ten tasks,
-15s against 25s single-threaded on a small scene), `rbmap` level, and
-array-heavy and deeply recursive programs 2 to 5 times slower, some much
-more (`fmtFlatten` 48s against 1.0s, `nat_string_conversion` 5.4s against
-0.18s). The causes: deep recursion without tail calls, since every minor
-collection scans the whole stack (a minor heap of 32M words took
-`fmtFlatten` from 48s to 16s; such programs also need `ulimit -s` and
-`OCAMLRUNPARAM=Xmain_stack_size=...`); two small allocations and an
-indirection per array update; quadratic bignum printing and parsing.
-Mandelbrot: after closed terms, the remaining gap to Lean's native build is
-in the serial histogram phase (array updates through the versioned-array
-scheme, `caml_modify`) and in the iteration loop (`Nat` fuel arithmetic);
-to be profiled.
+Measurements against Lean's native build of the same sources (2026-12-17,
+installed compiler, `-O3`, arm64 macOS, best of three; the full table and
+scripts are in the session notes):
+
+- **Lean's benchmark suite at its benchmark sizes**, wall time ratio
+  OxCaml/Lean, all outputs identical:
+  - faster: `sigmaIterator` 0.49, `rbmap_library` 0.55, `binarytrees.st`
+    0.56, `rbmap` 0.63, `rbmap_fbip` 0.66, `binarytrees` 0.78, `unionfind`
+    0.88, `rbmap_checkpoint2` 0.97;
+  - within 2x: `treemap` 1.10, `liasolver` 1.17, `fmtSExprFull` 1.28,
+    `nat_lit` 1.34, `phashmap` 1.54, `qsort` 1.86, `deriv` 1.88,
+    `hashmap` 2.00;
+  - slower: `rbmap_checkpoint` 2.5 and `io_compute` 3.3 (not
+    investigated), `const_fold` 2.7 and the formatter benchmarks 6.7 to 40
+    (deep recursion: stack scanning, 4.1), `nat_repr` 3.8,
+    `nat_string_conversion` 226, and `nat_parse_big`/`nat_repr_big` time
+    out (quadratic bignum text conversion: the first performance item).
+- **Mandelbrot demo**, samples plus pixels: one thread 549 against 556 ms
+  (1200x800, 2,000 iterations) and 4,311 against 4,352 ms (4800x3200, 300
+  iterations); all cores 71 against 64 ms and 420 against 373 ms. The
+  remaining parallel gap is the versioned arrays (a handle and a log entry
+  per update) in the histogram phase.
+- **Ray tracer** (`kmill/lean4-raytracer`, its 10 tasks): 46 s against
+  733 s at 500x333; with one task at 60x40, 0.14 to 0.38 s against 2.4 s,
+  same image. Lean's time here is inflated by a known Lean regression
+  (leanprover/lean4#13383): Lean's reset/reuse makes `Hittable.hit`
+  allocate at each call. With the borrow annotation suggested there
+  (`(obj : @& Hittable)`), Lean takes 2.5 s instead of 10.6 s at 60x40
+  and 15.7 s instead of 66.9 s at 150x100 on all cores; OxCaml is
+  unaffected (0.9 and 4.4 s). With one task at 60x40 the annotation makes
+  no clear difference to Lean (2.2 to 2.6 s). Benchmark figures quoted for
+  Lean should use the annotated source.
 
 ## 4. What remains
 
 ### 4.1 Runtime
 
-- **In progress:** five small differences from
-  `LEAN-SEMANTIC-DIFFERENCES.md`: backtraces on panics (and panics written
-  to Lean's redirectable standard error), real sharing in
-  `ShareCommon.shareCommon'`, a failing initialiser reported as Lean reports
-  it, reaping children that nobody waits for, and
-  `Runtime.releaseFreeMemory` as `Gc.compact`.
+- **Bignum conversion to and from text is quadratic** (`lean_nat.ml`):
+  the worst benchmark results (226x, and two time-outs). Divide and
+  conquer conversion is the fix; it is entirely ours.
 - **Stack scanning under deep recursion.** Every minor collection visits
   every frame of the stack and looks up its frame descriptor, so a program
   100,000 frames deep pays for all of them at each collection. A larger
@@ -425,9 +439,15 @@ to be profiled.
 
 ### 4.5 Memory management
 
-Arrays: done as described in the notes, pending review of the approach. A
-static uniqueness analysis (notes) would remove the remaining per-update
-allocation.
+Arrays: versioned, as described in the notes. Since 2026-12-17 arrays that
+have only held immediates use unscanned buffers and logs and copy with
+memmove, and the in-place path is a few comparisons. What remains costs a
+new handle and a log entry per update; only uniqueness information
+(interprocedural, or carried over from Lean's ownership analysis) removes
+it: a decision (section 4.9). Arrays of boxed elements are about 4x slower
+than Lean on updates, because the log of an array over about 120 elements
+is in the major heap and each replaced young element is promoted; chunked
+logs that die young are estimated at 2-3x.
 
 ### 4.6 Driver, exporter and testing
 
@@ -500,38 +520,125 @@ overflows, an `.mli` per runtime module. What is left:
    the driver; now easy, since `Lcnf` is its own library.
 4. **A per-finding audit** that every finding has a named test.
 
+### 4.8 Code review of 2026-12-17
+
+Four reviews covered everything from the merge base (541d77df16c): arrays,
+the rest of the runtime, the exporter/reader/translator, and the driver,
+build, tests, docs and the block-layout change. No miscompilation, no
+ill-formed Flambda, no wrong arithmetic and no GC-safety or data-race bug
+in the arrays were found. Already fixed and committed: the false-pass
+hazards of the test scripts (signature check, archive order, nonzero
+exits, time-outs, stderr and arguments in `run.sh`, stress rebuilds, a
+work directory per compiler, demos checked), closed terms and boxed
+constants of hygienic declarations, platform detection, string
+comparisons, `kill` under the lock, `address_hash`. The confirmed
+differences that stay are in `LEAN-SEMANTIC-DIFFERENCES.md`. Open, in
+priority order:
+
+1. **Runtime bugs, confirmed by running:**
+   - a fatal runtime error in a task (an internal panic, `Nat.pow` with a
+     huge exponent, stack overflow, out of memory) does not end the
+     program, and on the main domain exits 2 where Lean exits 1: panics
+     must print, honour `LEAN_ABORT_ON_PANIC` and exit 1 from any domain;
+   - a task started on a waiting worker, or run inline by `Task.get`,
+     inherits the waiter's redirected streams; in the first case a stream
+     can then be used from two domains (a race). A starting task must get
+     no streams (synchronous tasks excepted);
+   - a full major collection on every blocking read from a child's pipe
+     while a pipe to some child's stdin is open (45 ms per round trip on a
+     large heap); `Child.wait` likewise;
+   - every dedicated task takes a 64 MiB minor heap (two stop-the-world
+     minor collections per task), and a minor heap size given at link
+     time is overridden by the default.
+2. **Exporter:** constants are not ordered against `initialize` actions
+   within a module (fix: put every zero-parameter declaration with code
+   into the init order); a closed call to another member of a mutual
+   block is computed once (fix: pass the real SCC).
+3. **Driver and `_lean` cache** (from reading): an interrupted build can
+   leave `lean_lib.cmxa` stale for good (`LIBRARY` is written before the
+   archive); cached library units keep the flags of the first compile
+   (`-g`, `-lean-stub-missing-externs`, `-for-pack`, `-opaque`); compiler,
+   runtime and exporter changes are not detected; concurrent compiles are
+   not locked; OxCaml units listed before the first Lean unit cannot use
+   the Lean libraries (link order); the forced CFG passes for Lean units
+   cannot be turned off by an explicit `-no-...` flag (should be defaults
+   that a flag overrides); `-c -o other.cmx Foo.lean` gives an unlinkable
+   unit; `-lean-root .` with absolute paths; `ocamlc Foo.lean` prints the
+   whole usage; `-a`/`-shared`/`-pack` outputs get no Lean libraries.
+4. **Reader robustness:** numbers are not validated (`(u8 300)`,
+   negative `Nat`, `0x` forms), ill-kinded input dies inside Flambda
+   instead of "malformed LCNF", tags are not range-checked, unknown atoms
+   and bad offsets accepted; a reached `unreach` gives a misleading
+   message; nothing in the compiler checks a runtime function against the
+   Lean extern's signature (only the test script does).
+5. **Arrays:** a rollover costs the buffer's capacity, not the array's
+   size (a stack that grew large and was popped back reallocates its whole
+   buffer every size + 16 updates: cap the new buffer near twice the
+   size); `ByteArray.shrink` always copies; `Array.mkEmpty n` zero-fills a
+   scanned block; a stale comment on unchecked accesses; the runtime's
+   internal array modules are installed and reachable by OxCaml clients.
+   Work in progress for the first two (uncommitted in the worktree, also
+   saved as a patch) was interrupted.
+6. **Array tests are not sufficient.** The existing checker verifies one
+   random version on a quarter of the steps and no representation
+   invariant, and nothing shows it catches mutants. A replacement
+   model-based checker (every kept version after every step, white-box
+   invariants, five element kinds, exact rollover boundaries, two domains,
+   deep copy and sharing of old versions), differential Lean tests for the
+   edges, and 22 mutants of `lean_array.ml`/`lean_sarray.ml` have been
+   written in scratch, not yet merged or run beyond two seeds.
+7. **Smaller:** `Lean_identity` weak arrays cleaned by their owner domain
+   outside the table's lock (very low probability; compact into a fresh
+   weak array); `Sys_error` texts outside the table become `otherError`
+   with code 0; `lean_version.ml` hard-codes a Darwin version; the
+   uncommitted CI change pinning elan to a release was not verified; the
+   block-layout heuristic has no test of its own (better as its own PR
+   against `main`, with a loop as the test: on `main` today
+   `-cfg-block-layout` does not improve such a loop).
+
+### 4.9 Decisions for the owner
+
+1. **Uniqueness for arrays** (the remaining array cost, and Mandelbrot's
+   parallel gap).
+2. **Sharing re-walks unmarked structure every time** a value is written
+   to a shared reference, captured by a task or returned by one (about 50
+   ns per block: an `initialize`d reference holding a large list or tree
+   that is updated in a loop is quadratic), and **arrays reached through a
+   shared reference are copied at every update** (20,000 pushes: 8.8 s).
+   Candidates: a record of shared roots (weak table), a mark bit in
+   constructors, or thawing an array that a reference hands back.
+3. **Chunked array logs** for arrays of boxed elements (2-3x estimated;
+   touches the soundness arguments of `lean_array.ml`).
+4. **Loop-state tuples** are allocated every iteration because the
+   exporter erases structure types; carrying constructor shapes would let
+   Simplify unbox them (large change).
+5. **Modes spec** (type safety for OxCaml clients, 4.7 item 1).
+6. **Missed optimisations in OxCaml** found on the way: draft issues
+   written, not posted (division zero test kept after a guard; builtin
+   externals still referencing their C symbol; `box (unbox y)` copying;
+   polymorphic `max` after `Obj.obj`; `Int64.to_float` of a constant not
+   folded and `Int32`/`Nativeint` float conversions as C calls; stdlib
+   unsigned division not using the primitives; `Obj.repr` of a constant
+   opaque across modules; tracking the CFG passes that are off by
+   default). The arm64 `dmb ishld` before every word store is already
+   covered by PR #7790 and issues #8187, #8205, #8033, #8035.
+
 ## 5. Test status
 
-`tests/lcnf/run.sh` has 62 tests: data and control (`Data`, `Closures`,
-`Programs`, `Jsons`, `Layouts`, `Names`, `Erasedapply`); numbers (`Nats`,
-`Bignats`, `Ints`, `Scalars`, `Fixedwidth`, `Floats`); strings and arrays
-(`Strings`, `Stringops`, `Rawsubstrings`, `Textinput`, `Arrays`,
-`Sharedarrays`, `Bytearrays`, `Byteliterals`, `Sharedscalararrays`); the
-runtime (`Runtime`, `Runtimeedges`, `Runtimedirect`, `Runtimemisc`, `Misc`,
-`Identity`, `Exprs`, `Exprbudgets`, `Deepcopy`, `Versions`); initialisation
-and modules (`Inits`, `Initorder`, `Closedterms`, `Exports`, `Usesshapes`,
-`Plugins`); IO with `main` (`Hello`, `Console`, `Files`, `Filelocks`,
-`Processes`, `Childinput`, `Childwaits`, `Pipereads`, `Exitcode`,
-`Forceexit`, `Uncaught`); tasks (`Tasks`, `Taskarrays`, `Taskchains`,
-`Taskrefs`, `Taskwait`, `Promises`, `Promisekept`, `Taskdrops`,
-`Dropdedicated`, `Tasklimits`, `Taskidentity`, `Taskprocesses`,
-`Threadids`).
-
-Lean's compile suite: 101 pass, 24 skipped with reasons (reference counts,
-compacted regions, importing all of `Lean` or `Lake`, or only interpreted
-by Lean), 0 known failures.
+`make runtest-lean` on the installed compiler at 2026-12-17: the OxCaml
+runtime checks, 69 differential tests, the stress runs, the driver checks,
+Lean's benchmark programs, Lean's compile suite (101 passed, 24 skipped
+with reasons, 0 known failures) and the extern signature check (675 of
+675) all pass. The test-script fixes of 4.8 landed after that run.
 
 ## 6. Suggested order from here
 
-1. Finish what is in progress: closed terms and float literals computed
-   once; the five runtime differences (4.1).
-2. Type safety for OxCaml clients (4.7, item 1), once the modes decision is
-   made.
-3. Consistency of the `_lean` cache (4.7, item 2), with structured
-   dependency metadata (item 3).
-4. Performance: the array scheme and in-place updates (with it, the visit at
-   task creation); profiling Mandelbrot (section 3); stack scanning (4.1),
-   once there is a design for x86-64.
-5. A prebuilt Lean library, then the compile tests that `import Lean`
-   (4.6). The exporter's handling of `meta` imports can go first.
-6. More third-party programs: candidates are listed in the notes.
+1. The runtime bugs of 4.8 item 1, then the array tests (item 6, with the
+   mutation run) and the array fixes (item 5).
+2. Subquadratic bignum text conversion (4.1).
+3. The driver and cache fixes (4.8 item 3), then the exporter (item 2) and
+   reader robustness (item 4).
+4. The decisions of 4.9, in particular uniqueness and sharing.
+5. Stack scanning (4.1), once there is a design for x86-64.
+6. A prebuilt Lean library, then the compile tests that `import Lean`.
+7. More third-party programs: candidates are listed in the notes.
